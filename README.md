@@ -78,6 +78,14 @@ bash scripts/run_simulation.sh nea-db-mapc-goald
 bash scripts/run_simulation.sh nea --fixed-route goald mapc
 ```
 
+**Cú pháp 3 — Chạy riêng bộ tìm đường D**
+
+```bash
+bash scripts/run_simulation.sh db mapc goald
+```
+
+Dùng `map2` hoặc `map3`. Cả hai dùng chung Né 0.
+
 ### 3. Cú pháp và bảng chú thích
 
 Thay `a`, `b`, `c`, `d` bằng số trong bảng.

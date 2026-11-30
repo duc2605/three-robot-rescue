@@ -13,6 +13,8 @@ kiểm cú pháp, chưa build, chạy test hoặc Gazebo. Báo cáo kỹ thuật
 Runner hiện hành hỗ trợ `map1`–`map5`, Né 0–12, D1–D11 và tổ hợp Né–D.
 Cú pháp 2 `bash scripts/run_simulation.sh nea --fixed-route goald mapc`
 dùng tuyến cho trước. Paper 1–8, SP và map ngã tư thuộc phần lịch sử.
+Cú pháp 3 `bash scripts/run_simulation.sh db mapc goald` đối chứng D riêng
+trên `map2` hoặc `map3`.
 [Hướng dẫn chạy](README.md#tra-cứu-lệnh-né-d-map-và-goal) ·
 [Bàn giao](docs/evidence/handoff/LATEST.md).
 
@@ -11926,3 +11928,11 @@ hay benchmark. [Bàn giao](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
 - Đã kiểm cấu trúc cú pháp, nguồn còn được import và patch.
   Chưa chạy build, pytest hoặc Gazebo.
   [Bàn giao](docs/evidence/handoff/NK253_remove_paper_sp_street.md).
+
+### NK254 — 30/11/2026 — Bổ sung cú pháp D riêng vào README
+
+- Cú pháp 3 ghi thứ tự `db mapc goald`, áp dụng trên `map2`, `map3`.
+- Snapshot `backups/20261130_114829_965765_nk254_restore_d_only_syntax`
+  đã xác minh SHA-256 cho 1198 tệp. Đã kiểm cú pháp và patch.
+  Chưa chạy mô phỏng.
+  [Bàn giao](docs/evidence/handoff/NK254_restore_d_only_syntax.md).
