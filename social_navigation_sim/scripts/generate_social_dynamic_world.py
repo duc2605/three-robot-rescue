@@ -36,7 +36,7 @@ def generate(package, watch_seconds=12., walk_speed=.35, patrol_speed=.4):
     visual = link.find('visual')
     visual.find('pose').text = values((-.85, 0., .72, math.pi/2, 0., math.pi/2))
     collision = link.find('collision')
-    collision.find('pose').text = values((0., 0., .71, 0., 0., 0.))
+    collision.find('pose').text = values((0., 0., .725, 0., 0., 0.))
     collision.remove(collision.find('geometry'))
     element(element(element(collision, 'geometry'), 'box'), 'size', '1.85 .65 .45')
     scene.people[-1].update(posture='lying', height=.95)
@@ -124,11 +124,10 @@ def generate(package, watch_seconds=12., walk_speed=.35, patrol_speed=.4):
                     timeline=dict(watch_until=watch_end, stand_until=stand_end, drink_start=drink_start,
                                   drink_end=drink_end, return_to_chair=sit_start, cycle=cycle))
     # TV ground-truth bounds are illustrative, not a permanent keepout.
-    manifest['zones'].extend([
-        dict(name='sleeping', activity='lying_still_script', center=[-3.9, -.25],
-             size=[2.4, 1.3], color=[.3, .6, .9]),
-        dict(name='patrol', activity='walking_patrol_script', center=[0., 0.],
-             size=[0., 0.], color=[.95, .5, .2])])
+    # The lying-body collision footprint is contained by the furniture map.
+    # Social annotations describe interactions, not extra furniture extents.
+    manifest['zones'].append(dict(name='patrol', activity='walking_patrol_script',
+                                  center=[0., 0.], size=[0., 0.], color=[.95, .5, .2]))
     next(z for z in manifest['zones'] if z['name'] == 'tv_group')['size'] = [0., 0.]
     (package/'config/social_dynamic_scene.json').write_text(json.dumps(manifest, indent=2)+'\n')
     print(f'Generated dynamic scene; TV cycle {cycle:.1f} sim s, patrol {patrol_end:.1f} sim s')

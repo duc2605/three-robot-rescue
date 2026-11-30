@@ -10,11 +10,20 @@ def angle(value):
     return (value + math.pi) % (2 * math.pi) - math.pi
 
 
+def camera_frame_fresh(now, wall_now, frame_time, frame_wall, wall_per_sim=1., starting=False):
+    """Retain simulation-age limits while adapting a bounded wall watchdog."""
+    if not all(math.isfinite(v) for v in (now, wall_now, frame_time, frame_wall, wall_per_sim)):
+        return False
+    sim_limit, base_wall = (1., 2.) if starting else (2., 3.)
+    wall_limit = min(15., max(base_wall, sim_limit*max(1., min(10., wall_per_sim))))
+    return 0 <= now-frame_time < sim_limit and 0 <= wall_now-frame_wall <= wall_limit
+
+
 class ObservationSweep:
     AUTOMATIC_TIMEOUT = 8.0
 
     def __init__(self, actual, leader, now, speed, dwell, bearing=None, analysis_time=0.0,
-                 search_kind=None):
+                 search_kind=None, require_evidence=False):
         self.anchors = tuple(tuple(p) for p in actual)
         self.leader = leader
         self.speed = speed
@@ -22,6 +31,7 @@ class ObservationSweep:
         self.analysis_time = analysis_time
         initial = actual[leader][2]
         self.search_kind = search_kind
+        self.require_evidence = require_evidence
         self.focus = None
         self.focus_count = 0
         if search_kind is not None:
@@ -33,6 +43,8 @@ class ObservationSweep:
             self.dwell = min(0.8, max(0.4, dwell))
             if search_kind == 'inspect_obstacle':
                 self.dwell = 1.6
+            elif search_kind == 'inspect_person':
+                self.dwell = 1.8
         elif bearing is None:
             # Every step is < pi, including the wrap across +/- pi.
             self.targets = [angle(initial + k * math.pi / 3) for k in range(7)]
@@ -93,9 +105,11 @@ class ObservationSweep:
                 self.settled_since = now
             # Social geometry uses short, stable head/torso evidence. Reserve
             # the long activity-analysis dwell for the explicitly requested sweep.
-            required = (max(self.dwell, self.analysis_time)
+            required = (1.8 if self.focus is not None else
+                        max(self.dwell, self.analysis_time)
                         if self.kind == 'full' and self.index == 0 else self.dwell)
-            if now - self.settled_since >= required:
+            awaiting_result = self.require_evidence or self.focus is not None
+            if now - self.settled_since >= required and not awaiting_result:
                 if self.focus is not None:
                     self.focus = None
                 else:

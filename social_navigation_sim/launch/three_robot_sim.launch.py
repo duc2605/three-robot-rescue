@@ -15,13 +15,14 @@ from launch.actions import (
     TimerAction,
 )
 from launch.events import Shutdown
+from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.launch_description_sources.python_launch_file_utilities import (
     load_python_launch_file_as_module,
 )
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command, PythonExpression
-from launch_ros.actions import Node
+from launch_ros.actions import Node, RosTimer, SetUseSimTime
 from launch_ros.parameter_descriptions import ParameterValue
 
 
@@ -100,6 +101,11 @@ def launch_gazebo(context, gazebo_launch_path, world_file):
         LaunchConfiguration('gazebo_rendering').perform(context)
     )
     actions = [LogInfo(msg=f'Gazebo rendering: {rendering}')]
+    flags = ['-v', '4']
+    if LaunchConfiguration('gazebo_gui').perform(context) != 'true':
+        flags.append('-s')
+    if LaunchConfiguration('start_on_goal').perform(context) != 'true':
+        flags.append('-r')
     if diagnostic:
         actions.append(LogInfo(msg=diagnostic))
     actions.append(GroupAction(
@@ -110,7 +116,7 @@ def launch_gazebo(context, gazebo_launch_path, world_file):
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(gazebo_launch_path),
                 launch_arguments={
-                    'gz_args': [world_file, PythonExpression(["' -r -v 4' if '", LaunchConfiguration('gazebo_gui'), "' == 'true' else ' -s -r -v 4'"])],
+                    'gz_args': [world_file, ' ' + ' '.join(flags)],
                     # A GUI failure can make the combined Gazebo command exit 0.
                     # Stop the launch even then, instead of waiting for absent
                     # world services and leaving RViz with no robots.
@@ -405,6 +411,7 @@ def generate_launch_description():
         'leader_camera', default_value='true', choices=['true', 'false'],
         description='Mount and enable an RGB-D camera only on the selected leader.'))
     ld.add_action(DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']))
+    ld.add_action(DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']))
     ld.add_action(DeclareLaunchArgument('camera_width', default_value='640'))
     ld.add_action(DeclareLaunchArgument('camera_height', default_value='480'))
     ld.add_action(DeclareLaunchArgument('camera_rate', default_value='15.0'))
@@ -457,6 +464,12 @@ def generate_launch_description():
     # --------------------------------------------------------
 
     ld.add_action(gazebo)
+    ld.add_action(SetUseSimTime(True, condition=IfCondition(LaunchConfiguration('start_on_goal'))))
+    ld.add_action(Node(
+        package='social_navigation_planner', executable='simulation_goal_start',
+        parameters=[{'world': world}],
+        condition=IfCondition(LaunchConfiguration('start_on_goal')), output='screen',
+    ))
     ld.add_action(OpaqueFunction(function=launch_replay_sensor_recorder))
 
     # --------------------------------------------------------
@@ -475,10 +488,15 @@ def generate_launch_description():
         )
     )
 
-    def spawn_exit_handler(robot_name, follow_up_actions):
+    def spawn_exit_handler(robot_name, kinematics, controller_spawner, follow_up_actions):
         def on_exit(event, context):
             if event.returncode == 0:
-                return follow_up_actions
+                start_now = LaunchConfiguration('start_on_goal').perform(context) != 'true'
+                return [
+                    kinematics,
+                    *([controller_spawner] if start_now else []),
+                    *follow_up_actions,
+                ]
             reason = f'{robot_name} failed to spawn (exit code {event.returncode}).'
             return [
                 LogInfo(msg=f'ERROR: {reason} Shutting down this launch.'),
@@ -495,9 +513,9 @@ def generate_launch_description():
                 target_action=robot1_spawn,
                 on_exit=spawn_exit_handler(
                     'robot1',
+                    robot1_kinematics,
+                    robot1_controller_spawner,
                     [
-                        robot1_kinematics,
-                        robot1_controller_spawner,
                         TimerAction(period=1.0, actions=[robot2_spawn]),
                     ],
                 ),
@@ -510,9 +528,9 @@ def generate_launch_description():
                 target_action=robot2_spawn,
                 on_exit=spawn_exit_handler(
                     'robot2',
+                    robot2_kinematics,
+                    robot2_controller_spawner,
                     [
-                        robot2_kinematics,
-                        robot2_controller_spawner,
                         TimerAction(period=1.0, actions=[robot3_spawn]),
                     ],
                 ),
@@ -525,7 +543,25 @@ def generate_launch_description():
                 target_action=robot3_spawn,
                 on_exit=spawn_exit_handler(
                     'robot3',
-                    [robot3_kinematics, robot3_controller_spawner],
+                    robot3_kinematics,
+                    robot3_controller_spawner,
+                    [
+                        # ros2_control activation needs physics updates. Its
+                        # service timeout must begin after Gazebo resumes.
+                        RosTimer(
+                            period=0.01,
+                            actions=[robot1_controller_spawner, robot2_controller_spawner,
+                                     robot3_controller_spawner],
+                            condition=IfCondition(LaunchConfiguration('start_on_goal')),
+                        ),
+                        Node(
+                            package='ros_gz_bridge', executable='parameter_bridge',
+                            name='world_control_bridge',
+                            arguments=[['/world/', world, '/control@ros_gz_interfaces/srv/ControlWorld']],
+                            condition=IfCondition(LaunchConfiguration('start_on_goal')),
+                            output='screen',
+                        ),
+                    ],
                 ),
             )
         )

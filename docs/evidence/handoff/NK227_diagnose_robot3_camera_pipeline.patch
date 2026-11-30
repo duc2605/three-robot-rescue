@@ -1,0 +1,91 @@
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8742,3 +8742,12 @@
+ hoặc Gazebo. Khả năng né/đội hình/nhận vùng trên ba map mới cần kiểm chứng
+ bằng các lượt chạy. Người đi dùng mesh đứng hiện có, hoạt ảnh bước chân
+ còn thiếu. [Lệnh tự chạy](README.md#3a-ba-map-bổ-sung).
++
++## Quan sát điểm loại dữ liệu RGB-D — 29/11/2026
++
++Thông báo TF trước thiếu nguyên nhân cụ thể. Bổ sung exception TF, số người
++2D/map, tọa độ optical/map và thông tin ghép ảnh. Build thành công hai package.
++Một lượt45giây thực ghi nhận3người2D bị loại ở đầu phiên do TF chưa nối hoặc
++thiếu lịch sử. Tại capture3,154s cả3người có tọa độmap. Chưa đo sai số so với
++pose thực và chưa xác nhận giải quyết mọi lỗi nhận diện. Minh chứng tại
++[summary](docs/evidence/2026-11-29/camera_pipeline_once/summary.json).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -7,6 +7,9 @@
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++Mới nhất NK227 bổ sung log RGB-D/TF, build và chạy một lượt45giây thực.
++Xem mục NK227 cuối file và evidence ngày29/11/2026. Telemetry độc lập còn thiếu.
+ 
+ ### Mới nhất NK226 — ba map kiểm thử riêng
+ 
+@@ -11238,3 +11241,18 @@
+ bao phủ delay, lịch10giây, tuyến vòng và cách ly vật cản. Chưa thực thi
+ pytest/build/Gazebo. Chưa có kết quả né/đội hình hoặc nhận vùng từ ba map
+ mới, người dùng cần chạy mục3A và gửi bản ghi nếu có lỗi.
++
++### NK227 — 29/11/2026 — Chẩn đoán RGB-D robot3 bằng một lượt chạy ngắn
++
++Backup verified1206file tại backups/20261129_111046_484722_diagnose_robot3_camera_pipeline.
++Đã thêm log timestamp/frame/kích thước/độ lệch RGB-D khi không ghép được,
++chi tiết exception TF và số detection2D/điểm map/tọa độ optical/map tại
++leader_person_detector.py. Build hai package thành công. Chạy một lượt
++45giây thời gian thực bằng wrapper dynamic có camera và ghi dữ liệu.
++YOLO nhận3người nhưng TF chưa nối/thiếu lịch sử đầu phiên, tới capture3,154s
++đã chiếu3người sangmap. Minh chứng docs/evidence/2026-11-29/camera_pipeline_once.
++QoS subscriber sensor_data, bộ ghép riêng tolerance0,06s, confidence0,35.
++Chưa có bằng chứng cần đổi ngưỡng hoặc nới đồng bộ. social_costmap chỉ nhận
++framemap với tuổi[-0,1;1]s. Chưa xác nhận sai số vị trí với ground truth,
++chưa tái hiện toàn bộ lỗi phiên người dùng. Telemetry logger độc lập và
++run_diagnostic_once.py theo yêu cầu trước vẫn chưa triển khai.
+--- a/social_navigation_sim/scripts/leader_person_detector.py
++++ b/social_navigation_sim/scripts/leader_person_detector.py
+@@ -334,7 +334,17 @@
+         pair = newest_pair(self.rgbs, self.depths, self.info, ros_now,
+                            self.options['max_frame_age'], self.options['depth_sync_tolerance'])
+         if pair is None:
+-            self.status('Waiting for a fresh matched RGB-D capture; inference held')
++            depth = min(self.depths, key=lambda d: abs(stamp_ns(d.header)-stamp_ns(self.rgb.header)), default=None)
++            self.status('RGB-D pairing blocked: ' + json.dumps(dict(
++                rgb_frame=self.rgb.header.frame_id,
++                depth_frame=depth.header.frame_id if depth else None,
++                info_frame=self.info.header.frame_id if self.info else None,
++                rgb_size=[self.rgb.width, self.rgb.height],
++                depth_size=[depth.width, depth.height] if depth else None,
++                rgb_age=(ros_now-stamp_ns(self.rgb.header))/1e9,
++                pair_delta=abs(stamp_ns(depth.header)-stamp_ns(self.rgb.header))/1e9 if depth else None,
++                tolerance=self.options['depth_sync_tolerance'],
++                depth_encoding=depth.encoding if depth else None)))
+             return
+         frame, depth = pair
+         self.last_capture_ns = stamp_ns(frame.header)
+@@ -375,8 +385,8 @@
+                     self.options['map_frame'], frame.header.frame_id,
+                     Time.from_msg(frame.header.stamp)).transform
+                 reason = 'RGB-D + capture-time TF'
+-            except TransformException:
+-                reason = 'RGB only: no map -> camera TF at image timestamp'
++            except TransformException as exc:
++                reason = 'RGB only: capture-time TF failed: ' + str(exc)
+         else:
+             depth = None
+         depth_image = None
+@@ -495,6 +505,12 @@
+         all_boxes = result['boxes'] + result['targets'] + [h[1][1] for h in heads] + result['posture_boxes']
+         all_located, reason, transform, depth_context = self.locate(result['rgb'], all_boxes, result.get('depth'))
+         located = {i: p for i, p in all_located.items() if i < count}
++        self.get_logger().info('Perception capture: ' + json.dumps(dict(
++            capture_ns=stamp_ns(header), people_2d=count, people_map=len(located),
++            inference_ms=result['ms'], projection=reason,
++            rejected_boxes=[i for i in range(count) if i not in located],
++            optical_points={str(i): p[2].tolist() for i, p in located.items()},
++            map_points={str(i): p[0].tolist() for i, p in located.items()}), allow_nan=False))
+         joint_captures = {}
+         for index, points in result['bodies'].items():
+             if index not in located:

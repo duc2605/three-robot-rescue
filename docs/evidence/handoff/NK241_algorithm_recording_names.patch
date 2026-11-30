@@ -1,0 +1,143 @@
+--- a/README.md
++++ b/README.md
+@@ -968,10 +968,12 @@
+ Đổi `ne2` thành mã Né bạn muốn để thử thuật toán khác tại cùng đích.
+ 
+ Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
+-`Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi chọn tay hoặc
+-`Dynamic_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi dùng goal cũ. Tên bản ghi
+-Goal 1 và Goal 2 có thêm `_Goal1` hoặc `_Goal2` ngay sau mã Né. Khi so
+-sánh, dừng ở cùng mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
++`Corridor_<thuật_toán>_<ngày>_<giờ>_<thời_lượng>s` khi chọn tay hoặc
++`Dynamic_<thuật_toán>_<đích>_<ngày>_<giờ>_<thời_lượng>s` khi dùng auto goal.
++Ví dụ `Dynamic_Astar_Goal_29-11-2026_15h30m00s_120s` cho Né 1 với đích cũ
++và `Dynamic_RRTstar_Goal2_29-11-2026_15h32m00s_120s` cho Né 2 với Goal 2.
++Ba nhãn đích tự động là `Goal`, `Goal1` và `Goal2`. Khi so sánh, dừng ở
++cùng mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
+ `world_frames.jsonl` cho pose/contact và `navigation.jsonl` cho kết quả
+ tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
+ chọn phương án do bộ né dẫn hướng. `refuge` hoặc `sampled_rollout` là
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,16 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK240 — thêm Goal 1 và Goal 2 trên map động
++### Mới nhất NK241 — tên thuật toán và đích trong tên bản ghi
++
++Khi kết thúc lượt Né 1–12, `scripts/recording_names.py` đặt tên thư mục
++theo thuật toán. `--auto-goal`, `--auto-goal goal1` và `--auto-goal goal2`
++lần lượt thêm `Goal`, `Goal1` và `Goal2` sau tên thuật toán. Ví dụ
++`Dynamic_RRTstar_Goal2_29-11-2026_15h32m00s_120s`. Lệnh chạy và vị trí
++đích xem ở README mục 3A.4. Đã kiểm tĩnh, chưa chạy pytest hay Gazebo.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK240 — thêm Goal 1 và Goal 2 trên map động
+ 
+ `ne2 --auto-goal` dùng đích cũ có tên `goal` (-6,010 m, 2,993 m). Thêm
+ `goal1` cho chấm đỏ trên trái (-5,72 m, -2,99 m) hoặc `goal2` cho chấm
+@@ -16,7 +25,7 @@
+ đã có trong workspace trước lượt sửa. Các mã Né 1–12 dùng chung lựa
+ chọn và thời điểm từ `escape_methods.py`. README 3A.4 có lệnh chạy
+ và mô tả. Đã kiểm tĩnh và xác nhận ô đích trống. Chưa chạy Gazebo.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+ 
+ ### NK239 — goal tự động vùng phía trên ở giây mô phỏng 10
+ 
+@@ -11651,3 +11660,17 @@
+ - Kiểm AST Python, Bash, liên kết các tầng cấu hình, ô đích và
+   `git diff --check` đạt. Chưa build, pytest hoặc Gazebo.
+   [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
++
++### NK241 — 29/11/2026 — Đặt tên bản ghi theo thuật toán và auto goal
++
++- Người dùng yêu cầu thay mã Né bằng tên thuật toán khi lưu xong và thêm
++  nhãn goal. Backup `backups/20261129_153205_941403_nk241_algorithm_recording_names`
++  đã verify 1271 tệp trước khi sửa.
++- `scripts/recording_names.py` ánh xạ 12 mã Né sang tên dùng cho thư mục.
++  Dùng `Astar` và `RRTstar` để tên không chứa ký tự `*`. Ba lựa chọn auto
++  goal thêm `Goal`, `Goal1` hoặc `Goal2` sau tên thuật toán. Bản ghi chọn
++  tay dùng tên thuật toán, còn ID để phân tích vẫn là `escape_mode` trong
++  `scene.json`.
++- Cập nhật ví dụ ở README 3A.4 và ca hồi quy tên bản ghi. Kiểm AST,
++  đối chiếu 12 mã và 3 preset, kiểm áp patch từ backup. Chưa chạy pytest,
++  build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK241_algorithm_recording_names.md).
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -4,6 +4,22 @@
+ import math
+ from pathlib import Path
+ from zoneinfo import ZoneInfo
++
++
++ESCAPE_RECORDING_NAMES = {
++    'ne1': 'Astar',
++    'ne2': 'RRTstar',
++    'ne3': 'SIPP-IP',
++    'ne4': 'ST-RRT-Bidir',
++    'ne5': 'T-MPC-Guidance',
++    'ne6': 'ORCA',
++    'ne7': 'AVO',
++    'ne8': 'G-MPC',
++    'ne9': 'Safe-Horizon',
++    'ne10': 'CBF',
++    'ne11': 'CCBS',
++    'ne12': 'Formation-Merge',
++}
+ 
+ 
+ def resolve_recording(folder):
+@@ -64,18 +80,19 @@
+             'social_corridor': 'Corridor',
+             'street_intersection': 'Street'}.get(world, 'Simulation')
+     backend = scene.get('navigation_backend', 'baseline')
++    escape_mode = scene.get('escape_mode')
+     if backend.startswith('compare'):
+         algorithm = 'Paper' + str(int(scene['comparison_method']) + 2)
+     elif backend.startswith('paper'):
+         algorithm = 'Paper' + str(int(backend[5:]))
+     elif len(backend) == 4 and backend.startswith('sp') and backend[2:].isascii() and backend[2:].isdigit():
+         algorithm = backend.upper()
+-    elif scene.get('escape_mode') in {f'ne{index}' for index in range(1, 13)}:
+-        algorithm = 'Ne' + scene['escape_mode'][2:]
++    elif escape_mode in ESCAPE_RECORDING_NAMES:
++        algorithm = ESCAPE_RECORDING_NAMES[escape_mode]
+     else:
+         algorithm = 'RRT' if scene.get('escape_planner') == 'space_time_rrt_star' else 'Astar'
+     preset = (scene.get('benchmark_goal') or {}).get('preset')
+-    if preset in ('goal1', 'goal2'):
++    if preset in ('goal', 'goal1', 'goal2'):
+         algorithm += '_' + preset.capitalize()
+     duration = round(simulation_duration(folder / 'world_frames.jsonl'), 3)
+     seconds = f'{duration:.3f}'.rstrip('0').rstrip('.')
+--- a/scripts/tests/test_recording_names.py
++++ b/scripts/tests/test_recording_names.py
+@@ -40,11 +40,21 @@
+     assert final.name == 'Dynamic_Paper5_16-11-2026_15h32m38s_120s'
+ 
+ 
+-def test_numbered_escape_name_preserves_experiment_id(tmp_path):
+-    original = recording(tmp_path, 'ne12_run', escape_mode='ne12')
+-    final = finish_recording_name(original)
+-    assert final.name == 'Dynamic_Ne12_16-11-2026_15h32m38s_120s'
+-    assert resolve_recording(original) == final
++def test_numbered_escape_name_includes_algorithm_and_auto_goal(tmp_path):
++    cases = (
++        ('ne1', {'preset': 'goal'}, 'Astar_Goal'),
++        ('ne2', {'preset': 'goal1'}, 'RRTstar_Goal1'),
++        ('ne2', {'preset': 'goal2'}, 'RRTstar_Goal2'),
++        ('ne12', None, 'Formation-Merge'),
++    )
++    for index, (mode, goal, label) in enumerate(cases):
++        original = recording(tmp_path, f'run_{index}', escape_mode=mode, benchmark_goal=goal)
++        final = finish_recording_name(original)
++        assert final.name == f'Dynamic_{label}_16-11-2026_15h32m38s_120s'
++        assert resolve_recording(original) == final
++        scene = json.loads((final / 'scene.json').read_text())
++        assert scene['escape_mode'] == mode
++        assert scene['benchmark_goal'] == goal
+ 
+ 
+ def test_simulated_time_reset_pause_and_incomplete_line(tmp_path):

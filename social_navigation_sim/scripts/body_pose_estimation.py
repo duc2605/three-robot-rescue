@@ -14,13 +14,41 @@ PAIRS = [(1, 2), (2, 3), (3, 4), (1, 5), (5, 6), (6, 7),
          (1, 0), (0, 14), (14, 16), (0, 15), (15, 17)]
 
 
-def estimate_bodies(net, image, boxes, size=256, maximum=3, threshold=0.25):
+def focused_body_index(boxes, locations, target):
+    """Choose a measured person near the requested point, favouring its full box."""
+    target = np.asarray(target, float)
+    if target.shape != (2,) or not np.isfinite(target).all():
+        return None
+    candidates = [(float(np.linalg.norm(np.asarray(point)[:2]-target)), index)
+                  for index, point in locations.items()
+                  if 0 <= index < len(boxes) and np.asarray(point).shape in ((2,), (3,))
+                  and np.isfinite(point).all()
+                  and max(boxes[index][2]-boxes[index][0], boxes[index][3]-boxes[index][1]) >= 48
+                  and min(boxes[index][2]-boxes[index][0], boxes[index][3]-boxes[index][1]) >= 16]
+    distance, seed = min(candidates, default=(math.inf, -1))
+    if distance > .75:
+        return None
+    center = [(boxes[seed][0]+boxes[seed][2])/2, (boxes[seed][1]+boxes[seed][3])/2]
+    same_person = [index for error, index in candidates if error <= min(.75, distance+.5)
+                   and boxes[index][0] <= center[0] <= boxes[index][2]
+                   and boxes[index][1] <= center[1] <= boxes[index][3]]
+    return max(same_person, key=lambda i: (boxes[i][2]-boxes[i][0])*(boxes[i][3]-boxes[i][1]))
+
+
+def estimate_bodies(net, image, boxes, size=256, maximum=3, threshold=0.25, offset=0,
+                    priority_index=None):
     result = {}
-    # Give horizontal bodies a slot instead of permanently starving them in
-    # favour of large standing people. Total crops stay bounded.
+    # Rotate the bounded crop budget so small/occluded viewers get a turn too.
     order = sorted(range(len(boxes)), key=lambda i: (
         boxes[i][2]-boxes[i][0] > 1.3*(boxes[i][3]-boxes[i][1]),
-        (boxes[i][2]-boxes[i][0])*(boxes[i][3]-boxes[i][1])), reverse=True)[:maximum]
+        (boxes[i][2]-boxes[i][0])*(boxes[i][3]-boxes[i][1])), reverse=True)
+    if order:
+        start = offset % len(order)
+        order = order[start:]+order[:start]
+        if priority_index in order:
+            order.remove(priority_index)
+            order.insert(0, priority_index)
+        order = order[:maximum]
     for index in order:
         x1, y1, x2, y2, _ = boxes[index]
         if max(y2-y1, x2-x1) < 48 or min(y2-y1, x2-x1) < 16:
@@ -63,7 +91,7 @@ def estimate_bodies(net, image, boxes, size=256, maximum=3, threshold=0.25):
     return result
 
 
-def locate_joints(points, depth, info, transform, transform_point, body_depth):
+def locate_joints(points, depth, info, transform, transform_point, body_depth, measurements=None):
     result = {}
     if depth is None or transform is None:
         return result
@@ -80,7 +108,25 @@ def locate_joints(points, depth, info, transform, transform_point, body_depth):
         world = transform_point(optical, transform)
         if np.all(np.isfinite(world)) and 0.02 < world[2] < 2.5:
             result[joint] = [*map(float, world), score]
+            if measurements is not None:
+                measurements[joint] = dict(pixel=[float(u), float(v)], depth_m=z,
+                    depth_spread_m=float(np.percentile(valid, 80)-np.percentile(valid, 20)),
+                    confidence=float(score), world=list(map(float, world)))
     return result
+
+
+def torso_position(joints):
+    """Use the same anatomical shoulder midpoint across viewpoints."""
+    if not all(j in joints and joints[j][3] >= .4 for j in (2, 5)):
+        return None
+    right, left = (np.asarray(joints[j][:3], float) for j in (2, 5))
+    width = np.linalg.norm((left-right)[:2])
+    if not .16 < width < .65 or abs(left[2]-right[2]) > .22:
+        return None
+    center = (right+left)/2
+    if 1 in joints and np.linalg.norm(np.asarray(joints[1][:3])-center) > .3:
+        return None
+    return center
 
 
 def face_landmark_orientation(joints):
@@ -111,23 +157,88 @@ def face_landmark_orientation(joints):
     if not ears:
         return None, 0.
     forward = nose-np.mean(ears, axis=0)
+    if len(ears) == 1:
+        # Remove the lateral ear-to-nose component with measured eye geometry.
+        # A one-sided face without that baseline remains a low-quality cue.
+        if not all(j in joints and joints[j][3] >= .4 for j in (14, 15)):
+            if np.linalg.norm(forward[:2]) < .04:
+                return None, 0.
+            return math.atan2(forward[1], forward[0]), .55
+        lateral = np.asarray(joints[14][:2])-np.asarray(joints[15][:2])
+        width = np.linalg.norm(lateral)
+        if not .025 < width < .12:
+            return None, 0.
+        lateral /= width
+        forward[:2] -= (forward[:2] @ lateral)*lateral
     if np.linalg.norm(forward[:2]) < .04:
         return None, 0.
     return math.atan2(forward[1], forward[0]), min(.8, .45+min(scores))
 
 
-def torso_orientation(joints, head_yaw=None):
-    """Semantic left/right shoulder and hip baselines give a planar forward.
+def fit_profile_orientation(joints):
+    """Fit measured nose/eye/ear points to an approximate metric head template.
 
-One baseline alone is ambiguous; require both to agree or a visible face to
-confirm the sign. The quality is a gate, not a calibrated probability.
-"""
+    Canonical axes are right, forward, up. The template removes the lateral
+    component of a one-sided ear-to-nose vector without using a target bearing.
+    Dimensions and fit gates are engineering approximations for upright heads.
+    """
+    template = {0: [0., .10, 0.], 14: [.032, .075, .03],
+                15: [-.032, .075, .03], 16: [.075, 0., 0.], 17: [-.075, 0., 0.]}
+    ids = [j for j in template if j in joints and joints[j][3] >= .4
+           and np.all(np.isfinite(joints[j]))]
+    if (0 not in ids or not any(eye in ids and ear in ids for eye, ear in ((14, 16), (15, 17)))
+            or not .65 < joints[0][2] < 2.5):
+        return None
+    model = np.asarray([template[j] for j in ids])
+    measured = np.asarray([joints[j][:3] for j in ids])
+    weights = np.asarray([joints[j][3] for j in ids], float)
+    weights /= weights.sum()
+    model_center = weights @ model
+    measured_center = weights @ measured
+    local, world = model-model_center, measured-measured_center
+    # Degenerate/duplicated peaks cannot determine a 3D face orientation.
+    singular = np.linalg.svd(world*np.sqrt(weights[:, None]), compute_uv=False)
+    if singular[1] < .008:
+        return None
+    left, values, right = np.linalg.svd((local*weights[:, None]).T @ world)
+    handedness = np.array([1., 1., np.linalg.det(right.T @ left.T)])
+    rotation = right.T @ np.diag(handedness) @ left.T
+    scale = float(values @ handedness / np.sum(weights[:, None]*local**2))
+    residual = scale*local @ rotation.T-world
+    rmse = float(np.sqrt(weights @ np.sum(residual**2, axis=1)))
+    forward = rotation[:, 1]
+    if (not .6 <= scale <= 1.6 or rmse > .025
+            or rotation[2, 2] < math.cos(math.radians(45)) or np.linalg.norm(forward[:2]) < .5):
+        return None
+    return dict(heading=math.atan2(forward[1], forward[0]),
+                quality=float(min(.75, .45+min(joints[j][3] for j in ids))),
+                uncertainty_deg=20., rmse_m=rmse, scale=scale, landmarks=ids)
+
+
+def orientation_measurement(joints, head_yaw=None):
+    """Prefer measured head direction, then two consistent torso baselines.
+
+    Confidence gates and angular allowances are engineering thresholds.
+    No target position contributes to the estimated person direction.
+    """
+    if head_yaw is not None and not math.isfinite(head_yaw):
+        head_yaw = None
     face_quality = .85
+    method, uncertainty, profile_fit = 'pnp', 12., None
     if head_yaw is None:
         head_yaw, face_quality = face_landmark_orientation(joints)
+        method = 'rgbd_face_axis'
+        if face_quality < .65:
+            head_yaw = None
+            profile_fit = fit_profile_orientation(joints)
+            if profile_fit is not None:
+                head_yaw, face_quality = profile_fit['heading'], profile_fit['quality']
+                method, uncertainty = 'rgbd_profile_fit', profile_fit['uncertainty_deg']
     forwards, quality = [], []
     for right, left, minimum_height in ((2, 5, 0.85), (8, 11, 0.4)):
         if right not in joints or left not in joints:
+            continue
+        if min(joints[right][3], joints[left][3]) < .4:
             continue
         a, b = np.asarray(joints[right][:3]), np.asarray(joints[left][:3])
         axis = b - a
@@ -136,22 +247,24 @@ confirm the sign. The quality is a gate, not a calibrated probability.
             continue
         forwards.append(np.array([axis[1], -axis[0]]) / width)
         quality.append(min(joints[right][3], joints[left][3]))
-    if not forwards:
-        return (head_yaw, face_quality) if head_yaw is not None else (None, 0.0)
+    if head_yaw is not None:
+        return dict(heading=float(head_yaw), quality=float(face_quality), source='head',
+                    method=method, profile_fit=profile_fit,
+                    uncertainty_deg=uncertainty, torso_heading=None if not forwards else
+                    math.atan2(float(np.mean(forwards, axis=0)[1]), float(np.mean(forwards, axis=0)[0])))
+    if len(forwards) < 2:
+        return dict(heading=None, quality=0., source='unknown', uncertainty_deg=None, torso_heading=None)
     if len(forwards) == 2 and forwards[0] @ forwards[1] < math.cos(math.radians(35)):
-        return None, 0.0
+        return dict(heading=None, quality=0., source='unknown', uncertainty_deg=None, torso_heading=None)
     direction = np.mean(forwards, axis=0)
     angle = math.atan2(direction[1], direction[0])
-    if head_yaw is not None:
-        alignment = math.cos(angle - head_yaw)
-        if alignment < 0:
-            angle = math.atan2(-direction[1], -direction[0])
-        if abs(math.atan2(math.sin(angle - head_yaw), math.cos(angle - head_yaw))) > math.radians(70):
-            return None, 0.0
-    elif len(forwards) < 2:
-        return None, 0.0
-    # Both torso baselines, or one plus head evidence, passed the geometry gate.
-    return angle, float(min(0.85, 0.45 + min(quality)))
+    return dict(heading=angle, quality=float(min(.75, .45+min(quality))), source='body',
+                uncertainty_deg=20., torso_heading=angle)
+
+
+def torso_orientation(joints, head_yaw=None):
+    measured = orientation_measurement(joints, head_yaw)
+    return measured['heading'], measured['quality']
 
 
 def visibility(joints):

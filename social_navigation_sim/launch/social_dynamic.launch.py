@@ -9,7 +9,10 @@ from launch.substitutions import LaunchConfiguration
 
 
 def generate_launch_description():
-    defaults = dict(motion_enabled='true', simulation='true', scenario_annotations='true',
+    defaults = dict(escape_planner='astar', escape_random_seed='0', escape_benchmark_goal='false',
+                    global_route_mode='off',
+                    auto_goal_preset='goal', fixed_escape_route='off',
+                    motion_enabled='true', simulation='true', scenario_annotations='true',
                     gazebo_gui='true', leader_camera='false', person_detection='false', body_pose_enabled='false',
                     social_avoidance='false', social_auto_observe='false', social_observation='false',
                     camera_width='480', camera_height='360', camera_rate='6.0',
@@ -30,5 +33,5 @@ def generate_launch_description():
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(
             get_package_share_directory('social_navigation_sim'), 'launch', 'social_navigation.launch.py')),
             launch_arguments={**{k: LaunchConfiguration(k) for k in defaults},
-                              'navigation_backend': 'baseline', 'social_scene': 'dynamic'}.items()),
+                              'social_scene': 'dynamic'}.items()),
     ])

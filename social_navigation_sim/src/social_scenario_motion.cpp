@@ -20,7 +20,7 @@ struct Keyframe { double time; ignition::math::Pose3d pose; };
 struct Motion
 {
   std::string name;
-  double start{}, end{}, period{};
+  double start{}, end{}, period{}, delay{};
   std::vector<Keyframe> frames;
   ignition::gazebo::Entity entity{ignition::gazebo::kNullEntity};
   bool active{false};
@@ -45,9 +45,12 @@ class SocialScenarioMotion : public ignition::gazebo::System,
       motion.start = entry->Get<double>("start");
       motion.end = entry->Get<double>("end");
       motion.period = entry->Get<double>("period");
+      if (entry->HasElement("delay"))
+        motion.delay = entry->Get<double>("delay");
       for (auto key = entry->GetElement("key"); key; key = key->GetNextElement("key"))
         motion.frames.push_back({key->Get<double>("time"), key->Get<ignition::math::Pose3d>("pose")});
-      if (motion.frames.empty() || motion.period <= 0. || motion.end <= motion.start)
+      if (motion.frames.empty() || motion.period <= 0. || motion.end <= motion.start ||
+          !std::isfinite(motion.delay) || motion.delay < 0.)
         throw std::runtime_error("Invalid social motion: " + motion.name);
       motions.push_back(std::move(motion));
     }
@@ -68,8 +71,8 @@ class SocialScenarioMotion : public ignition::gazebo::System,
         motion.entity = ecm.EntityByComponents(ignition::gazebo::components::Name(motion.name),
                                                ignition::gazebo::components::Model());
       if (motion.entity == ignition::gazebo::kNullEntity) continue;
-      const double phase = std::fmod(std::max(0., now), motion.period);
-      const bool active = phase >= motion.start && phase < motion.end;
+      const double phase = std::fmod(std::max(0., now-motion.delay), motion.period);
+      const bool active = now >= motion.delay && phase >= motion.start && phase < motion.end;
       ignition::math::Pose3d pose(0, 0, -50, 0, 0, 0);
       if (active)
       {

@@ -1,9 +1,781 @@
 # Nhật ký và bàn giao kỹ thuật cho AI — Three Robot Rescue
 
-**Cập nhật:** 12/11/2026 — múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).\
-**Nguồn hiện hành:** NK174 khôi phục baseline của lượt `dynamic_20261104_111606_125384942`, đối chiếu đủ6SHA từ diagnostics_config.json. LiDAR12m/5,5Hz theo NK177. Snapshot khôi phục là `backups/20261104_132515_481253_nk134_keep_current_and_nk095`.**Trạng thái vận hành:** nguồn trên đĩa đã khôi phục, chưa build hoặc mở lại. Phiên user mở13:22 có thể tiếp tục dùng nguồn đã nạp. Lượt đích có lỗi robot2 nối đội hình theo NK129.**Báo cáo gửi giảng viên:** [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+**Cập nhật** 30/11/2026, múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+Nguồn điều hướng xuất phát từ lần khôi phục NK202 về NK196 vừa có RRT*.
+Perception đã có các sửa NK203–213 và NK215–219 bên dưới. Nguồn NK219 mới
+kiểm cú pháp, chưa build, chạy test hoặc Gazebo. Báo cáo kỹ thuật nằm tại
+[README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
 
 ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+
+### Phạm vi từ NK253
+
+Runner hiện hành hỗ trợ `map1`–`map5`, Né 0–12, D1–D11 và tổ hợp Né–D.
+Cú pháp 2 `bash scripts/run_simulation.sh nea --fixed-route goald mapc`
+dùng tuyến cho trước. Paper 1–8, SP và map ngã tư thuộc phần lịch sử.
+[Hướng dẫn chạy](README.md#tra-cứu-lệnh-né-d-map-và-goal) ·
+[Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### D1–D11 — Đối chứng bộ tìm đường toàn cục
+
+`global_route_mode` chọn bộ lập tuyến của leader ở hai map `static` và
+`conversations`. D1 là D* Lite. D2–D11 được đăng ký trong
+`global_route_methods.py`, chạy qua `global_routes.py`. Đội hình,
+MPC và Né 0 dùng chung. Lệnh đầy đủ và nguồn từng phương pháp ở
+[README mục 3A.5](README.md#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
+NK249 thêm [bảng tra lệnh, map, goal và cách xem bản ghi](README.md#tra-cứu-lệnh-né-d-map-và-goal).
+Lệnh `neN-dN-mapX-goal` cho phép chạy lại một tổ hợp. Bản ghi lưu đủ hai
+mã thuật toán. Ví dụ `ne7-d3-map3-goal2`. NK250 thêm mã `map1`–`map6`
+cho các lệnh chạy và bảng tra trong README.
+NK251 đặt một khối build, hai ví dụ chạy và bảng chú thích ở
+[phần đầu README](README.md#tra-cứu-lệnh-né-d-map-và-goal), rút gọn mục 3A.
+NK252 dùng một mẫu `nea-db-mapc-goald` và đặt tên đích mặc định là
+`goal0` trong lệnh chạy.
+Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
+từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
+[Bàn giao NK248](docs/evidence/handoff/NK248_global_planner_benchmark.md)
+· [Bàn giao mới nhất](docs/evidence/handoff/LATEST.md).
+
+### Né 0 — Triển khai NK246 và hướng dẫn chạy NK247
+
+`ne0` sinh chuyển động theo giới hạn gia tốc của Né 7, lọc bằng năm
+kịch bản chuyển động của Né 9 và ưu tiên điểm gần tuyến theo ý tưởng
+Né 12. MPC kiểm tra lại quỹ đạo do điểm né dẫn hướng. Mở bản ghi để
+xem khoảng hở dự báo, khoảng cách điểm né đến tuyến và nguồn lệnh
+MPC. Lệnh đối chứng trên map động là
+`bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic`.
+NK247 bổ sung khối build và lệnh cho từng bộ Né trong
+[README mục 3A.4](README.md#build-và-chạy-trên-tuyến-cố-định-map-động).
+Chưa build, chạy pytest hoặc Gazebo.
+[Bàn giao triển khai](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md)
+· [Bàn giao mới nhất](docs/evidence/handoff/LATEST.md).
+
+### NK245 — cấu hình hình học và vùng bảo vệ phía giường
+
+Tuyến chuẩn map động lấy footprint khung giường 2,15 × 0,95 m trong
+bản đồ, bỏ hình chữ nhật chú giải phình quanh giường. `dynamic/goal`
+hiện dài 11,85 m. Camera dùng điểm khớp RGB-D để xác nhận tư thế và
+suy ra mặt đỡ từ độ cao cổ–hông cùng ô vật cản gốc. Thân nằm trên mặt
+đỡ dùng bao lồi đo được với đệm 10 cm. Trường hợp chưa rõ mặt đỡ dùng
+đệm 55 cm. Đã kiểm hình học, chưa chạy Gazebo.
+[Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+
+### NK244 — tăng độ đa dạng của hai map đối chứng
+
+Map `conversations` có sáu nhóm, 15 người. Map `walkers` có tám người,
+mỗi người đi một vòng riêng. Cả hai có thêm `goal1` và `goal2`, giữ đích
+cũ và mốc 1 giây. Ảnh NK244 chồng đường D* Lite trích từ lượt Né 12 lên
+tuyến chuẩn map động để thấy vì sao hai đường khác nhau. Xem README
+mục 3A.4 để lấy tọa độ và lệnh. Chưa chạy Gazebo.
+[Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
+
+### NK243 — tách bốn map đối chứng điều hướng và né
+
+Map tĩnh và `conversations` chạy `neN --auto-goal goal <map>` để đối chiếu
+D* Lite và bám đội hình MPC. Map động và `walkers` chạy `neN --fixed-route
+goal <map>` để so thuật toán né trên cùng đường và hàng dọc. Ba auto goal
+trong nhà vẫn dùng được trên động/tĩnh. `conversations` dùng (-4,0 m,
+7,5 m), `walkers` dùng (0,0 m, 7,5 m). Tuyến chuẩn trên lưới vật cản và
+vùng đặt sẵn nằm trong `escape_reference_routes.py` và được chụp trong
+`scene.json`. Có ảnh bốn map và lệnh tại README 3A.4. Chưa chạy Gazebo.
+[Bàn giao](docs/evidence/handoff/NK243_fixed_escape_benchmark_routes.md).
+
+### NK242 — đổi tên các bản ghi Né đã hoàn tất
+
+Đã đổi sáu thư mục còn mang tên `Dynamic_Ne1`–`Dynamic_Ne5` sang tên
+thuật toán và nhãn `Goal`. Dùng `benchmark_goal` trong bản ghi để xác
+định đích cũ tại (-6,010 m, 2,993 m). Viewer vẫn mở được qua đường dẫn cũ
+nhờ `.recording_aliases`. Các lượt mới đặt tên theo NK241.
+[Bàn giao](docs/evidence/handoff/NK242_rename_previous_escape_recordings.md).
+
+### NK241 — tên thuật toán và đích trong tên bản ghi
+
+Khi kết thúc lượt Né 1–12, `scripts/recording_names.py` đặt tên thư mục
+theo thuật toán. `--auto-goal`, `--auto-goal goal1` và `--auto-goal goal2`
+lần lượt thêm `Goal`, `Goal1` và `Goal2` sau tên thuật toán. Ví dụ
+`Dynamic_RRTstar_Goal2_29-11-2026_15h32m00s_120s`. Lệnh chạy và vị trí
+đích xem ở README mục 3A.4. Đã kiểm tĩnh, chưa chạy pytest hay Gazebo.
+[Bàn giao](docs/evidence/handoff/NK241_algorithm_recording_names.md).
+
+### NK240 — thêm Goal 1 và Goal 2 trên map động
+
+`ne2 --auto-goal` dùng đích cũ có tên `goal` (-6,010 m, 2,993 m). Thêm
+`goal1` cho chấm đỏ trên trái (-5,72 m, -2,99 m) hoặc `goal2` cho chấm
+bên phải (0,09 m, 4,93 m). Cả ba gửi ở giây mô phỏng 1, đúng mốc
+đã có trong workspace trước lượt sửa. Các mã Né 1–12 dùng chung lựa
+chọn và thời điểm từ `escape_methods.py`. README 3A.4 có lệnh chạy
+và mô tả. Đã kiểm tĩnh và xác nhận ô đích trống. Chưa chạy Gazebo.
+[Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+
+### NK239 — goal tự động vùng phía trên ở giây mô phỏng 10
+
+`bash scripts/run_simulation.sh ne1 --auto-goal` đến `ne12 --auto-goal`
+chạy map động và gửi goal (-6,010 m, 2,993 m) khi /clock đạt 10 s.
+Đây là tâm vùng chung từ báo cáo Word đối chiếu A* và RRT* ở NK221.
+Node gửi goal và metadata đọc chung `BENCHMARK_GOAL`. Mã Né chạy
+riêng dùng hành lang và chờ chọn goal trong RViz. Kiểm tĩnh đạt.
+Chưa chạy Gazebo.
+[Xem bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK238 — bắt đầu mô phỏng Né khi chọn goal
+
+`bash scripts/run_simulation.sh ne1` đến `ne12` mở Gazebo ở chế độ
+tạm dừng. Trong RViz dùng 2D Goal Pose để bắt đầu. `start_on_goal` được
+truyền qua các launch mô phỏng. `simulation_goal_start.py` nhận goal
+qua `/simulation_start_goal`, tiếp tục world qua `ControlWorld` và gửi
+goal tới `/goal_pose`. Bộ điều khiển bánh xe được kích hoạt sau khi đồng
+hồ mô phỏng bắt đầu. Dùng `--auto-goal` để chạy lại cách chọn đích tự
+động ở giây 20 của NK237. Đã kiểm tĩnh. Chưa chạy build, pytest hay Gazebo.
+[Xem bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK237 — đối chứng Né 1–12 với cùng MPC và đội hình
+
+Các lệnh `bash scripts/run_simulation.sh ne1` đến `ne12` ở README
+mục 3A.4 mở hành lang, bật cùng LiDAR/RGB-D, tự gửi goal (3,50 m, 7,00 m)
+lúc 20 s mô phỏng và tự ghi. Né 1–2 là A*/RRT* hiện có. Né 3–12 là các
+bản chuyển thể cục bộ từ mười bài né. `escape_methods.py` ánh xạ chế độ,
+`escape_experiments.py` triển khai bộ đề xuất và `escape_benchmark_goal.py`
+gửi goal theo /clock. D* Lite, điều phối đội hình và kiểm tra lệnh MPC
+tiếp tục dùng chung. Đối chiếu `selected_source` trước khi quy kết hành
+vi cho phương pháp. Đã kiểm tĩnh và tọa độ goal trên PGM, chưa chạy
+pytest, build, Gazebo hoặc benchmark. [Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK236 — chốt các điều kiện còn thiếu và xác minh Lô 4
+
+Danh mục SP có 27 mục và 13 mã chạy được qua runner. Bỏ qua tích hợp
+`sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` vì chưa có
+checkpoint đúng bài kèm giấy phép đã xác minh. `sp29` thiếu nguồn đúng
+cho robot mặt đất. Lý do, ngày, DOI và nguồn trong catalog. Lệnh build,
+tải model và chạy từng mã bằng cùng terminal ở mục 3C.3 README.
+Bốn file pytest yêu cầu cho 29 đạt, 0 lỗi, 3 bỏ qua, exit 0. Khi nạp
+checkpoint thật cho `sp17`, `sp19`, `sp21`, cùng bộ test cho 32 đạt,
+0 lỗi, 0 bỏ qua, exit 0. Còn bước kiểm chứng Gazebo và benchmark.
+[Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK235 — rút gọn danh mục, thêm HEIGHT và RL-RVO
+
+Danh mục hoạt động có 27 mục với mã giữ nguyên theo danh sách gốc.
+Tổng cộng 13 mã đã nối runner. `sp19` dùng `height.py` với 180 ô LiDAR,
+người từ camera và checkpoint HEIGHT thật. `sp21` dùng `rvo_rl.py` với
+các hình nón vận tốc và checkpoint RL-RVO thật. `sp22` có đủ ba actor
+xác minh được, đang chờ giấy phép. Cách tải model, build, chạy và test
+nằm ở README 3C.2. Lượt này đã kiểm SHA/cấu trúc tensor và tĩnh nguồn.
+Chưa chạy pytest, build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK234 — adapter RL và đối chứng luật Lô 3
+
+`social_benchmark/crowd_value.py` có adapter chấm hành động CADRL/SARL.
+`sp14` chỉ chạy test offline vì nguồn ghim thiếu checkpoint và giấy phép.
+`sp15` dùng luật trong `social_norms.py` sau khi PyTorch từ chối pickle
+MIT cũ. `sp16` chạy kiến trúc SARL với trọng số holonomic RAISE-Lab huấn
+luyện lại. `sp18` chạy đủ policy AttnGraph và GST từ cùng revision, nhận
+lịch sử capture qua `social_paper_node.py`. Điều kiện nguồn, biến môi
+trường và SHA ở catalog. Lệnh chạy/ghi bản và pytest ở mục 3C.1 README.
+113 pytest đạt, gồm suy luận thật và hồi quy Paper1–8. Cần chạy kiểm chứng
+ROS2/Gazebo và benchmark cùng map/goal. [Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK233 — bốn controller xã hội bổ sung
+
+`sp09`, `sp23`, `sp25` chạy qua `social_benchmark/coordination.py`.
+`sp17` dùng `social_benchmark/dsrnn.py` với checkpoint holonomic `27776.pt`
+của tác giả, ba bộ trạng thái hồi tiếp, đầu vào người từ camera và bộ lọc
+an toàn của adapter. Lệnh build, chạy, cài CPU PyTorch và đặt
+`SOCIAL_SP17_CHECKPOINT` ở README mục 3C. Kết quả gồm 30 ca về nhóm xã hội và bộ đo, 99 ca khi chạy thêm
+hồi quy Paper1–8, cùng phép đối chiếu đầu ra với mã tác giả. Cần thử ROS2/Gazebo và benchmark cùng map,
+cùng goal. Catalog liệt kê 17 ứng viên còn thiếu điều kiện triển khai.
+[Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK232 — năm controller sp cho ba robot omni
+
+Các mã `sp01`, `sp02`, `sp04`, `sp07`, `sp08` đã có policy độc lập trong
+`social_benchmark/controllers.py`. Adapter `social_paper_node.py` dùng
+pose xe, LiDAR, người đã định vị trên map và map xã hội. Lệnh chạy và chấm
+#30 ở README mục 3B. Runner nhận năm map xã hội và lưu backend, goal, pose,
+cảm biến, trạng thái quyết định vào luồng replay hiện có. Kết quả hiện tại
+là 21 ca pytest đạt. Cần kiểm chứng launch, chuyển động và thời gian chạy
+trong Gazebo. [Bàn giao](docs/evidence/handoff/LATEST.md).
+
+### NK231 — danh mục 30 nghiên cứu và bộ đo offline
+
+Danh mục `sp01`–`sp30` và kế hoạch lô tại
+[docs/references/SOCIAL_PAPER_CATALOG.md](docs/references/SOCIAL_PAPER_CATALOG.md).
+Mã nằm trong `social_navigation_planner.social_benchmark`. Tại NK231, các
+ứng viên ở bước tra cứu nguồn. Trạng thái runtime và checkpoint hiện hành
+được ghi ở các mục cập nhật phía trên.
+
+Bộ đo offline đọc `scene.json`, `world_frames.jsonl` và dùng goal/vùng từ
+`goals.jsonl`, `perception.jsonl` nếu hiện diện. Lệnh và ngưỡng ở README mục 6.
+Dùng vùng tham chiếu đã lưu trong cảnh để so nhiều controller với cùng biên.
+Pytest mới đạt 6 ca. Chưa chạy trên bản ghi thật, build hoặc Gazebo.
+[Chi tiết bàn giao](docs/evidence/handoff/LATEST.md).
+
+### Mới nhất NK230 — báo cáo ngắn gọn Đã làm gì / Chưa làm gì cho người dùng
+
+Đã bổ sung vào `AGENTS.md` quy tắc bắt buộc trong mỗi câu trả lời sau khi
+hoàn tất tác vụ: luôn nêu ngắn gọn, dễ hiểu hai mục **Đã làm gì** và
+**Chưa làm gì**, đồng thời giữ khối đường dẫn `LATEST.md` và patch ở cuối.
+Đây là cập nhật quy trình; báo cáo kỹ thuật `README_BAO_CAO_TIEN_DO.md`
+giữ nguyên. Các việc kỹ thuật còn mở của NK227 vẫn giữ nguyên.
+
+### Mới nhất NK228 — bàn giao và patch riêng mỗi lượt sửa
+
+Người dùng yêu cầu tự nhớ prompt bàn giao cho các lần sửa. Quy tắc đã lưu
+trong AGENTS.md, áp dụng mặc định cho repository. Trước khi sửa đọc
+`docs/evidence/handoff/LATEST.md` và patch được dẫn. Sau mỗi lượt sửa phải
+so nguồn với snapshot đầu tác vụ, xuất patch riêng và báo cáo có ID,
+backup, phạm vi từng file/dòng, lệnh/exit code, minh chứng và hạn chế.
+Bản mới nhất tại `docs/evidence/handoff/LATEST.md`. Chỉ cập nhật quy trình
+trong NK228. Telemetry độc lập và các giới hạn chẩn đoán NK227 còn mở.
+
+
+Mới nhất NK227 bổ sung log RGB-D/TF, build và chạy một lượt45giây thực.
+Xem mục NK227 cuối file và evidence ngày29/11/2026. Telemetry độc lập còn thiếu.
+
+### Mới nhất NK226 — ba map kiểm thử riêng
+
+Đã thêm `social_walkers`, `social_conversations`, `social_corridor`, mỗi map
+20×20m, raster5cm. Runner chọn `walkers`, `conversations`, `corridor`, có
+camera mặc định và ghi mỗi lượt. README mục3A có ba bộ lệnh độc lập và
+khối chọn Paper1–8 qua `social_scene:=...`. Baseline dùng A* hoặc RRT*
+hiện có. Các bản đồ động/tĩnh/ngã tư cũ có15tệp tài nguyên được đối chiếu
+SHA-256 trước/sau sinh tài nguyên và giữ nguyên.
+
+Nguồn sinh ba map là `social_navigation_sim/scripts/generate_isolated_social_worlds.py`.
+Mỗi map có world SDF, PGM/YAML, manifest `_scene.json` và bridge YAML cùng
+tiền tố. Người di chuyển dùng mesh đứng có sẵn, hướng theo tuyến và thân
+collision. Chưa có hoạt ảnh bước chân. Nhóm nói chuyện dùng hai actor
+hoạt ảnh tay/chân sẵn có, kèm proxy contact. Tọa độ kịch bản chỉ cấp marker
+và replay, bản đồ occupancy chứa tường cố định ở map hành lang, vùng xã
+hội phục vụ điều hướng vẫn do cảm biến tạo.
+
+Map walkers có4người đi vòng liên tục0,4–0,7m/s. Map conversations có3nhóm,
+tổng7người đứng tại chỗ. Map corridor thông thủy2,4×17,4m, mỗi10giây mô
+phỏng có một người đi vào từ hai đầu luân phiên,0,6m/s. Plugin và sampler
+kịch bản có `delay` mặc định0 cho dữ liệu cũ. Bốn người được dùng lại theo
+chu kỳ40giây, mỗi lượt đi27giây. Spawn ba xe khớp launch hiện hành.
+
+Backup đã verify1189file tại
+`backups/20261117_103042_352881_nk226_add_three_isolated_social_maps`.
+Đã sinh tài nguyên và kiểm cấu trúc nguồn/tài nguyên. Test nguồn mới tại
+`social_navigation_sim/test/test_isolated_social_worlds.py`, lệnh tự chạy ở
+README mục4. Chưa build C++, pytest hoặc chạy Gazebo. Bước tiếp theo là
+người dùng chạy mục3A để kiểm chuyển động/camera/contact và khả năng né.
+Đính chính câu cuối NK225, ba map đã được người dùng yêu cầu trước đó và
+được triển khai ở NK226. Cấu hình D435i cần được đối chiếu trong tác vụ riêng.
+
+### Mới nhất NK225 — hình học tương tác và quy tắc người ở phía trước TV
+
+Đã sửa nguồn theo yêu cầu cả vùng nói chuyện và TV. F-formation dùng tâm
+chung fit bình phương khoảng cách vuông góc tới hướng đo. Vùng lõi bao vị
+trí các thành viên và tâm đó. Bỏ vòng0,15/0,30m và giới hạn đường kính2,5m
+của bước gộp nhóm, cổng tìm cặp ứng viên2,5m tiếp tục có vai trò ghép cặp.
+Đây là chuyển thể hình học khái niệm F-formation, cần kiểm chứng thực nghiệm.
+TV cùng màn hình được dựng thành vùng bao chung cho map và marker từ các
+track cá nhân còn hiệu lực, dựng lại khi một người đi ra.
+
+Quyết định mới của người dùng thay đổi tiêu chí TV thành chiếm chỗ. Trong
+cấu hình dự án, người RGB-D phía trước mặt màn hình đã xác nhận và cách
+TV0,4–4,5m tạo vùng ngay ở lượt định vị hợp lệ đầu tiên. Hướng đầu không
+tham gia gate TV ở cấu hình này. Nhãn nguồn ghi occupancy rule. Người
+động vẫn nhận biết qua LiDAR, vùng người đi có bộ nhớ ngắn1s và vị trí theo
+camera ID được cập nhật khi rời vùng. Người ở sau màn hình bị loại bởi
+pháp tuyến màn hình. Bộ nhớ chuẩn của ColorAttention giữ mặc định gaze
+cho caller cũ, social_costmap bật tv_occupancy=True dùng chung các backend.
+
+TV đo được phát sớm từ hàng đợi riêng sau YOLO, xử lý trên executor bằng
+RGB-D/TF gốc capture, trước khi head/body inference của cùng ảnh kết thúc.
+Người vẫn cần kết quả định vị camera hợp lệ. Map vẫn cập nhật theo timer
+0,2s. Đệm launch nhóm0,45m, TV0,40m, TV có tham số social_attention_margin.
+Chưa đo độ trễ sau sửa và chưa khẳng định nhận vùng nhanh hơn trong Gazebo.
+
+Backup trước sửa verified1188file tại
+`backups/20261117_095656_583284_nk225_social_regions_from_interaction_geometry`.
+Backup khi đổi tiêu chí TV verified1188file tại
+`backups/20261117_100242_168239_nk225_before_tv_occupancy_rule_change`.
+Đã kiểm AST7file và diff. Test mới/chỉnh ở test_shared_social_geometry.py,
+test_conversation_regions.py, lệnh tự chạy README4.6. Chưa pytest/build/Gazebo.
+Phần nhắc D435i và thêm map trước đó là mở rộng phạm vi nhầm trong trao đổi,
+không thuộc nhóm file triển khai này. Nguồn hiện hành gồm sửa perception
+NK225 trên nền điều hướng NK219. Cần build lại hai package theo mục1/2/3.
+
+### Mới nhất NK224 — dọn backup cũ và xác nhận tiếp tục backup trước mỗi lần sửa
+
+Người dùng yêu cầu dọn snapshot cũ tự tạo, đồng thời trả lời rõ vẫn backup
+trước mỗi lần sửa. Đã giữ4snapshot có manifest/SHA được kiểm lại, gồm mốc
+04/11 khớp lượt111606, nguồn vừa thêm RRT* lưu trước NK197, bản lưu theo yêu
+cầu trước sửa vùng nói chuyện NK210 và trạng thái hiện tại trước đợt dọn.
+Danh sách/ý nghĩa ở `backups/README.md`. Đã xóa48snapshot, giải phóng khoảng
+5,01GiB. Các đường dẫn backup cũ trong lịch sử có thể đã được dọn theo yêu
+cầu này. Mốc nguồn và dữ liệu kiểm chứng tiếp tục đọc tại phần bàn giao
+NK223/NK219 và evidence tương ứng.
+
+Snapshot bảo vệ trước dọn verified1188file tại
+`backups/20261117_090905_753472_nk224_prune_old_automatic_backups`.
+Quy trình backup trước mỗi lần sửa tiếp tục áp dụng. Báo cáo kỹ thuật dùng
+các kết quả đã ghi, đợt dọn chỉ cập nhật nhật ký và danh sách backup hiện có.
+
+### Mới nhất NK223 — xuất video canvas bản đồ và cắt lượt08h04 còn108giây
+
+Viewer nguồn `scripts/replay_viewer.html` có nút **Xuất video bản đồ** lấy
+canvas1200×900 ở giữa giao diện. Xuất từ mốc đang xem tới cuối dữ liệu đã
+tải, nếu đang ở mẫu cuối thì bắt đầu lại từ đầu. Nút đổi thành **Dừng và
+lưu video**, hết đoạn tự tải file. Ưu tiên MP4 khi MediaRecorder hỗ trợ,
+fallback WebM đúng phần mở rộng. Xuất theo tốc độ playback đang chọn.
+Khóa tua/đổi bản ghi, dừng poll trong lúc xuất và tạm dừng khi tab bị ẩn.
+HTML xuất mới cũng có tính năng này. Bản HTML cũ dùng template cũ.
+
+Theo yêu cầu tiếp theo, đã tạo bản cắt riêng
+`recordings/Dynamic_Astar_17-11-2026_08h04m44s_108s` từ lượt236,55giây.
+Có2160pose, mẫu cuối107,951s, navigation/perception/goals/stop đều<=108s.
+RViz cắt theo clock thời gian thực, hai camera theo thời gian mô phỏng.
+Đã xuất `replay.html` có nút mới trong thư mục bản cắt. Nguồn236,55giây
+được dùng làm dữ liệu gốc cho đoạn cắt này.
+
+Đã kiểm cú phápJS, diff, JSONL tới108s và ffprobe các video đã cắt.
+Chưa thử MediaRecorder/encoder/tải file trong browser, chưa chạy Gazebo.
+Hướng dẫn tại `docs/PHAT_LAI_MO_PHONG.md`, mở viewer bằng --session của
+thư mục108s. Backup trước sửa verified1188file tại
+`backups/20261117_082641_292612_nk223_export_center_replay_map_video`.
+Nguồn điều hướng hiện hành tiếp tục NK219. Word so sánh đã có6trang sau
+lượt yêu cầu bổ sung toán học và giải thích thông số, riêng file DOCX.
+
+### Mới nhất NK222 — đính chính liên kết bản phát lại trong Word
+
+Người dùng chỉ đúng canvas bản đồ2D của lượt Astar07h09 kết thúc154,051s.
+Đã thay liên kết RViz/camera của Word bằng4HTML độc lập xuất từ viewer hiện
+hành. Mỗi HTML chứa scene, pose Gazebo, goal, navigation và perception của
+một lượt, có phát/dừng/tua như giao diện bản ghi. Gói đã sửa nằm tại
+`reports/So_sanh_Astar_RRT_goal_kem_phat_lai_2D.zip`.
+
+Các bản sao video và trang chọn video tạo nhầm cho báo cáo đã dọn sau backup.
+Số liệu3bảng và nội dung kỹ thuật báo cáo tiến độ tiếp tục dùng NK221.
+Kiểm3table,4hyperlink, dữ liệu nhúng4HTML, cú phápJS và ZIP CRC đạt. Đã render
+và xem đủ3trang Word. Chưa kiểm tương tác bằng browser tự động vì thiếu
+Chromium executable trong runtime. Nguồn điều hướng hiện hành tiếp tục NK219.
+
+### Mới nhất NK221 — báo cáo Word đối chiếu hai khu vực goal
+
+Đã tạo `reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx`
+và gói `reports/So_sanh_Astar_RRT_goal_kem_video.zip`. Word có3bảng trên3trang,
+so hai cặp Astar/RRT trong ảnh người dùng, riêng robot3. Tự chọn vùng chung
+bán kính1m quanh trung điểm hai goal mỗi cặp. Goal trên lệch18,99cm, dưới9,77cm.
+Bản ngày16/11 đã từng vào12cm ở cả hai lượt, hai lượt17/11 chưa có mẫu vào12cm.
+Đã đối chiếu controller từ backup với SHA256 trong các bản ghi và đưa các sửa
+camera freshness, require_evidence, relay pose vào bảng3. Toàn bộ perception
+chưa có fingerprint để quy tác động riêng. Nguồn điều hướng vẫn NK219.
+
+Gói có8video RViz/camera và trang phát cục bộ, giữ các file cạnh nhau sau giải
+nén. Ba video Gazebo nguồn rỗng. Đã render và xem đủ3trang, kiểm3table,
+12target liên kết và metadata8video, kiểm ZIP CRC. Minh chứng số liệu tại
+`docs/evidence/2026-11-17/nk221_word_goal_comparison/metrics.json`.
+
+### Mới nhất NK220 — đối chiếu83,85s và132,75s
+
+Đã đối chiếu Astar17:31 ngày16/11 với RRT00:37 ngày17/11 theo yêu cầu.
+Từ chọn goal tới lần đầu vào20cm là78,761s so113,078s, tăng34,317s.
+Lượt mới đang full scan quanh goal từ117,601s đến cuối132,751s, chưa
+có pose vào12cm. Lượt cũ vào12cm tại82,201s. Thời lượng tên bản ghi
+gồm cả phần quan sát cuối, cần so cùng mốc và gốc thời gian.
+
+Đường thực tế tới20cm, lấy mẫu5Hz, là11,199m so12,960m. Thời gian
+dịch XY<0,02m/s là12,4s so30,6s. Quan sát camera trước20cm5,771s so
+21,699s. Lượt mới24,7s chọn sampled_rollout tới(2,972;-1,711), từ
+(2,408;-2,275), lùi xa goal rồi global route đi sauTV(y~-0,3), lượt cũ
+đi trướcTV(y~-4,5). RRT direct search mẫu đó5,48ms, lệnh thực làfallback.
+Goal hai lượt lệch8,3cm, backend A*/RRT và nguồn khác nhau. Chưa đủ
+bằng chứng kết luận tốc độ riêng hai thuật toán qua hai lượt.
+
+Nguồn vẫn NK219. Tác vụ chỉ phân tích, lưu evidence và cập nhật hai tài
+liệu. Điểm chậm quan sát là điều phối camera, đường sau né và dừng do
+freshness; tránh cộng camera như một nhóm độc lập với thời gian đứng.
+Evidence `docs/evidence/2026-11-17/nk220_1731_vs_132s/summary.json`.
+Backup tài liệu trước ghi verified1180file tại
+`backups/20261117_005608_621197_nk220_compare_1731_and_132s_run`.
+
+### Hiện hành NK219 — mới có hai mẫu hướng người xem trước khi camera rời đi
+
+Đã đọc lượt `recordings/dynamic_space_time_rrt_star_20261117_001542_713252960`
+trong0–65s. Có màn hình đo và hướng người phù hợp, nhưng stable_hits=2,
+confirmedfalse tại20,008s. Hai capture đầu hợp lệ16,766/18,095s, camera
+kết thúc search20,608s. Cần3mẫu, không thể xác nhận từ hai mẫu và timer.
+
+Nguồn đã thêm `require_evidence` cho yêu cầu inspect_person của viewer TV,
+truyền tới ObservationSweep qua baseline và PaperBehavior. Đợi lệnh hoàn
+tất do bằng chứng hoặc deadline8s, focus find_viewers cũng giữ trong
+deadline. Các quan sát người chung tiếp tục dùng thời lượng hữu hạn.
+Leader detector đọc mục tiêu search để ưu tiên một crop body gần điểm
+đo RGB-D/TF<=0,75m, chọn toàn thân chứa crop đầu cùng người. Slots còn lại
+luân phiên. Điểm yêu cầu chỉ chọn crop, hướng đầu vẫn được ước lượng từ ảnh.
+
+Result body có pose_focus/body_priority. Test mở rộng trong
+test_tv_geometry_invariance.py và test_camera_observation_timing.py,
+README mục4.4 có lệnh. Kiểm AST6module/2filetest và diff đạt, chưa chạy
+pytest/build/Gazebo. Cần phiên mới kiểm chứng slot ưu tiên có thu đủ
+landmark chất lượng, trường hợp thiếu chiều sâu/TF dùng lịch luân phiên.
+
+Backup trước sửa verified1179file tại
+`backups/20261117_002318_308316_nk219_targeted_viewer_captures_before_search_completion`.
+Minh chứng `docs/evidence/2026-11-17/nk219_tv_two_captures_001542/summary.json`.
+Chưa mở/dừng mô phỏng hoặc push. Chi tiết NK219 ở cuối nhật ký.
+
+### Hiện hành NK218 — giữ tham chiếu người và relay pose theo capture
+
+Đã sửa theo câu hỏi tiếp sau kiểm toán NK217, hoàn tất nguồn ngày17/11.
+`camera_people_tracking.py` nhận XY hoặc XYZ. Đổi độ cao>0,20m chọn/tạo
+tham chiếu có offset XY, cache4mục. Tham chiếu mới reset cửa sổ motion,
+tham chiếu đã hiệu chỉnh dùng chung lịch khi đổi qua lại. Raw p dùng vùng
+vật cản, reference_p dùng bộ nhớ tương tác. Số đo head/torso khác nhau
+được theo dõi qua reference_changed_at/reference_height.
+
+`ColorAttention` lưu viewing_anchor khi xác nhận TV. Retire do dịch chuyển
+cần track/alias tương ứng, displacement>=0,40m qua3capture/0,60s; khoảng
+capture>1,5s bắt đầu lại, hiệu chỉnh tham chiếu mới chờ0,80s. Người đi ngang không
+được xóa viewer gần nhất theo bán kính0,8m như trước. Hướng nhìn và TTL
+tiếp tục được xử lý theo các nhánh riêng hiện có. Debug có motion,
+departure và viewer_departures để ghi nguyên nhân retire thực tế.
+
+Đọc nguồn thấy scan đã có pending4packet và retry khi pose đến. Sửa thêm
+ở nguồn pose của MPC trong `dstar_mpc_controller.py`, phát từ record_pose
+tối đa25Hz khi min timestamp tiến>=0,04s, nội suy cả3pose về timestamp
+chung. Subscriber pose depth10, bỏ duplicate/stale; clock reset vẫn được
+nhận. Tuổi scan/state cho dùng lệnh vẫn tối đa0,300001s. Tần số thực còn
+phụ thuộc dữ liệu định vị và lịch callback.
+
+Đã thêm test_camera_viewer_departure.py và cập nhật test_scan_pose_history.py.
+README mục4.5 có lệnh test nguồn, mục1/2/3 có build/chạy/ghi theo map.
+Đã kiểm cú pháp/diff, chưa chạy pytest/build/Gazebo. Hệ offset dựa độ cao
+cần đánh giá khi đổi tư thế hoặc đi trên nền thay đổi cao độ. Deadline
+departure và relay25Hz chưa benchmark. Bước tiếp là người dùng chạy test
+và lượt mới, kiểm các event motion/departure và scan accepted/freshness.
+
+Backup trước sửa tạo16/11 lúc23:52, verified1178file tại
+`backups/20261116_235200_641304_nk218_stable_viewer_departure_scan_pose_sync`.
+Chưa commit/push hoặc mở/dừng mô phỏng. Chi tiết NK218 ở cuối nhật ký.
+
+### Mới nhất NK217 — kiểm toán phiên23:34, dừng lâu và mất vùng TV
+
+Đã đọc phiên đang chạy
+`recordings/dynamic_space_time_rrt_star_20261116_233422_592459169`, giới
+hạn kết luận tới90s. Người dùng hỏi xe dừng lâu và vùngTV biến mất dù
+người ngồi không di chuyển. Trong50–65s leader dịch ròng0,270m, có7,4s
+lệnh0 do freshness/reference/state. Mẫu56,7s scan được chấp nhận đã
+cũ0,409s so ngưỡng0,300001s, scan mới56,653 bị loại do
+pose_at_capture_unavailable. Camera quan sát ở4,7–9,701;33,4–39,301;
+44,9–48,078;68,101–71s. Đoạn50–65s không có camera sweep hoạt động.
+
+VùngTV xuất hiện45,444s, mất73,029s. Person8 còn hướng hợp lệ ở72,007s
+nhưng không còn trong attention tại73,006s. Root tv_viewer_b giữ
+(0,35;-3,85), yaw1,788597 trong80world samples70–74s. Điểm RGB-D đổi
+từ thân thấp(0,479;-3,480;0,484) sang đầu(0,394;-3,794;1,140), lệch
+32,5cm mặt phẳng trong0,331s capture. Luồng retire khi camera velocity
+>=0,2m/s có thể xóa viewer và vùngTV ngay. Velocity camera đúng frame
+xóa chưa được lưu nên chưa định lượng trực tiếp được giá trị kích hoạt.
+Màn hình vẫn nhớ, hướng trước lúc mất vẫn geometry_supported.
+
+Nguồn thuật toán vẫn NK216. Chỉ thêm minh chứng và ghi nhận giới hạn
+tracking, chưa sửa code hoặc chạy/dừng mô phỏng. Bước tiếp cần sửa điểm
+tham chiếu vị trí người và xác minh departure trước retire vùng, đồng
+thời xử lý đồng bộ scan–pose đang gây lệnh dừng. Evidence tại
+`docs/evidence/2026-11-16/nk217_current_stop_tv_loss/summary.json`.
+Backup verified1177file trước ghi tài liệu tại
+`backups/20261116_234617_631523_nk217_audit_current_stops_tv_track_loss`.
+
+### Hiện hành NK216 — vùng TV không được xác nhận ở lượt22:42
+
+Đã đọc `recordings/Dynamic_RRT_16-11-2026_22h42m43s_188.6s` theo yêu cầu.
+TV nhớ được mặt trước/đoạn màn hình từ14,008s, nhưng tv_regions=0 toàn
+lượt. Trong13–22s có17body samples của người ngồi phải thiếu heading.
+Nhánh trực tiếp tv_screens có681packet rỗng, hình học trong attention
+được ghép qua bề mặt RGB-D nhiều màu và TV đã nhận trước đó. Source
+`ColorAttention.observe_objects` thực hiện đường ghép này.
+
+NK215 đã loại một mắt/một tai quá chặt đối với profile thực tế của lượt
+này. NK216 thêm khớp mặt 3D gần đúng theo mũi–mắt–tai, dùng nhãn giải
+phẫu và tọa độ RGB-D, không truyền vị trí TV vào ước lượng đầu. Gate
+RMS<=2,5cm, scale0,6–1,6, trục up trong45độ, đủ hạng hình học. Ghi
+heading_method/profile_fit trong body_observations, sai số góc20độ.
+
+Coordinator hủy inspect_person ở15,601s khi tuổi ảnh mô phỏng0,827s nhưng
+wall-age3,116s. Watchdog nay thích nghi wall-time từ nhịp capture, trần15s,
+giữ tuổi mô phỏng<1/<2s và bỏ heartbeat lặp timestamp. `inspect_person`
+và focus giữ1,8s, nhiệm vụ verify_heading_person không bị chuyển sang
+find_screen của người khác trước hoàn tất/hết hạn. Cần build cả planner
+và sim, README mục4.4 có lệnh test mới. Chưa thực thi pytest/Gazebo.
+
+Backup verified1175file tại
+`backups/20261116_230330_123702_nk216_profile_head_fit_tv_recording_fix`.
+Minh chứng `docs/evidence/2026-11-16/nk216_tv_profile_224243/summary.json`.
+Các kích thước mặt là mô hình gần đúng cần hiệu chỉnh theo ảnh, chưa có
+kết quả lượt chạy sau sửa. Chi tiết NK216 ở cuối nhật ký, chưa push.
+
+### Hiện hành NK215 — sửa số đo người và quan hệ TV độc lập vị trí map
+
+Người dùng yêu cầu đổi vị trí hai người, xoay/đối xứng và đổi map vẫn nhận
+diện được. Đã sửa `body_pose_estimation.py`, `leader_person_detector.py`,
+`social_costmap.py`, `color_attention.py`, `social_search.py` và
+`replay_sensor_recorder.py`. Hướng đầu đủ tin cậy được ưu tiên trực tiếp,
+body fallback cần vai/hông cùng hướng. Vị trí có hai vai dùng midpoint,
+ảnh thiếu vai còn dùng bề mặt và có nhãn riêng. Source đầu/thân được lưu
+qua tracking, đổi source bắt đầu lại chuỗi ổn định. Bộ suy luận luân phiên
+crop theo ngân sách cũ để người ngồi nhỏ có lượt xử lý.
+
+Camera nhìn lại người mới đo dưới1,5s, cách leader0,4–3m, ở trước TV đã
+đo mặt màn hình mà thiếu hướng hoặc hướng body lệch. `find_screen` yêu cầu
+bằng chứng viewing thay vì hoàn tất bởi nhóm nói chuyện. Nhiệm vụ nhìn
+lại kết thúc khi có chuỗi đầu mới hoặc quan hệ TV mới được xác nhận.
+Các ngưỡng chất lượng0,65 và góc12/20độ là lựa chọn kỹ thuật cần hiệu chỉnh.
+
+Test nguồn `social_navigation_sim/test/test_tv_geometry_invariance.py`
+bao phủ đổi thứ tự người, quay/đối xứng/dịch chuyển, RGB-D màn hình và
+source hướng. README mục4.4 có lệnh tự chạy. Đã kiểm AST và diff, chưa
+thực thi pytest/build/Gazebo. Tính bất biến hình học chưa chứng minh
+detector nhận đủ người ở mọi góc nhìn/map. Bước tiếp là người dùng chạy
+test và phiên mới, đối chiếu các số đo capture trong perception.jsonl.
+
+Bản ghi mới có body/screen observations từng capture, pixel/depth/TF,
+attention_debug bổ sung khi tập vùng TV thay đổi. Backup trước sửa đã
+verified1174file tại
+`backups/20261116_215238_398176_nk215_geometry_invariant_viewer_measurements`.
+Chi tiết NK215 ở cuối nhật ký, các kết luận NK214 trở về trước giữ theo
+đúng trạng thái lịch sử. Chưa commit/push.
+
+NK214 đã theo dõi RRT17:14 đi qua khe, phiên kết thúc83,15s còn16,7cm
+tới goal. Bản trước17:04 vòng giường,7hash module trùng nhưng goal và
+perception khác. Evidence docs/evidence/2026-11-16/rrt_goal_171458.
+
+
+NK213 dùng vùng bao quanh nhóm gọn, đường kính<=2,5m, đĩa người0,15m
+và trung tâm0,30m cộng group_margin. Nhóm con được thay bằng nhóm bao.
+Chưa build hoặc chạy test/Gazebo, xem chi tiết cuối nhật ký.
+
+
+NK212 sửa hồi quy NK210 quá chặt làm confirmed_regions=0. Cặp có thể
+xác nhận bằng một hướng đo ổn định; vẫn dùng đoạn cặp có đệm. Chưa build.
+
+
+NK211 đã đổi5bản ghi cũ theo cú pháp mới. Khi mở tên cũ, viewer dùng
+recordings/.recording_aliases. Manifest đầy đủ và metadata cũ nằm trong
+backups/20261116_163820_368344_nk211_before_rename_old_recordings/recording_rename_manifest.json.
+NK210 là thay đổi nguồn mới nhất về vùng nói chuyện, chưa build/Gazebo.
+
+
+NK210 sửa vùng nói chuyện thành hợp các đoạn cặp chú ý tương hỗ đã xác
+nhận3capture/0,6s, hướng/vị trí dưới3s. Nguồn chưa build hoặc test.
+
+
+NK209 tên cuối gồm Map_Algorithm_Ngày_GiờBắtĐầuThựcTế_ThờiLượngs.
+Ví dụ Dynamic_RRT_16-11-2026_15h32m38s_120s. Chưa chạy test/simulation.
+
+
+NK208 đổi tên lượt mới sau khi hoàn tất ghi thành Map_Algorithm_Ngày_ThờiLượngs.
+Nguồn scripts/recording_names.py, supervisor và viewer. Chưa chạy test.
+Cần giữ recordings/.recording_aliases để lệnh viewer bằng tên tạm còn dùng được.
+
+
+Hiện hành NK207 phân biệt nguồn hướng đầu/thân. Hướng thân lệch yêu cầu
+xác minh đầu, giữ vùng khi đo mới người còn trong20cm quanh anchor.
+Người rời vị trí vẫn retire vùng riêng. Nguồn chưa build, xem cuối nhật ký.
+
+
+### Hiện hành NK206 — xác minh nhiều ảnh trước khi xóa vùng TV do hướng
+
+Đã sửa contradicted(viewing_tv) để giữ vùng qua một mẫu hướng sai. Cần
+ít nhất3 capture khác timestamp, kéo dài tối thiểu0,6s, khoảng cách hai
+capture không quá1,5s và tuổi bằng chứng dưới2s. Một mẫu hướng phù hợp
+xóa bộ đếm. Người rời vị trí bị observe_people retire vẫn bỏ vùng ngay.
+Mất quan sát tiếp tục chịu TTL vùng hiện có. Code chưa build/chạy lại.
+
+Nguồn color_attention.py lưu tv_contradictions, social_costmap.py truyền
+now và công bố verification_state/contradiction_hits/span, screen_front,
+screen_segment trong attention_debug. Recorder NK203 đã lưu topic này.
+Bổ sung hồi quy ở test_tv_scene_memory.py và cập nhật test quay đi.
+Kiểm AST4file và diff đạt, chưa chạy pytest/Gazebo. Các ngưỡng3ảnh/0,6s
+là lựa chọn kỹ thuật chưa benchmark. Sai hướng kéo dài vẫn có thể xóa vùng.
+Backup verified1169file trước sửa tại
+backups/20261116_145626_490201_nk206_confirm_tv_contradictions.
+
+
+
+NK205 kiểm toán lượt144212, vùng TV mất15,838s khi viewer_a rời ghế,
+trở lại22,434s rồi mất29,633s khi hướng person9 bị đánh heading_misses_screen.
+TV vẫn được nhớ. Cơ chế xóa ngay khi mâu thuẫn còn mở. Evidence ở cuối.
+
+
+Hiện hành NK204 bổ sung thu lại hướng người xem và tích lũy mẫu khác
+timestamp. Nguồn chưa build hoặc kiểm chứng Gazebo. Chi tiết ở cuối.
+
+
+Hiện hành NK203 đã sửa nền tảng bộ nhớ và hình học TV trên bản NK196.
+Chi tiết phạm vi hoàn thành và phần còn thiếu ở cuối nhật ký. Chưa build.
+
+
+### Hiện hành NK202 — khôi phục bản vừa thêm RRT*
+
+Ngày 15/11/2026, người dùng yêu cầu quay về lúc mới thêm RRT* (NK196).
+Đã khôi phục nguồn và README từ snapshot trước NK197, chứa kết quả NK196
+backups/20261115_143509_152180_nk197_audit_astar_rrt_behavior_comparison.
+Đối chiếu SHA-256 tất cả file khôi phục đạt. Các thay đổi NK199–201 đã
+được gỡ khỏi nguồn hiện hành. Lịch sử nhật ký, báo cáo và evidence giữ lại.
+Nguồn chưa build hoặc chạy lại, tiến trình đang chạy vẫn có thể dùng bản cũ.
+Backup trạng thái trước khôi phục nằm ở
+backups/20261115_205146_318941_nk202_before_restore_initial_rrt.
+
+
+
+Hiện hành NK201 giữ TV qua TTL. Nhánh ghép màn hình và hướng người ngồi
+còn cần sửa tiếp, chi tiết ở mục NK201 cuối nhật ký. Nguồn chưa build.
+
+### Hiện hành NK200 — điều kiện chờ 3m chỉ dành cho vật chuyển dịch
+
+Người dùng làm rõ mốc ra ngoài 3m áp dụng cho người đi qua, người đứng
+tại chỗ cử động tay chân phải được xử lý theo phân loại tại chỗ. Đã sửa
+YieldPassage trong moving_obstacles.py để chỉ thêm threat có nhãn
+translating và số đo mới trong 0,8s. Threat uncertain/unclassified vẫn
+tham gia kiểm tra va chạm và né. Track đã chờ được số đo mới xác nhận
+in_place thì bỏ điều kiện chờ 3m. Vận tốc bằng 0 hoặc mất dấu chưa đủ
+để bỏ điều kiện chờ. Cả baseline A*/RRT* và PaperBehavior dùng helper này.
+Telemetry yield_release thêm motion_state. Chưa build/chạy lại.
+
+Lượt dynamic_astar_20261115_202137_328689493 có hai nguyên nhân dừng đã
+quan sát. Leader chờ số đo ra ngoài 3m từ 23,6 đến 38,4s, mẫu cuối có
+khoảng cách 2,976m và số đo mới 0,209s. Sau đó 39,7–74s liên tục tìm
+viewers, nhiều lần bị camera inference stale, rồi thử lại sau khoảng 1s.
+Robot1 còn holding: no checked join ở 63,201s. Những số liệu này chưa
+chứng minh người cử động tại chỗ là nguyên nhân của đoạn chờ 23–38s.
+Vòng lặp quan sát TV bị stale và đường nối đội hình còn mở trong lượt này.
+
+Backup trước sửa đã kiểm archive/manifest/SHA-256 của 1169 file tại
+backups/20261115_202905_463558_nk200_three_meter_wait_translating_only.
+Đã sửa nguồn, test_yield_passage.py, README và hai tài liệu bàn giao/báo cáo.
+Kiểm cú pháp AST và diff, chưa chạy pytest/build/mô phỏng hoặc push.
+
+### Hiện hành NK199 — tiếp tục kiểm tra quanh TV sau khi người ra ngoài 3m
+
+Nguồn đã sửa, chưa build/chạy lại. Camera thấy TV trong3m tạo nhiệm vụ
+SocialSearch.tv_tasks, ưu tiên trước inspect_obstacle/cooldown chung. Lưu
+tâmTV và tối đa8 điểm camera/LiDAR đo quanhTV, cố định thứ tự điểm cho
+mỗi lượt quan sát. ObservationSweep nhận inspection_bearings/view_index,
+phát checkpoint qua search_status. Hủy vì né hoặc camera stale giữ nhiệm
+vụ để tiếp tục. Lượt quét chưa đủ bằng chứng giữ nhiệm vụ với retry30s.
+Vẫn dùng tiêu chuẩn màn hình mặttrước, hướng người và bằng chứng ổnđịnh.
+
+moving_obstacles.YieldPassage giữ từng vật đã gây nguy cơ. Chỉ số đo mới
+không quá0,8s và khoảng cách tâm lớn hơn3m mới giải phóng vật đó. Khi
+nguy cơ còn thì bộ né tiếp tục hoạt động; khi hết nguy cơ nhưng vật còn
+trong3m thì dừng chờ. Mất dấu giữ trạng thái chờ. Safety normal tường minh
+mới giải phóng quan sát, bỏ giải phóng dựa tuổi message. Sau khi tất cả
+xe hết trạng thái né, nhiệm vụ TV được thử tiếp khi TV trong3m của leader.
+Camera stale, khoảng hở đội hình và map vẫn có thể từ chối quan sát.
+
+Baseline A*/RRT* và lớp PaperBehavior dùng cùng điều kiện3m. Phạm vi xử
+lý LiDAR baseline tối thiểu3,5m, paper3–8 crop3,5m, paper1/2 nhận3,5m từ
+scan_callback kế thừa. Tầm vật lý12m/5,5Hz giữ theo cấu hình hiện hành.
+Recorder lưu yield_release trong decision, gồm vị trí, khoảng cách, tuổi
+số đo. Đối tượng được ghép theo chuyển động/hình học, có thể nhầm khi sát
+nhau hoặc mất dấu lâu. Mất dấu kéo dài có thể khiến xe chờ lâu, cần đọc
+yield_release để chẩn đoán. Chưa có bằng chứng hiệu năng hoặc tránh va chạm
+trong Gazebo cho thay đổi mới. Lệnh build/chạy có ghi vẫn ở README mục1/2/3.
+
+Backup đã kiểm archive, manifest và SHA-256 của1167 file trước sửa
+backups/20261115_200113_524075_nk199_resume_tv_after_yield_three_meters.
+Kiểm cú pháp AST các filePython sửa và git diff --check. Test mới
+test_yield_passage.py, test_tv_search_resume.py và cập nhật test liên quan.
+Chưa thực thi test, build hoặc mở/dừng mô phỏng. Không commit/push.
+
+Người dùng có thể chạy kiểm thử hồi quy bằng lệnh sau.
+
+```bash
+cd ~/three-robot-rescue
+source /opt/ros/humble/setup.bash
+PYTHONPATH="$PWD/social_navigation_planner:$PWD/social_navigation_planner/test:$PYTHONPATH" \
+python3 -m pytest -q \
+  social_navigation_planner/test/test_yield_passage.py \
+  social_navigation_planner/test/test_escape_and_observation.py \
+  social_navigation_planner/test/test_lidar_2m_avoidance.py \
+  social_navigation_planner/test/test_paper_behavior.py \
+  social_navigation_sim/test/test_tv_search_resume.py \
+  social_navigation_sim/test/test_perception_pipeline.py
+```
+
+### Kiểm toán NK198 — thấy TV nhưng chưa tìm người xem và chưa có vùng TV
+
+Lượt dynamic_astar_20261115_193552_879560589, goal(-5,94046;-3,03931)@2,927s.
+Đọc perception/status/coordinator và đoạn đi qua khuTV, giới hạn0–87,012s.
+TVtrackđầu8,414s, tv_regions luôn0. inspect_person3,6s bịabort4,013s do
+camera inference stale, search.retry_after chờ30s. 34,03s/39,226s chọn
+inspect_obstacle, lần39,433s được nhận rồiabort41,231s vìcamera stale.
+71,41s inspect_obstacle rồicancel72,218s để névậtđộng. Trong stream đãđọc
+không ghi nhận trạng thái find_viewers. SocialSearch chặn search khi còn
+cooldown, targetTVphảimới1,5s, request_mapped_inspection được gọi trước
+search.update vàinspect_obstacleđangchạy chặn thaybằng tìmviewers.
+
+Tâm robot3/1/2 đi vào rectangleTVchuẩn ở43,801/48,751/56,651s. Rectangle
+đó lấy snapshot evaluation_map từmaptĩnh theo yêu cầu user; chỉđối chiếu,
+không dùng làm perception hoặcvùngcấmđiềukhiển. TVregion vẫn cần màn hình
+mặttrước/footprint + hướngngười và chứngcứổnđịnh. Bản ghi thiếu lịch sử
+geometry/heading từngTVcapture để quy riêng điều kiện thấtbại. Topiclive
+/leader/people/tv_screens cóobjects[] ở95,079s, không suy ngược dữliệu trước.
+Evidence docs/evidence/2026-11-15/tv_active_perception_193552.json.
+Chưa sửa lập lịch quan sát hoặc nhận diện trong lượt kiểm toán này.
+
+
+### Kiểm toán NK197 — đối chiếu hành vi A* và RRT* trên hai bản ghi
+
+User yêu cầu đọc từng dòng hai bộ né/toàn luồng hành vi, lập bảng và giải
+thích toán học vì sao RRT* trông nhanh hơn dù chỉ thay bộ né. Đã đối chiếu
+hai module tìm kiếm trọn vẹn cùng launch, runner, nhánh yield/MPC, quan sát,
+đội hình và dữ liệu hai phiên dynamic_astar_20261115_141621_228106407,
+dynamic_rrt_star_20261115_135858_507753366. Bảy hash module ghi nhận giống
+nhau và khớp nguồn hiện có. Scene chỉ khác escape_planner; goal lệch7,281cm,
+thời điểm gửi lệch0,392s, nên chưa là benchmark kiểm soát.
+
+Chênh lệch triển khai cần nhớ: A* tối ưu arrival+.1*radial, RRT* tối ưu
+path_length+.15*arrival; A* lượng tử thời gian0,3s khiến cạnh chéo8cm cần
+0,6s ởvmax0,28. goal_score chỉ áp connector thẳng trong A*, còn RRT* áp cả
+solutions cuối. Số160 mở rộng và160 mẫu khác công việc tính. MPC dùng
+heading qua2point, bỏ lịcharrival; các quỹ đạo dự phòng vẫn được chấm
+khoảng cách tới plan.goal. Thời gian tìm đường chia sẻ budget60ms của né.
+
+RRT* có16calltìm,6attemptthành công đều direct,nối cây thành công0,rewires0.
+Chỉ1event lệnh planner(robot2,t29,606s),50event refuge/sample; A*0planner,
+97refuge/sample. Planner vẫn tác động gián tiếp qua target_cost. Leader
+vào20cm sau88,54s(A*)/82,432s(RRT*) từgoal; dừngXY<1cm/s trước mốc đó
+11,60/6,65s. Scan full giữ XY tại anchorcáchgoal18,63cm(A*)/1,16cm(RRT*).
+A*scan91,901s trước khi đạt12cm; RRTđạt12cm85,601s rồi scan87,2s. Cuối
+phiên A*chưa đạt12cm, RRTđạt sau82,782s từgoal. Cảhai chưa scan_done.
+Chưa ghi contact robot-ngoài nền trong hai đoạn đã đọc. Số liệu là quan
+sát một lượt mỗi phương pháp, chưa chứng minh tối ưu cây làm xe nhanh.
+Evidence docs/evidence/2026-11-15/astar_rrt_behavior_comparison.json.
+Không sửa thuật toán/launch trong kiểm toán này. Cần đồng nhất objective,
+endpointpolicy, điều kiện goal/cảm biến và đo nhánh thực dùng để so riêng
+ảnh hưởng cách tìm kiếm; lỗi scan trước ngưỡngarrival còn mở.
+
+
+### Hiện hành NK196 — hai lựa chọn tìm đường né trên map động
+
+README mục1.0.1 chọn escape_planner:=astar (mặc định), mục1.0.2 chọn
+escape_planner:=space_time_rrt_star, escape_random_seed:=0. Luồng truyền
+social_dynamic -> social_navigation -> dstar_mpc -> cả3DistributedRobotMPC.
+Nguồn mới space_time_rrt_star.py là RRT* không gian-thời gian cục bộ,
+cây tiến một chiều, có chọn cha/rewiring và truyền cost tới hậu duệ, thời
+gian node cố định. Đây là chuyển thể trong dự án; ST-RRT* gốc dùng hai cây.
+Không khẳng định tái hiện nguyên thuật toán bài báo hoặc tối ưu hữu hạn.
+
+Dùng cùng mục tiêu né lưới8cm ở0,56/0,72m, bán kính0,8m, thời gian3s,
+160lần mở rộng/lượt và tổng15ms(8ms planning + phầncòn physical). Connector
+thẳng thử trước ở cảhai. RRT* lấy mẫu liên tục, edge kiểm theo thời gian;
+chi phí chiều dài+0,15*thời gian. Giới hạn thời gian là hợp tác qua điểm
+kiểm. MPC dùng đường làm hướng dẫn rồi tự kiểm rollout có gia tốc, không
+bám cứng arrival_times của cây. Nhánh dự phòng/refuge vẫn được so cùng.
+
+Run_dynamic lưu planner/seed/limits vàhashmodule vào scene/diagnostics.
+Decision.search và stop_robot ghi attempts/found/nodes/rewires/elapsed_ms,
+selected_source=planner/refuge/sampled_rollout. Viewer đổi tên điểm theo
+backend, dùng loại sự kiện astar cũ cho tương thích. Đọc đúng nguồn lệnh
+trước khi kết luận so thuật toán. Seed cộngrobotindex, wallbudget/callback
+ảnh hưởng tái lập. AST/shell/JS kiểm tĩnh, test mới chưa chạy, chưa build/
+Gazebo. User tự chạy từREADME. Không tự mở/dừng phiên hoặcđẩyGitHub.
+
 
 ### Cập nhật tài liệu NK195 — mục trạng thái theo chức năng
 
@@ -9531,3 +10303,1626 @@ Backup `backups/20261112_184912_580953_nk195_readme_current_status_without_histo
 verified1163file archive/manifest/SHA trước sửa. Kiểm mục5 không còn mã
 NK, liên kết còn tồn tại, phầnngoài mục5 nguyênvẹn và diff. Không chạy
 build/test/môphỏng/GitHub. Báo cáo tiếnđộ giữ nội dung kỹthuật vì sửa docs.
+
+### NK196 — 15/11/2026 — Thêm mục1.0.2 RRT* không gian-thời gian để so né
+
+User yêu cầu phương án RRT* thành1.0.2 để tự chạy so với A*. Tạo module
+space_time_rrt_star.py, triển khai cây tiến(x,y,t) với chọn cha, rewiring,
+kiểm giới hạn vận tốc/edge thời gian và endpoint giữ0,6s. Giữ thời gian node
+khi nối lại cây, cập nhật cost hậu duệ. Chuyển thể giới hạn cục bộ trong dự
+án, ghi rõ khác tìm kiếm hai chiều ST-RRT* gốc trongREADME/module. Mục tiêu
+được làm tròn cùng lưới8cm để so vớiA*, connector thẳng chung, cùng callback
+planning/physical/LiDAR/người/peer và budget. EscapePlan thêm arrival_times
+mặc định rỗng để constructor cũ tiếp tục dùng. MPC kiểm lại quỹ đạo thực;
+arrival_times chỉ chẩn đoán đường đề xuất, nguồn lệnh dự phòng được ghi rõ.
+
+Thêm escape_planner/escape_random_seed qua ba launch vào ba MPC. A* là
+mặc định. Mỗi node RNGriêng seed+index. Runner ghi cấu hình/hashmodule,
+telemetry.search chứa attempts/thời gian/seed/arrival_times, stop_robot ghi
+planner/search/source, viewer hiện đúng loại planner và nguồn lệnh. Vẫn
+đọc loại astar cũ và fallback nhãnA* khi dữ liệu cũ thiếu cấu hình. README
+có1.0.1/1.0.2 đủbuild/source/chạy/ghi/viewer, lệnh kiểm số học riêng. Cập
+nhật bảng thuật toán/cây file, guidefile, nhật ký/báo cáo cùng nhóm thay đổi.
+
+Backup `backups/20261115_133357_552696_nk196_space_time_rrt_star_comparison`
+verified1163file archive/manifest/SHA trước sửa. Test bổ sung cho constructor
+cũ/direct/speed/time/holding/deadline/đường vòng/seed và vật cản thời gian.
+Kiểm tĩnh AST Python, shell/các heredoc Python, khối README và JS/diff.
+Chưa chạy test số học/build/ROS/Gazebo theo quy trình user tự chạy. Chưa có
+bằng chứng thời gian phản ứng/va chạm/vềgoal tốt hơn; lỗi perception,
+track sát thân và nối đội hình còn cần kiểm tra. Không commit/push.
+
+### NK197 — 15/11/2026 — So sánh mã, toán học và hành vi hai tổ hợp né
+
+User yêu cầu bảng chi tiết và hỏi vì sao hành vi khác dù chỉ đổiA* sang
+RRT*. Phạm vi đọc gồm toàn bộ local_escape.py/space_time_rrt_star.py,
+nhánh chọn planner/yield/MPC/sensor freshness/observation, moving formation,
+independent goal, luồng launch/runner và metadata hai bản ghi. Đọc summary
+trước, không có stop_analysis nên tổng hợp các stream liên quan trực tiếp
+của hai phiên để so cả quá trình. Không mở mô phỏng hoặc chạy test.
+
+Đối chiếu nguồn7module cùngSHA và khớp hiện tại, scene khác duy nhất trường
+escape_planner. Goal[-6,05559;3,03930]@3,211s và[-6,03257;2,97023]@2,819s
+khác7,281cm và0,392s. Có khác thời điểm xử lý camera/sensor. Phần tìm kiếm
+khác cảcost, lượngtửtime, endpointscoring, deadline trả lời giải và công
+việc mỗi bước160. Chi phí target_cost=.2*distance(endpoint,plan.goal) làm
+đườngplanner tác động cảlệnhsample/refuge. PhầnMPC/formation/camera dùng
+chung nhưng đầu vào/state/ngân sách còn lại khác gây chọn nhánh khác.
+
+Evidence lưu thông số tìmkiếm dedup(robot,stamp), sourceevent, pose/đường,
+contact lọcngoàinền và cách tính thời gian. Sáu kết quảRRTthành công đều
+connector thẳng, rewires0, cây không có đườngthànhcông. Thời gian tìm TB
+24callA*=11,494ms và16callRRT=12,456ms ởđiềukiệnkhácnhau, không suy ra
+benchmark tốc độ tính. RRTleader tới20cm sớm6,108s, dừngít4,95s vàmovingtime
+ít1,15s theo khoảngposeđãghi. ScanAnchorA*cáchgoal18,63cm, RRT1,16cm,
+cho thấy scantrước12cm giữleaderngoàingưỡngarrival ởcuốiphiênA*.
+Cảhai chưahoànthànhscan, không ghi contact robotngoàinền trong đoạn saugoal.
+
+Backup `backups/20261115_143509_152180_nk197_audit_astar_rrt_behavior_comparison`
+verified1165file archive/manifest/SHA trước sửa tài liệu/evidence. Thêm
+JSONminhchứng, cậpnhật bàn giao/nhậtký/báocáo. Kiểm JSON/diff và đối chiếu
+phép tính, chỉ phân tích offline. Không sửa code điều khiển, build/chạy
+Gazebo/test hoặc commit/push. Kết luận là hai lượt quan sát khácđiềukiện,
+không gán thành tích cho RRT* hoặc tuyên bố đã sửa lỗi hànhvi.
+
+### NK198 — 15/11/2026 — Kiểm tra yêu cầu quay camera tìm người quanh TV
+
+User thấy xe đi vào khuTVđặt sẵn và hỏi vì sao thấyTV nhưng không quay tìm
+người/vậtquanhTV. Đọc đúnglượt193552đangchạy, cấu hìnhcamera/person/social/
+auto_observe bật. Đọc social_costmap/social_search/color_attention và
+ObservationSweep, các trạng thái perception/coordinator0–87,012s. Chụpđọc
+một frame detection ở8,466s ra/tmp để đối chiếu hình, không chỉnh ảnh.
+Đọc topic ROSreadonly: live tv_screens objects[]@95,079s; attention_debug
+chưa nhậnđược trong lượt đọc ngắn, không suy ra debug không được publish.
+
+Xác nhậnTVtrack8,414s, vùngTV0suốtđoạn đãđọc. Quan sát bịhủy do stale và
+có30scooldown chung. Mappedinspectionđược xếp trướcTVsearch, currentkind
+inspect_obstacle chặn chuyển sangfind_viewers, TVcandidatephảitươi1,5s.
+Các ràngbuộc này giải thích cơ chế bỏ lỡ, chưa có telemetry mọi gate để
+quy nguyênnhân từngtick. Hàm viewing_angle còn yêu cầu mặttrước/footprint,
+heading người cắt đoạnmàn hình vàbằngchứng ổnđịnh; không gán TVregion chỉ
+qua nhãnTV hoặcworld. Đối chiếu rectangleTVchuẩn, tâm3/1/2xâmnhập lầnđầu
+43,801/48,751/56,651s, cùng lúc chưa cóTVkeepout. Dữliệu kịchbản dùng cho
+đánhgiá, quyết định camera-only của user tiếp tục áp dụng.
+
+Backup `backups/20261115_194831_356853_nk198_audit_tv_active_perception`
+verified1166file archive/manifest/SHA trước ghi. Thêm JSONevidence và cập
+nhật bàn giao/nhật ký/báo cáo, kiểmJSON/diff. Chỉ đọc phiênđangchạy và phân
+tích offline, chưa sửa thuật toán/launch, chưa build/test/start/stop/goal.
+Bước sửa cần xem xét lưu nhiệm vụTVchờ xácminh, ưu tiên tìmviewers trước
+genericinspection, retry cógiớihạn riêng saucamera stale, kiểm cụmLiDAR/
+người gầnTV từcamera; chỉ tạo vùngTV sau đủbằngchứng màn hình vàhướngnhìn.
+
+### NK199 — 15/11/2026 — Giữ nhiệm vụ quan sát TV và xác nhận kết thúc né ngoài 3m
+
+Người dùng yêu cầu sau khi thấy TV phải kiểm tra các vật/người quanh đó
+có tạo vùng xem TV hay không. Khi có người tiến đến, ưu tiên né và tiếp
+tục quan sát sau khi người đã ra khỏi phạm vi 3m của xe.
+
+Backup trước sửa tại
+`backups/20261115_200113_524075_nk199_resume_tv_after_yield_three_meters`.
+Archive đọc được, có manifest, đối chiếu SHA-256 của 1167 file đạt.
+
+Đã sửa các phần sau.
+
+- `social_search.py` lưu nhiệm vụ TV qua các lần hủy, ưu tiên trước quan
+  sát chung và lưu checkpoint. Tập điểm quan sát giữ thứ tự cố định cho
+  một lượt, lấy tối đa 8 điểm lân cận đã đo. Quét hết nhưng chưa xác nhận
+  vùng thì thử lại sau cooldown riêng 30s.
+- `social_costmap.py` nhận trạng thái né của ba xe, tạm dừng và tiếp tục
+  nhiệm vụ TV theo phản hồi an toàn. TV được xếp trước mapped inspection.
+- `social_observation.py` nhận hướng các điểm lân cận và chỉ số bước tiếp
+  tục. Giới hạn lượt tìm người xem là 35s thời gian mô phỏng. Watchdog ảnh
+  và tiến độ quay vẫn hoạt động.
+- `moving_obstacles.py` thêm YieldPassage. Kết thúc né khi từng vật đã né
+  có số đo mới trong 0,8s ở khoảng cách tâm lớn hơn 3m. Khi hết nguy cơ
+  tức thời nhưng người chưa ra ngoài thì dừng chờ. Vẫn xử lý né nếu có
+  nguy cơ mới. Mất dấu chưa giải phóng trạng thái né.
+- `dstar_mpc_controller.py` dùng trạng thái này cho cả A* và RRT*, phản hồi
+  checkpoint quan sát, bỏ giải phóng safety hold theo tuổi message. Mở
+  phạm vi xử lý LiDAR tối thiểu 3,5m để đo qua mốc 3m. Xóa trạng thái khi
+  đồng hồ mô phỏng quay lại.
+- `paper_behavior.py`, `paper_experiment_node.py` đồng bộ giao thức quan
+  sát, điều kiện kết thúc né và phạm vi đo 3,5m ở hạ tầng chung của các
+  paper. Các bộ điều khiển riêng vẫn tạo lệnh theo thuật toán từng bài.
+- `replay_sensor_recorder.py` lưu yield_release gồm khoảng cách, tuổi số
+  đo và đối tượng đang chờ. README tổng mô tả hành vi mới, bàn giao và
+  báo cáo tiến độ được cập nhật.
+
+Đã thêm test nguồn cho biên 3m, mất dấu, nhiều đối tượng, checkpoint và
+ưu tiên TV, đồng thời sửa test kỳ vọng hold và phạm vi LiDAR. Kiểm cú pháp
+AST 13 file Python sửa đạt, git diff --check đạt. Chưa chạy pytest, build,
+Gazebo hoặc benchmark. Phiên đang chạy giữ nguyên tiến trình đang nạp.
+Chưa commit/push.
+
+Giới hạn còn lại gồm ghép đối tượng theo hình học/chuyển động có thể nhầm
+khi đông người, mất dấu lâu có thể giữ xe chờ và việc tiếp tục nhìn TV
+còn cần ảnh mới, khoảng hở an toàn và TV trong 3m của leader. Chưa có
+bằng chứng nguồn mới tạo được vùng TV hoặc tránh va chạm trong mô phỏng.
+Lượt tiếp theo cần đọc yield_release, search_status và perception đúng
+thời điểm để phân biệt chờ người, thiếu ảnh và thiếu bằng chứng vùng TV.
+
+### NK200 — 15/11/2026 — Phân biệt người đi qua với cử động tại chỗ khi chờ 3m
+
+Người dùng hỏi xe dừng lâu và làm rõ điều kiện chờ ngoài 3m chỉ áp dụng
+cho người đang chuyển dịch. Bản NK199 gắn trạng thái chờ cho mọi threat
+từng gây nguy cơ và giữ nó khi track chuyển thành in_place, có thể khiến
+người đứng tại chỗ giữ xe chờ. Đây là lỗi phạm vi áp dụng điều kiện chờ.
+
+Đã đọc bản ghi dynamic_astar_20261115_202137_328689493. Chưa có
+stop_analysis.json, nên đọc các đoạn tail hữu hạn của stop_robot/coordinator
+và perception quanh thời điểm đang dừng. Leader có yield_waiting từ
+23,6s tới 38,4s trong đoạn đọc, số đo khoảng cách cuối 2,976m, tuổi 0,209s.
+Sau đó tìm viewers từ 39,7s, nhiều lần camera inference stale và thử lại
+chỉ khoảng 1s sau hủy. Các lần hủy gồm 47,837/52,829/58,838/62,833/66,224s.
+Ở 63,201s robot1 bị giữ vì holding: no checked join. Chưa đủ bằng chứng
+quy đoạn chờ 23–38s cho người cử động tại chỗ. Lỗi quan sát thử lại liên
+tục và đường nối robot1 vẫn cần xử lý riêng theo dữ liệu bản ghi.
+
+Backup trước sửa tại
+`backups/20261115_202905_463558_nk200_three_meter_wait_translating_only`.
+Archive, manifest và đối chiếu SHA-256 1169 file đạt.
+
+Sửa moving_obstacles.YieldPassage để chỉ kích hoạt chờ 3m cho nhãn
+translating có số đo mới trong 0,8s. Một track đang chờ được đo lại và
+phân loại in_place thì giải phóng chờ. Các vật uncertain/unclassified
+vẫn được luồng kiểm tra va chạm và né xử lý. Khoảng hở vật lý và vùng
+xã hội tiếp tục tham gia điều hướng sau khi giải phóng chờ. Thêm
+motion_state vào yield_release để đọc rõ lý do giữ xe trong bản ghi.
+
+Đã bổ sung test nguồn cho vật tại chỗ, track chưa rõ và chuyển từ đi
+sang tại chỗ, đồng thời cập nhật fixture test dùng nhãn translating.
+README tổng và báo cáo tiến độ được cập nhật. Kiểm AST 2 file Python
+sửa và git diff --check đạt. Chưa thực thi test, build hoặc mô phỏng.
+Chưa dừng phiên đang chạy hoặc push. Nguồn mới cần build và nạp lại.
+
+Giới hạn còn lại là phân loại dựa cụm LiDAR và ghép hình học có thể sai,
+thời gian xác nhận tại chỗ phụ thuộc cửa sổ quan sát. Track mất dấu còn
+chờ xác nhận. Vòng thử quan sát TV bị stale trong bản ghi mới chưa được
+sửa trong thay đổi bộ lọc này.
+
+### NK201 — 15/11/2026 — Giữ bộ nhớ TV cố định và xác định điểm chặn nhận diện
+
+Backup trước sửa backups/20261115_204359_347828_nk201_persistent_measured_tv_memory
+đã xác minh archive/manifest/SHA-256 của 1169 file.
+Sửa color_attention.py để giữ track TV và hình học màn hình qua thời hạn
+object_memory, tới khi reset bộ nhớ. Timestamp quan sát vẫn được giữ nguyên.
+Vùng xem TV dùng tuổi bằng chứng người xem để hết hạn, tránh bị tuổi TV
+cố định làm hết hạn trong khi người vẫn được đo mới.
+
+Đọc live attention_debug tại 64,8s của lượt dynamic_astar_20261115_203703_685879944
+cho thấy TV có measured_screen=false, một số người có heading=null.
+Ảnh detection 66,449s thấy màn hình cắt mép phải, overlay TV0. Code
+locate_tv_screens yêu cầu YOLO TV và nội dung màu trong cùng ảnh, còn từ
+chối bounding box cắt mép. Đây là điểm chặn thu hình học màn hình, chưa
+chứng minh bộ nhớ mới sẽ xử lý được việc bỏ sót này. Cần sửa tiếp ghép
+bằng chứng màn hình qua góc nhìn và thu hướng người ngồi. Chưa triển khai
+nhánh ghép đó trong thay đổi này. Chưa build, chạy test hoặc Gazebo.
+Đã kiểm cú pháp AST và diff. Không push.
+
+### NK202 — 15/11/2026 — Khôi phục bản vừa hoàn thành thêm RRT*
+
+Theo yêu cầu người dùng, dùng snapshot trước NK197 vì snapshot trước
+NK196 chưa chứa triển khai RRT*. Backup mới trước khôi phục đã có manifest,
+verified_against_source và SHA archive đạt. Snapshot đích verified1165 file.
+Giải nén vào thư mục riêng /tmp/restore_initial_rrt_van6hdku, kiểm đường dẫn
+và hash trước chép. Khôi phục 13 file khác biệt, xóa 2 test được thêm sau
+mốc đích. Đối chiếu toàn bộ hash file khôi phục đạt, giữ hai README lịch sử
+và evidence mới. README tổng cùng nguồn quay về kết quả NK196.
+Chưa build/test/start/stop mô phỏng hoặc push. Cần build và mở phiên mới
+để sử dụng nguồn vừa khôi phục.
+
+### NK203 — 15/11/2026 — Bộ nhớ màn hình và nón hướng nhìn cho vùng TV
+
+Theo yêu cầu sửa nhận diện trên baseline vừa khôi phục, đã backup tại
+backups/20261115_213400_750438_nk203_tv_scene_memory_and_attention.
+Archive/manifest/SHA-256 verified 1167 file trước sửa.
+
+Đã triển khai phần nền tảng TV trong color_attention.py, colorful_targets.py.
+TV giữ vị trí/geometry tới reset, timestamp capture giữ nguyên. Vùng tương
+tác hết hạn theo bằng chứng người. Màn hình bị cắt mép được đo phần còn
+nhìn thấy. Bề mặt màu có hình học phẳng và phía trước đo từ camera có thể
+được ghép với TV đã biết theo vị trí. Màu đơn độc chưa tạo TV mới.
+Thay tia giao tuyệt đối bằng khoảng góc màn hình và nón hướng nhìn 12 độ
+cho đầu, 20 độ cho fallback thân. Vẫn kiểm người phía trước, hướng về
+mặt trước, khoảng cách và bằng chứng thời gian. Đây là ngưỡng kỹ thuật
+chưa hiệu chỉnh bằng benchmark. Ghép bề mặt màu gần TV có thể nhầm với
+vật màu lân cận, cần kiểm chứng trên ảnh thật trong bản ghi mới.
+
+social_costmap công bố geometry_reason và độ bất định hướng.
+replay_sensor_recorder lưu attention_debug để xem nguyên nhân từng cặp.
+Thêm test_tv_scene_memory.py cho bộ nhớ, nón hướng và phía sau.
+Kiểm AST 5 file và git diff --check đạt. Chưa chạy test/build/Gazebo.
+
+Phạm vi đã làm là sửa nền tảng nhận diện TV. Kiến trúc mới toàn bộ các
+vùng, hợp nhất nhiều nguồn hướng với độ tin cậy, bốn trạng thái vùng và
+bộ quan sát chủ động chọn góc theo phần thiếu còn chưa hoàn thành.
+Chưa khẳng định người đang ngồi trong phiên hiện tại đã được nhận đúng.
+Nguồn cần build và mở phiên mới theo README; không tự mở/dừng hoặc push.
+
+### NK204 — 16/11/2026 — Thu lại hướng người xem thiếu mẫu
+
+Backup trước sửa backups/20261115_225426_470673_nk204_refresh_tv_viewer_heading,
+manifest/archive/SHA đã verified 1168 file. Sửa color_attention.py tích lũy
+mẫu hướng có timestamp khác nhau trên cùng người khi hướng nhất quán
+trong 35 độ và khoảng cách thời gian tối đa 3s. Ảnh lặp không tăng mẫu.
+Đổi hướng hoặc khoảng trống dài bắt đầu lại chuỗi.
+
+Sửa social_search.py ưu tiên inspect_person cho người trong 3m đã ghép
+hình học với màn hình nhưng hướng cũ hoặc thiếu 3 mẫu. Dùng attempt history
+để giới hạn lặp, vẫn qua kiểm tra an toàn của coordinator. Cho màn hình
+đã xác nhận tham gia tìm viewers dù nhãn TV cũ hơn 1,5s. Focus được phép
+nhìn lại người có hướng cũ hoặc chưa đủ mẫu. Chưa thêm bốn trạng thái vùng.
+Kiểm AST hai file và diff đạt, chưa build/test/Gazebo. Cần kiểm chứng
+camera thực sự thu thêm mẫu, chưa khẳng định đã nhận đúng vùng trong phiên.
+
+### NK205 — 16/11/2026 — Kiểm toán vùng TV xuất hiện rồi biến mất
+
+Đọc lượt dynamic_astar_20261116_144212_730411473. Thiếu summary/stop_analysis,
+định vị chuyển trạng thái từ social_status rồi giới hạn debug 12–32s và
+các mẫu world pose tại 13,4/15,8/28/29,6s. Vùng TV xuất hiện13,44s,
+mất15,838s, trở lại22,434s, mất29,633s. TVtrack vẫn1 ở các mốc mất vùng.
+
+Lần đầu person10 gần(-0,867;-3,738) được confirmed ở14,012s. Tới16,019s
+track10 không còn, xuất hiện track12 gần(-0,733;-3,387); world reference
+cho thấy viewer_a chuyển từ ngồi sang walking. Person9 bên phải khi đó
+chưa có heading. Diễn biến phù hợp nhánh observe_people xóa viewer khi
+vận tốc>=0,2m/s, chưa có sự kiện deletion trực tiếp để quy duy nhất nhánh.
+
+Lần sau person9 ở28,015s có heading(-0,056;0,998), geometry_supported,
+confirmed=true,10hits. 30,014s heading(-0,568;0,823), heading_misses_screen,
+confirmed=false,12hits. Khoảng lệch vector31,4độ, tolerance20độ. Vị trí gốc
+và yaw viewer_b trong world giữ nguyên(0,35;-3,85;1,788597). Mẫu TV vẫn
+measured_screen=true. Hình học TV được cập nhật cùng capture mới, log chưa
+lưu full segment/front để tách riêng sai số hướng khỏi sai số biên màn hình.
+
+Code contradicted trả true ngay khi viewing_angle không hợp lệ, costmap
+xóa vùng ngay trong tick. Thiếu cơ chế đợi nhiều mẫu mâu thuẫn/xác minh lại.
+TTL TV75s không giải thích hai lần mất vùng sớm này. World là đối chiếu,
+không đưa vào perception. Evidence docs/evidence/2026-11-16/tv_region_disappearance_144212.json.
+
+Backup trước cập nhật tài liệu tại
+backups/20261116_145231_712568_nk205_audit_tv_region_disappears,
+archive/manifest/SHA đối chiếu nguồn thành công. Cập nhật bàn giao/báo cáo
+và JSON evidence. Kiểm JSON/diff, chưa sửa điều khiển/nhận diện, chưa
+build/test/mở hoặc dừng mô phỏng. Bước tiếp theo cần xác minh nhiều mẫu
+mâu thuẫn trước xóa vùng và lưu geometry màn hình theo từng capture.
+
+### NK206 — 16/11/2026 — Giữ vùng TV qua mẫu hướng mâu thuẫn ngắn
+
+Người dùng yêu cầu sửa lỗi trong audit NK205, vùng TV bị xóa ngay khi
+hướng người ngồi được đánh heading_misses_screen ở khoảng29,633s.
+Backup trước sửa
+backups/20261116_145626_490201_nk206_confirm_tv_contradictions.
+Đã kiểm archive, manifest và SHA-256 của1169file đạt trước thay đổi.
+
+Sửa color_attention.py thêm trạng thái tv_contradictions theo key vùng.
+Đối với người còn được theo dõi, mâu thuẫn hình học hướng/màn hình cần
+ít nhất3 timestamp capture khác nhau và tổng thời gian>=0,6s để xóa vùng.
+Khoảng trống capture>1,5s bắt đầu chuỗi mới. Bằng chứng cũ>=2s không tăng
+bộ đếm. Mẫu hỗ trợ quan hệ người–TV xóa bộ đếm. invalidated do thay hướng
+không còn trực tiếp xóa vùng khi người vẫn tồn tại. Nhánh retire người
+rời vị trí và retire TV fragment tiếp tục giải phóng key vùng tương ứng.
+Mất dấu lâu vẫn hết hạn vùng theo TTL, không làm mới timestamp bằng timer.
+
+social_costmap.py truyền thời gian hiện tại cho kiểm chứng và ghi trạng
+thái pending_verification, số mẫu/thời lượng mâu thuẫn, front/segment
+màn hình trong attention_debug. Dữ liệu đã được recorder hiện có lưu vào
+perception.jsonl. Thêm bốn test hồi quy cho ảnh lặp,3ảnh mâu thuẫn,mẫu
+hướng đúng phục hồi và số đo cũ/người rời đi. Sửa kỳ vọng test quay đi
+trong test_tv_attention.py cho hành vi xác minh nhiều mẫu.
+
+Kiểm cú pháp AST4file Python và git diff --check đạt. Chưa thực thi test,
+build hoặc Gazebo theo quy trình người dùng tự chạy. Chưa mở/dừng phiên,
+chưa push. Cập nhật README và báo cáo cùng thay đổi. Đây là cơ chế chống
+mâu thuẫn ngắn, chưa giải quyết sai ước lượng hướng kéo dài hoặc khẳng
+định không còn mất vùng. Cần kiểm chứng bản ghi mới ở lượt người ngồi
+ổn định và lượt người thật sự quay đi, so verification_state/hits cùng
+hình học màn hình. Ngưỡng3ảnh/0,6s/1,5s/2s do người sửa lựa chọn.
+
+Lệnh kiểm thử tập trung để người dùng tự chạy.
+
+```bash
+cd ~/three-robot-rescue
+python3 -m pytest -q social_navigation_sim/test/test_tv_scene_memory.py
+```
+
+### NK207 — 16/11/2026 — Giữ vùng người còn tại chỗ khi hướng thân bị lệch
+
+Người dùng làm rõ chỉ bỏ vùng người bên trái rời ghế, người bên phải
+còn ngồi cần được giữ vùng đã xác nhận. Đọc lượt mới150106, đoạn đã ghi
+có tv_regions từ0 lên1 ở12,435s, chưa thấy chuyển1 về0. Person8 bên phải
+vẫn heading_misses_screen từ hướng thân20độ ở28,021/30,029s. Chưa quy
+hiện tượng mất vùng trong lượt này khi chưa có chuyển trạng thái đó.
+
+Backup trước sửa backups/20261116_150505_172462_nk207_keep_seated_viewer_region
+archive/manifest/SHA verified1169file. Sửa color_attention.py lưu nguồn
+head/body cùng hướng, đồng bộ qua merge người. Mẫu hướng thân mâu thuẫn
+chỉ tạo yêu cầu head_verification_required, không xác nhận xóa dù lặp
+nhiều ảnh. Hướng đầu mới vẫn phải qua3ảnh/0,6s của NK206. Người rời vị
+trí bị retire vẫn xóa vùng riêng của người đó.
+
+regions lưu viewer_anchor từ số đo người lúc tạo vùng. social_costmap
+chỉ gia hạn vùng đã có từ timestamp người được đo mới<1s, còn trong20cm
+quanh anchor và đang chờ xác minh hướng thân. Không gia hạn theo timer
+hoặc khi người biến mất. Telemetry thêm heading_source. Ngưỡng20cm/1s
+là lựa chọn kỹ thuật, cần kiểm chứng nhiễu vị trí.
+
+social_search ưu tiên nhìn lại người có yêu cầu xác minh trong3m, qua
+available và lịch sử giới hạn lặp. Nhiệm vụ này cần mẫu head mới thay
+vì kết thúc ngay bởi vùng TV đang được giữ. Thêm hồi quy hướng thân lặp
+không xóa vùng, cập nhật fixture head cho kiểm tra quay đi thật.
+Kiểm cú pháp AST5file và git diff --check đạt. Chưa chạy pytest, build
+hoặc Gazebo. Chưa dừng/mở phiên hoặc push. Head vẫn là ước lượng camera,
+sai đầu kéo dài có thể xóa nhầm, không có bằng chứng hết lỗi trong Gazebo.
+
+### NK208 — 16/11/2026 — Tên bản ghi theo ngày và thời lượng mô phỏng
+
+Người dùng yêu cầu Tên+Ngày+Time và xác nhận Time là thời lượng mô phỏng,
+ví dụ Dynamic_RRT_16-11-2026_120s. Backup trước sửa tại
+backups/20261116_155224_156642_nk208_recording_names_simulation_duration.
+Archive/manifest/SHA-256 verified1169 file trước chỉnh sửa.
+
+Thêm scripts/recording_names.py, tích hợp vào record_replay_media.py dùng
+chung dynamic/static/street/paper. Lưu ngày bắt đầu theo múi giờ Việt Nam.
+Sau shutdown ROS và hoàn tất video, cộng chênh lệch đồng hồ các frame,
+reset bắt đầu đoạn mới, bỏ dòng lỗi/dòng cuối thiếu newline. Tên cuối
+Map_Algorithm_DD-MM-YYYY_seconds+s, làm tròn3chữ số thập phân. compare01–06
+đổi sang số Paper3–8, baseline có Astar/RRT. Tên trùng thêm_02,_03, đặt
+chỗ bằng mkdir độc quyền trước rename. Tên đang ghi là tên tạm của runner.
+
+view_replay.py giải ánh xạ tên tạm từ .recording_aliases, nên lệnh cũ với
+recording_dir và viewer đang mở tại bản này tiếp tục truy cập thư mục mới.
+Cần giữ chỉ mục ánh xạ nếu muốn mở bằng tên tạm cũ. Các công cụ phân tích
+khác nên dùng đường dẫn cuối được in sau khi dừng. Bản ghi đã có giữ tên
+hiện hữu, tính năng áp dụng khi chạy supervisor mới. Nếu dừng cưỡng bức
+trước bước hoàn tất, thư mục có thể còn tên tạm. Thời lượng dựa frame đầu
+và cuối từng epoch, có sai số lấy mẫu, không dùng thời gian thực hay tốc
+độ phát video. Chưa đo được frame thì tên thời lượng0s.
+
+Cập nhật README tổng và guide file, thêm test nguồn test_recording_names.py
+cho tên RRT/paper, reset, collision, alias và viewer đang mở. Kiểm AST4file
+Python và git diff --check đạt. Chưa chạy pytest hoặc mô phỏng theo quy
+trình user tự chạy. Không đổi nguồn thuật toán. Đây là thay đổi vận hành,
+báo cáo tiến độ kỹ thuật không thêm mục. Chưa commit/push.
+
+Lệnh kiểm tra tập trung dành cho người dùng.
+
+```bash
+cd ~/three-robot-rescue
+python3 -m pytest -q scripts/tests/test_recording_names.py scripts/tests/test_replay_recording_picker.py
+```
+
+### NK209 — 16/11/2026 — Thêm giờ bắt đầu thực tế vào tên bản ghi
+
+Người dùng yêu cầu tên có giờ bắt đầu thực tế và thay dãy số dài cuối
+bằng thời lượng mô phỏng. Sửa recording_names.py để tên cuối có dạng
+Dynamic_RRT_16-11-2026_15h32m38s_120s. Dùng recording_started_local đã
+lưu lúc mở supervisor, định dạng ngày và HHhMMmSSs theo múi giờ Việt Nam.
+Thời lượng vẫn lấy từ frame mô phỏng, tên được chốt khi hoàn tất ghi.
+Cập nhật README và kỳ vọng test tên RRT, Paper5, tên trùng. Giờ bắt đầu
+và thời lượng là hai phần riêng để người dùng nhận biết lượt chạy.
+
+Backup trước sửa tại
+backups/20261116_155831_142546_nk209_recording_wall_start_and_sim_duration.
+Archive/manifest/SHA-256 verified1171file. Kiểm AST2file và git diff --check
+đạt. Chưa chạy pytest hoặc mô phỏng theo quy trình người dùng tự chạy.
+Thay đổi vận hành ghi nhật ký, báo cáo kỹ thuật giữ các kết quả hiện có.
+Chưa commit/push. Áp dụng khi chạy supervisor mới, viewer dùng tên thư mục
+cuối làm nhãn chọn bản ghi. Tên tạm trong lúc chạy được giải qua ánh xạ.
+
+### NK210 — 16/11/2026 — Giới hạn vùng nói chuyện theo cặp đã xác nhận
+
+Theo yêu cầu người dùng, backup trước sửa tại
+backups/20261116_163513_771833_nk210_bound_conversation_groups,
+archive/manifest/SHA verified1171file. Sửa color_attention.py thay ghép
+nhóm từ một chiều60độ thành chú ý tương hỗ45độ, khoảng cách theo cấu
+hình nearby_distance hiện có. Cả vị trí và hướng phải mới dưới3s, cần
+3capture khác timestamp trong ít nhất0,6s, khoảng trống>1,5s bắt đầu lại.
+Các ngưỡng do người sửa chọn, chưa benchmark. Mẫu thay đổi người/hướng
+được invalidated thì bắt đầu lại bằng chứng cặp.
+
+Vùng xuất ra theo từng cặp xác nhận với polygon là đoạn nối hai vị trí,
+cộng group_margin qua region_mask. Map hợp các đoạn có đệm, bỏ bao lồi
+chung của chuỗi và vòng0,4m từ giao hướng. Phần mở rộng do thành viên
+mới phải qua xác nhận cặp. Hình học từng cặp vẫn được costmap chống jitter
+hiện có, chưa có bộ kiểm riêng theo đường xe cho mỗi biến thiên biên.
+Hướng cũ35–40s gây khác biệt bản A*/RRT* không còn ghép nhóm hiện hành.
+
+Thêm test_conversation_regions.py cho timestamp lặp, hướng một chiều,
+hướng cũ và nhóm3người dùng3đoạn riêng. Kiểm AST2file và diff đạt, chưa
+chạy pytest, build hoặc Gazebo. Người thiếu hướng có thể chưa được ghép
+nhóm, personal regions vẫn tham gia bản đồ. Nhóm lớn có hình học tương
+tác phức tạp cần đánh giá thêm, chưa khẳng định khe đã đi được. Chưa push.
+
+### NK211 — 16/11/2026 — Đổi tên các bản ghi cũ theo cú pháp mới
+
+Người dùng yêu cầu đổi các bản ghi hiện có theo tên+ngày+giờ bắt đầu thực
+tế+thời lượng mô phỏng. Backup nguồn trước thao tác tại
+backups/20261116_163820_368344_nk211_before_rename_old_recordings,
+archive/manifest/SHA verified1172file. Metadata scene gốc của từng lượt,
+ánh xạ và trạng thái hoàn tất lưu trong recording_rename_manifest.json
+ngay thư mục backup này trước khi đổi tên. Các stream/video được rename
+thư mục cùng filesystem và kiểm inode/kích thước từng file sau chuyển.
+
+Đã đổi5lượt cũ, mỗi lượt kiểm18file dữ liệu. Giờ bắt đầu suy từ timestamp
+trong tên thư mục gốc theo giờ Việt Nam vì chưa có recording_started_local.
+Thời lượng lấy từ world_frames qua recording_names.simulation_duration.
+Các tên mới gồm
+- Dynamic_Astar_15-11-2026_14h16m21s_93s
+- Dynamic_Astar_16-11-2026_15h09m37s_137.15s
+- Dynamic_Astar_16-11-2026_15h22m59s_99.05s
+- Dynamic_RRT_15-11-2026_13h58m58s_87.95s
+- Dynamic_RRT_16-11-2026_15h32m38s_115.85s
+
+Lượt Dynamic_RRT_16-11-2026_16h00m34s_113.95s đã đúng định dạng nên
+không đổi tên lần nữa. Tất cả lượt cũ đã có manifest media finished.
+Viewer resolve_recording bằng tên cũ đối chiếu ra tên mới đạt cho5lượt.
+Ánh xạ trong recordings/.recording_aliases cần đi cùng dữ liệu. Các đường
+dẫn lịch sử trong nhật ký/evidence giữ nguyên để bảo toàn lịch sử, khi
+đọc bằng công cụ khác viewer cần tra alias hoặc manifest đổi tên.
+Cập nhật bàn giao, kiểm JSON/diff. Thao tác vận hành không thêm mục vào
+báo cáo kỹ thuật. Chưa chạy pytest hoặc mô phỏng, chưa push.
+
+### NK212 — 16/11/2026 — Sửa hồi quy nhóm xã hội không xuất hiện trên RViz
+
+Người dùng hỏi vùng xã hội biến mất/RViz không hiện. Đọc lượt
+ dynamic_space_time_rrt_star_20261116_164311_654263419, tại69,211s
+confirmed_regions=0,tv_regions=0, marker chỉ còn person. Pipeline còn
+phát dữ liệu. NK210 đã yêu cầu cả hai người có hướng mới dưới3s nên
+loại nhóm khi camera chỉ lấy được một hướng hoặc quét lần lượt. Đây là
+hồi quy do điều kiện xác nhận mới quá chặt.
+
+Backup trước sửa tại
+backups/20261116_165019_428747_nk212_restore_observable_conversation_pairs,
+archive/manifest/SHA verified1172file. Sửa color_attention.py cho xác nhận
+cặp từ ít nhất một hướng đo được hướng vào người kia trong45độ, mới<5s,
+vị trí hai người mới<10s, vẫn cần3timestamp khác nhau trong>=0,6s. Mẫu
+hướng có sẵn được dùng để đếm ảnh, không buộc stamp hướng của người
+thiếu dữ liệu. Mất hướng hoặc hướng cũ không trực tiếp phủ định vùng
+đã xác nhận, vùng vẫn hết hạn theo timestamp bằng chứng hiện có.
+Vùng vẫn là hợp đoạn cặp có đệm, không bao lồi cả chuỗi người.
+
+Cập nhật test_conversation_regions.py cho hướng một chiều có bằng chứng,
+hướng đối tác thiếu và giữ vùng qua mất quan sát; cập nhật README/báo cáo.
+Kiểm AST2file và git diff --check đạt. Chưa chạy pytest/build/Gazebo.
+Ngưỡng5s/10s là lựa chọn kỹ thuật chưa benchmark. Chú ý một chiều vẫn
+có thể nhận nhầm tương tác, cặp cần kiểm chứng bằng bản ghi mới. TV0
+là điều kiện riêng chưa được chứng minh đã giải quyết bởi sửa nhóm này.
+Không tự mở/dừng mô phỏng hoặc push. Cần build và nạp lại để dùng nguồn.
+
+### NK213 — 16/11/2026 — Vùng bao quanh nhóm nói chuyện gọn
+
+Người dùng phản hồi vùng phải bao quanh khu tương tác, biểu diễn đoạn
+nối cặp của NK210/212 chưa phù hợp. Backup trước sửa tại
+backups/20261116_170020_948934_nk213_compact_social_group_envelope,
+archive/manifest/SHA verified1172file.
+
+Sửa color_attention.py gom các cặp đã đủ bằng chứng thành nhóm có giao
+thành viên, chỉ cho nhập nếu mọi cặp thành viên cách nhau<=nearby_distance
+hiện là2,5m. Chặn nối dây chuyền có đường kính lớn. Vùng là bao lồi của
+các đĩa bán kính0,15m quanh vị trí người và đĩa tương tác0,30m quanh tâm
+nhóm, lấy16điểm mỗi đĩa, cộng group_margin của costmap. Bỏ hình đoạn
+nối, vẫn dùng xác nhận cặp theo NK212. Đây là hình học heuristic, chưa
+được hiệu chỉnh từ dữ liệu hành vi thực.
+
+Nhóm cũ chỉ bị tách theo khoảng cách nếu có vị trí mới<10s và đường kính
+vượt nearby_distance+0,2m, để tránh jitter sát ngưỡng. social_costmap.py
+bỏ marker nhóm con khi đã có nhóm lớn bao hàm cùng thành viên, tránh
+vẽ chồng ranh giới cặp bên trong vùng chung. Test_conversation_regions
+đổi kỳ vọng nhóm3người có một polygon và thêm ca chuỗi3người tổng dài4m
+vẫn thành nhóm riêng. Kiểm AST3file và git diff --check đạt. Chưa chạy
+test/build/Gazebo. Cập nhật README và báo cáo. Chưa mở/dừng mô phỏng/push.
+
+Ngưỡng2,5m, đĩa0,15/0,30m và hysteresis0,2m do người sửa chọn, cần user
+kiểm chứng hình dạng và khe. Thiếu hướng vẫn có thể bỏ sót nhóm, nhóm
+lớn thực sự vượt2,5m có thể bị chia. Chưa khẳng định vùng mới chính xác.
+
+### NK214 — 16/11/2026 — Theo dõi lượt RRT qua khe đến cuối bản ghi
+
+User yêu cầu theo dõi bản ghi mới cho đến tới đích, xem có rẽ và lý do.
+Theo dõi live lượt dynamic_space_time_rrt_star_20261116_171458_698198100,
+sau dừng được đổi tên Dynamic_RRT_16-11-2026_17h14m59s_83.15s.
+ROS observer chỉ đọc maps/path/states/rosout, log vào /tmp sau đó lưu
+minh chứng docs/evidence/2026-11-16/rrt_goal_171458. Lần chạy trong sandbox
+không mở được ROS log mặc định và UDP, đã chuyển log tới/tmp, chạy observer
+chỉ đọc qua auto-review và kết nối thành công. Dừng riêng observer sau
+khi bản ghi kết thúc. Không mở/dừng mô phỏng hoặc gửi goal.
+
+Leader vào đoạn cạnh giường56,401s tại(-2,826;0,437), qua hết chiều dài
+x giường74,201s tại(-4,978;1,982). Không vòng xuống phía dưới giường.
+Không ghi checked_escape_command của leader trong40–75s. Đường cuối
+44,88s đi qua(-3,025;0,425),(-3,875;0,875) rồi goal. Log44,888s ghi
+leader proceeds to goal; followers join independently. Một số đường
+được tính lại trước đó, vẫn cùng lối qua khe.
+
+Đến82,401s leader vào20cm của goal. Phiên kết thúc83,151s khi leader
+còn0,166688m tới goal, chưa có mẫu<=12cm. Media finished và writers đã
+đóng. Vì phiên dừng, không còn dữ liệu để theo dõi sát đích hơn. Không
+khẳng định tới đúng goal hoặc hoàn tất scan360. Goal(-6,00954;3,08535).
+
+User hỏi khác lượt trước17:04 vì sao lúc rẽ lúc không. Đối chiếu7hash
+module đã ghi giống nhau. Goal trước lệch2,3026cm, gửi3,801s so3,127s.
+Lượt trước đổi vòng giường60,938s, đường cũ chỉ dư khoảng2,2cm so với
+ngưỡng18cm khi so biên marker xã hội, chưa có reason ô/ràng buộc bịloại.
+Hai lượt có vị trí biên xã hội, marker người và thời điểm tới khe khác.
+Chưa đủ bằng chứng quy riêng cho RRT sampling hoặc một lớp vật cản.
+Đường mới qua(-3,875;0,875), đường cũ trước vòng qua(-3,775;0,725), nên
+đường đi cục bộ và khoảng hở cũng khác dù cùng thuật toán.
+
+Backup trước ghi evidence/tài liệu tại
+backups/20261116_172350_916009_nk214_monitor_rrt_to_goal,
+archive/manifest/SHA verified1172file. Lưu summary và ROS events có
+snapshot map để kiểm tra các lần tính lại từ lúc observer bắt đầu.
+Kiểm JSON/diff, không sửa thuật toán, chưa chạy build/test/mô phỏng mới.
+Không push. Kết quả là quan sát một lượt, chưa benchmark hoặc bảo đảm
+mọi lượt đi qua khe. Bước tiếp cần ghi reason kiểm đoạn thất bại để quy
+nguyên nhân chính xác khi đường global đổi phía.
+
+### NK215 — 16/11/2026 — Sửa số đo người và nhận diện TV khi đổi bố trí
+
+Người dùng yêu cầu sửa nhận diện vùng TV, hỗ trợ đổi vị trí hai người,
+xoay/đối xứng cảnh và thay map. Phạm vi là pipeline RGB-D/hướng và yêu cầu
+quan sát lại người xem. Snapshot trước thay đổi đầu tiên tại
+`backups/20261116_215238_398176_nk215_geometry_invariant_viewer_measurements`.
+Archive đọc được, manifest có1174file, SHA-256 và nguồn tại lúc snapshot
+đã đối chiếu thành công. Không xóa backup cũ.
+
+Đối chiếu mã thấy `torso_orientation` trước đây có thể dùng hướng đầu
+để kiểm tra dấu rồi trả về hướng thân dù lệch tới70độ. Hướng thân sai
+nhưng ổn định có thể chặn nhận vùng TV và không kích hoạt nhìn lại vì
+lịch camera đòi hình học viewing có sẵn. `find_screen` còn có thể hoàn
+tất khi đã có nhóm nói chuyện liên quan. Số đo vị trí bbox là bề mặt
+nhìn thấy nên không tương đương tâm mô hình người.
+
+Các sửa đã triển khai trong nguồn gồm các điểm sau.
+
+- `body_pose_estimation.py` thêm `orientation_measurement`, ưu tiên hướng
+  đầu qua kiểm tra PnP/landmark hiện có. Hai mắt giúp loại thành phần
+  ngang của vector tai–mũi khi chỉ đo được một tai. Một mắt/một tai
+  được xếp chất lượng0,55, dưới ngưỡng chấp nhận0,65. Fallback thân cần
+  vai và hông đủ tin cậy, trục lệch nhau tối đa35độ. Wrapper cũ vẫn trả
+  tuple heading/quality cho caller hiện có.
+- `torso_position` lấy trung điểm hai vai RGB-D có độ rộng0,16–0,65m,
+  chênh cao<=0,22m, khoảng tới cổ<=0,30m khi có cổ. Detector dùng anchor
+  khi lệch bề mặt bbox<=0,45m, ảnh thiếu khớp vẫn có số đo bề mặt với nhãn
+  riêng. Đây là điểm tham chiếu giải phẫu, còn sai số depth/khớp.
+- Luân phiên crop body qua các detection với ngân sách suy luận hiện có,
+  gồm nhánh posture riêng. Bổ sung nguồn hướng/vị trí và độ bất định.
+- `social_costmap.observations` truyền metadata đúng theo từng pose hợp
+  lệ, đổi source đầu/thân reset chuỗi ổn định và dùng vector nguồn mới.
+  `ColorAttention` cũng bắt đầu lại lịch ổn định khi source thay đổi.
+- `SocialSearch` nhìn lại người phía trước màn hình đã đo trong3m khi
+  thiếu hướng hoặc body không phù hợp. Có kiểm dữ liệu người mới<1,5s
+  và lịch sử lần quan sát để hạn chế lặp. Bằng chứng TV mới hoặc hướng
+  đầu mới đủ chuỗi mới hoàn tất xác minh, nhóm nói chuyện không hoàn
+  tất nhiệm vụ tìm màn hình.
+- Recorder lưu body/screen observations theo timestamp capture, gồm pixel,
+  depth, độ phân tán, world keypoints, bbox, intrinsics và map-from-camera
+  TF. Debug quan hệ được phát thêm khi tập vùng TV suy ra thay đổi.
+  Viewer hiện tại đọc thêm loại bản ghi mới qua luồng perception sẵn có.
+
+Các phép hình học dùng hiệu vị trí và dot product giữa hướng người,
+pháp tuyến và đoạn màn hình. Không dùng tọa độ map mẫu hoặc tên người.
+Nguồn test mới có các tổ hợp quay0/37/90/180/270độ, phản chiếu, dịch cảnh
+và đổi hai người, kiểm người phía sau màn hình bị loại, ưu tiên head,
+RGB-D projection và camera retry. Cập nhật ca profile một bên trước đây
+được chấp nhận quá tự tin trong `test_tv_attention.py`.
+
+Đã kiểm cú pháp AST6module và2filetest, kiểm diff không có lỗi khoảng
+trắng. Chưa thực thi pytest, build hoặc mở/dừng/chạy mô phỏng trong tác vụ
+này theo quy tắc cung cấp lệnh. README mục4.4 có lệnh test trực tiếp nguồn,
+các mục1/2/3 có lệnh build/chạy có ghi theo từng map/backend. Chưa có kết
+quả Gazebo hoặc benchmark để khẳng định nhận đúng mọi map/góc nhìn.
+
+Giới hạn còn mở gồm mất keypoint khi bị che, một bên profile thiếu trục
+mắt, dao động giữa anchor vai và bề mặt bbox, sai ghép track khi hai người
+sát nhau, và heuristic xác nhận nội dung mặt màn hình hiện có. Các ngưỡng
+hình học/chất lượng chưa hiệu chỉnh theo dữ liệu gán nhãn. Cần chạy cảnh
+đổi người/xoay trên ảnh thật của mô phỏng để đánh giá tiếp. Đã cập nhật
+README tổng và báo cáo tiến độ, chưa commit/push.
+
+### NK216 — 16/11/2026 — Sửa thiếu hướng profile và hủy camera sớm ở lượt22:42
+
+Người dùng yêu cầu đọc bản ghi mới, giải thích và sửa không nhận vùng TV.
+Đã đọc tổng hợp perception/navigation writer, attention/status và giới
+hạn mẫu body13–32s, coordinator15,4–15,9s của lượt
+`recordings/Dynamic_RRT_16-11-2026_22h42m43s_188.6s`. Writer hoàn tất,
+không báo lỗi hoặc dropped. TVregions luôn0 ở942status, có95attention
+snapshot. Hình học TV xuất hiện trong attention từ14,008s. Các packet
+screen_observations trực tiếp đều rỗng, hệ nhớ được geometry từ nhánh
+ghép bề mặt display RGB-D sau khi có nhãn TV. Đây là bằng chứng hình
+học tại pipeline attention, cần phân biệt với topic tv_screens trực tiếp.
+
+Trong13–22s,17mẫu body ở khu ghế phải đều heading=null. Capture13,778s
+có mũi(0,3087;-3,6893;1,1699), mắt phải(0,3497;-3,7185;1,2056), tai
+phải(0,3997;-3,7808;1,1834), confidence lần lượt0,627/0,693/0,604.
+Không có mắt/trục thân đủ điều kiện NK215. Quyết định loại mọi profile
+một bên ở NK215 gây bỏ sót trong chính góc nhìn này. Phân tích thử phép
+khớp mặt 3D trên số đo đã ghi cho yaw khoảng98độ, RMS khoảng6mm. Đây
+là tính lại số đo offline, chưa là kết quả pipeline ROS sau sửa.
+
+Ở15,502s camera đang inspect_person, đến15,601s hủy. Diagnostic tuổi
+ảnh0,827s mô phỏng nhưng3,1159s thực, vượt watchdog3s. Luồng task còn
+cho phép inspect_person bị thay bằng find_screen khi xuất hiện hướng
+người khác. Hai vấn đề ngắt chuỗi thu ảnh cần cho xác nhận vùng.
+
+Backup trước thay đổi đầu tiên
+`backups/20261116_230330_123702_nk216_profile_head_fit_tv_recording_fix`.
+Đã chạy create và verify, archive/manifest/SHA-256 đạt1175file. Các sửa
+nguồn triển khai trong tác vụ gồm các điểm sau.
+
+- `body_pose_estimation.py` thêm weighted similarity/Kabsch fit các
+  landmark RGB-D lên mẫu mặt gần đúng, trục right/forward/up. Mẫu mũi
+  (0;0,10;0), mắt(±0,032;0,075;0,03), tai(±0,075;0;0) theo mét. Dùng
+  khi nhánh face axis cũ thiếu độ tin cậy. Cần mũi và ít nhất một cặp
+  mắt/tai cùng bên, confidence>=0,4, đủ hạng, scale0,6–1,6, RMS<=0,025m,
+  trục up không lệch quá45độ. Sai số hướng profile dùng20độ. Các kích
+  thước/ngưỡng là giả thiết kỹ thuật chưa hiệu chỉnh theo dataset.
+- `leader_person_detector.py` thêm heading_method/profile_fit gồm RMS,
+  scale và landmark IDs vào raw body telemetry để truy lại kết quả.
+- `social_observation.py` và `dstar_mpc_controller.py` dùng watchdog
+  wall-time theo tỷ lệ thời gian giữa các capture hoàn tất, EWMA0,3,
+  ratio1–10 và trần15s. Tuổi ảnh mô phỏng vẫn<1s lúc bắt đầu và<2s khi
+  đang quan sát. Heartbeat trùng/cũ không làm mới tuổi. Clock reset
+  xóa hệ số. Giữ timeout nhiệm vụ và thời hạn wall tổng sẵn có.
+- Directed inspect_person và viewer focus giữ1,8giây mô phỏng, tạo cơ
+  hội thu nhiều capture khác timestamp. `social_search.py` giữ nhiệm vụ
+  verify_heading_person đến hoàn tất/hết hạn, tránh preempt bởi người khác.
+- Bổ sung ca hồi quy profile mũi–mắt–tai từ đúng capture13,778s, profile
+  hai phía qua xoay/đối xứng, khớp suy biến, bảo vệ task và watchdog/dwell.
+  Nguồn test ở test_tv_geometry_invariance.py và
+  social_navigation_planner/test/test_camera_observation_timing.py.
+
+Minh chứng lưu trong
+`docs/evidence/2026-11-16/nk216_tv_profile_224243/summary.json`, gồm số
+đo gốc và diagnostic thời điểm hủy. Đã kiểm AST5module/2filetest, JSON,
+diff và bộ lệnh README. Chưa chạy regression suite, build hoặc mở/dừng
+mô phỏng. README mục4.4 có lệnh người dùng tự test. Chưa có lượt mới
+chứng minh vùng TV nhận đúng sau sửa. Che khuất hoàn toàn, facial fit
+sai do landmark sai, chuyển anchor vai/bề mặt và ghép người sát nhau
+còn là giới hạn. Chưa commit/push.
+
+### NK217 — 16/11/2026 — Kiểm toán dừng lâu và xóa vùngTV của người ngồi
+
+Người dùng yêu cầu đọc phiên hiện tại, giải thích dừng lâu và vùngTV bị
+xóa dù người ngồi không đi. Phiên đang ghi lúc bắt đầu đọc là
+`recordings/dynamic_space_time_rrt_star_20261116_233422_592459169`, goal
+(-6,07862;-2,99326) tại3,747s. Kết luận lưu tới90s, tập trung coordinator,
+controller50–65s và perception/world70–74s. Phiên23:19 đã hoàn tất được
+kiểm metadata để phân biệt với phiên hiện tại, không lấy số liệu của
+phiên đó thay cho phiên23:34.
+
+Đã xác nhận các vấn đề sau từ lệnh và vị trí ghi được.
+
+- Leader50–65s từ(1,95060;-2,23118) tới(1,84137;-2,47819), dịch ròng
+  0,270081m trong15s. Chia thời gian giữ lệnh theo sequence đã loại trùng
+  cho7,4s ở các nhánh dừng vì state/reference/scan freshness,7,6s ở nhánh
+  mpc_tracking_command. Đây là phân loại lệnh đã phát, chưa tích phân
+  vận tốc thực. Mean speed của tracking samples khoảng0,062m/s.
+- Tại56,7s mpc_sensor_data_expired_before_publish phát0. Scan cũ0,409s,
+  scan mới56,653 đến56,67s bị loại vì pose_at_capture_unavailable. Hàm
+  escape_sensors_fresh yêu cầu tuổi scan/state<=0,300001s. Mẫu này tính
+  MPC2,811ms. Tại58,732s watchdog thấy state cũ0,535s/3,105s thực,
+  reference cũ0,631s/3,726s thực, scan cũ0,812s/4,738s thực.
+- Có thêm các lần dừng tịnh tiến để camera inspect_person4,7–9,701;
+  33,4–39,301;44,9–48,078;68,101–71s. Phải phân biệt các lần quan sát
+  này với chuỗi dừng freshness ở50–65s.
+- Sau NK216, vùngTV của người ngồi phải được xác nhận45,444s. Hướng
+  45,415s là(-0,2053;0,9787), phù hợp màn hình, sourcehead. Vùng mất
+  73,029s. Ở72,007s person8 vẫn geometry_supported, confirmedtrue,
+  contradiction_hits0. Tại73,006s person8 vàperson12 biến khỏi memory,
+  còn TV target và hình học màn hình. Ở75,010s cóperson13 tại chỗ cũ
+  nhưng thiếu heading nên không khôi phục vùng.
+- Số đo body72,211s đặt điểm ở(0,47916;-3,48011;0,48358), capture72,542s
+  đặt ở(0,39439;-3,79396;1,13961), bbox lần sau chỉ còn phần đầu. Độ lệch
+  XY0,325m trong0,331s là thay đổi điểm tham chiếu đo. World root người
+  tv_viewer_b ở80mẫu70–74s giữ(0,35;-3,85;0;0;0;1,788597), dùng riêng
+  cho đối chiếu, không đưa vào perception.
+- Trong source, ColorAttention.observe_people retire person khi camera
+  velocity>=0,2m/s, gồm xóa theo alias và cả nearest<0,8m. contradicted
+  trảtrue ngay khi viewer đã invalidated và không còn trong people,
+  social_costmap.tick xóa zone. Thời điểm mất và tuổi dữ liệu loại được
+  giả thuyết TTL75s. Hướng hợp lệ và contradiction0 trước mất không cho
+  thấy chuỗi quay đầu làm xóa. Jitter thân/đầu là bằng chứng trực tiếp
+  của sai điểm đo, velocity camera đúng frame không được ghi nên chưa
+  khẳng định số tốc độ nội bộ hoặc alias nào kích hoạt lệnh retire.
+
+Đây là bằng chứng mới về nhận diện được vùng trong phiên người dùng mở
+và giới hạn duy trì vùng. Chưa khẳng định ổn định hoặc hết lỗi TV. Các
+việc cần xử lý tiếp là đồng bộ scan–pose và vị trí người có cùng tham
+chiếu giải phẫu, kiểm chứng departure trước xóa vùng của người ngồi.
+Tác vụ này chỉ phân tích và cập nhật bằng chứng/tài liệu. Không sửa
+thuật toán, không build/test, không mở/dừng mô phỏng hoặc gửi goal.
+
+Backup trước thêm tài liệu/evidence tại
+`backups/20261116_234617_631523_nk217_audit_current_stops_tv_track_loss`,
+archive/manifest/SHA-256 verified1177file. Minh chứng lưu trong
+`docs/evidence/2026-11-16/nk217_current_stop_tv_loss/summary.json`.
+Đã kiểm JSON, liên kết nguồn và diff tài liệu. Chưa commit/push.
+
+### NK218 — 17/11/2026 — Sửa điểm tham chiếu người và đồng bộ định vị–scan
+
+Người dùng hỏi hướng sửa sau NK217. Triển khai vào nguồn hai nhóm sửa
+theo các lỗi đã thấy. Snapshot trước thay đổi đầu tiên tạo16/11 lúc23:52,
+`backups/20261116_235200_641304_nk218_stable_viewer_departure_scan_pose_sync`.
+Đã chạy create/verify, archive đọc được và manifest/SHA-256 đạt1178file.
+
+Với người xem tại chỗ, cập nhật camera_people_tracking.py nhận cả XY
+legacy và XYZ từ PoseArray. Raw p vẫn lưu điểm đo camera. reference_p
+là điểm chuẩn hóa để ước lượng chuyển động và ghép bộ nhớ tương tác.
+Cụm độ cao tham chiếu cách nhau>0,20m có offset XY riêng, tối đa4mục,
+chọn lại tham chiếu cũ dùng lại offset. Offset tham chiếu mới dùng vị trí
+và vận tốc đã đo trước đó để bù chuyển động trong tối đa0,5s giữa hai
+capture. Chỉ tạo tham chiếu mới hoặc đổi input XY/XYZ bắt đầu lại lịch
+vận tốc; quay lại tham chiếu đã hiệu chỉnh dùng chung lịch để giữ nhận
+biết người đi khi crop đổi liên tục. Khoảng reference_p là liên tục tại lần
+đầu đổi điểm quan sát, không đại diện trực tiếp tâm gốc mô hình người.
+
+Trong social_costmap.on_people đã truyền XYZ thay vì bỏ z. Lớp vùng vật
+cản camera dùng raw p với dự báo vận tốc đã chuẩn hóa. ColorAttention
+ghép người theo reference_p, ghép hướng đo theo raw p để đúng người ở
+ảnh hiện tại, lưu alias qua các lần gán ID.
+
+Vùng TV xác nhận lưu viewing_anchor. Track được coi có vận tốc hoặc vị
+trí rời anchor>=0,40m cần ít nhất3capture khác timestamp trong tối thiểu
+0,60s để retire viewer. Khoảng giữa capture>1,5s bắt đầu lại, thời gian
+0,80s sau hiệu chỉnh reference mới chưa xác nhận departure. Khi có mẫu quay lại
+anchor, bằng chứng departure được xóa. Retire chỉ xét các camera ID/
+alias đã ghép, bỏ logic xóa cả người gần nhất<0,8m khi một người khác
+đi ngang. Quyết định dựa số đo RGB-D, không đưa world/model name vào
+perception. Các nhánh mâu thuẫn hướng nhìn/TTL được xử lý độc lập.
+
+social_costmap debug thêm motion/departure, ColorAttention lưu tối đa
+32viewer_departures trong30s gồm timestamp, ID, anchor, điểm raw/reference,
+tốc độ và số capture. replay_sensor_recorder lưu cả danh sách này trong
+attention_debug. Khi lần sau mất vùng, có thể đọc trực tiếp sự kiện
+retire thay vì suy velocity từ chênh tọa độ như NK217.
+
+Với scan, nguồn đã có pending4packet và retry từ team_state_callback.
+Đã sửa đường publish_team_states của coordinator. Trước đây mảng có
+header=min(pose_times) nhưng từng pose là giá trị mới nhất tại thời điểm
+riêng, phát chủ yếu theo tick10Hz. Nay record_pose gọi relay khi poses
+ready, tối đa25Hz, mỗi bước capture>=0,04s. Tất cả pose nội suy theo
+ScanPoseHistory về cùng timestamp nhỏ nhất. Tick điều phối vẫn có thể
+gọi publisher, timestamp cũ/lặp không được phát như dữ liệu mới.
+
+Subscriber MPC nhận queue10pose, chặn dữ liệu lặp/cũ/quá0,300001s nhưng
+cho phép epoch mới khi đồng hồ reset. Reset coordinator cũng xóa mốc
+relay. Pending scan được retry theo pose mới như trước. Tuổi scan/state
+cho phép phát lệnh vẫn tối đa0,300001s. Cách sửa nhằm tăng cơ hội có pose
+đúng capture, cần kiểm chứng mức giảm số lần scan bị loại. Nếu localization
+hoặc ROS callback ngừng cung cấp mẫu đúng hạn, xe vẫn phải dừng.
+
+Files thay đổi gồm camera_people_tracking.py, color_attention.py,
+social_costmap.py, replay_sensor_recorder.py trong sim/scripts và
+planner/dstar_mpc_controller.py. Test mới test_camera_viewer_departure.py
+bao phủ bước nhảy thân–đầu của NK217 qua xoay/đối xứng, đi bộ thật, input
+XY legacy, một outlier và capture lặp, quay lại anchor, slow relocation,
+người đi ngang và hai viewer. test_scan_pose_history.py bổ sung nội suy
+common capture, relay không chờ timer, scan5,5Hz với pose25Hz, duplicate
+heartbeat và clock reset.
+
+Đã kiểm AST5module/2filetest, diff và các đường dẫn trong bộ lệnh README.
+Chưa thực thi pytest, build hoặc chạy/mở/dừng mô phỏng. README mục4.5 có
+lệnh tự test bằng nguồn và ROS message types, các mục1/2/3 có bộ lệnh
+build/chạy/ghi theo map. Cập nhật báo cáo tiến độ trong cùng thay đổi.
+
+Giới hạn còn lại gồm giả thiết độ cao giúp nhận ra đổi điểm tham chiếu,
+sai ghép khi người sát nhau, sai số offset khi vừa đổi tư thế vừa bước
+đi, và độ trễ departure khoảng0,4m+chuỗi xác minh. Offset không thay cho
+mô hình cơ thể metric đã hiệu chuẩn. Relay25Hz phụ thuộc nguồn định vị
+và executor, chưa có số liệu benchmark giảm dừng. Các ngưỡng trên là
+lựa chọn kỹ thuật cần kiểm thử ảnh và phiên mới. Chưa commit/push.
+
+### NK219 — 17/11/2026 — Thu đủ capture người xem trước khi kết thúc xác minh
+
+Người dùng báo chưa thấy vùngTV. Đã đọc phiên hiện tại
+`recordings/dynamic_space_time_rrt_star_20261117_001542_713252960`, giới hạn
+0–65s, tập trung perception16–34s và số đo body16–29s. Goal tại2,636s
+(-6,00954;-2,90116). Bộ nhớ có mặt trước/đoạn màn hình từ16s. Person8 có
+geometry_supported, visibletrue ở20,008s, nhưng stable_hits2 và chưa
+confirmed. Hai capture profile hợp lệ16,766/18,095s có quality0,75,
+heading1,6838/1,6355rad, RMS2,147/0,558cm. Những capture khác có thể thiếu
+hoặc không đạt landmark gate. Camera báo search exhausted20,608s.
+
+Nguồn trước luân phiên ngân sách pose giữa mọi người, kể cả lúc camera
+đang xác minh một người cụ thể. Bbox toàn thân và crop đầu trùng có thể
+chiếm lượt riêng. ObservationSweep chuyển bước khi đủ dwell1,8s, trong
+khi ColorAttention cần ba capture thật. Dữ liệu có hướng phù hợp nhưng
+không đủ mẫu, cần sửa lịch thu ảnh và điều kiện kết thúc nhiệm vụ.
+
+Backup trước thay đổi đầu tiên tại
+`backups/20261117_002318_308316_nk219_targeted_viewer_captures_before_search_completion`,
+create/verify đạt1179file với archive/manifest/SHA-256. Các sửa nguồn gồm
+các điểm sau.
+
+- body_pose_estimation.py thêm focused_body_index dựa vị trí RGB-D gần
+  điểm yêu cầu<=0,75m. Các bbox phải đủ kích thước cho body network.
+  Khi có crop đầu và toàn thân bao tâm crop đó, ưu tiên bbox diện tích
+  lớn với khoảng cách đo không quá min(0,75m;distance_min+0,50m).
+  estimate_bodies nhận priority_index tùy chọn, các crop còn lại luân
+  phiên trong maximum hiện có.
+- leader_person_detector.py nhận search/status, lưu target inspect_person
+  hoặc focus trong thời hạn8s. Tick chụp context mục tiêu vào worker;
+  dùng depth và TF đúng capture để chọn bbox. Cancel/complete/reject/
+  aborted đúng ID và clock reset xóa hint. Thiếu dữ liệu thì dùng lượt
+  pose thông thường. pose_focus/body_priority vào body_observations.
+- social_search.py tạo verify_heading_person ngay trước gửi start, bổ
+  sung cờ require_evidence cho mọi lượt nhìn lại viewer TV thiếu bằng
+  chứng, gồm trường hợp đã có hướng nhưng mới hai mẫu. Retry cũng mang
+  cờ. Generic inspection có cờfalse theo mặc định.
+- social_observation.py nhận cờ tùy chọn require_evidence, giữ góc đã
+  tới cho tới lệnh complete hoặc timeout8s. Focus người của find_viewers
+  cũng giữ trong thời hạn nhiệm vụ để nhận bằng chứng mới. Yêu cầu khác
+  dùng dwell hữu hạn. dstar_mpc_controller.py và paper_behavior.py truyền
+  cờ qua lớp quan sát chung. Né vật động và các gate an toàn vẫn tham gia
+  đường chạy nhiệm vụ.
+- Test bổ sung chọn bbox đúng người qua đảo thứ tự/xoay/đối xứng, chọn
+  full body khi trùng crop đầu, giữ maximum số crop, hai mẫu chưa kết
+  thúc và mẫu thứ ba yêu cầucomplete, dwell không tự hoàn tất yêu cầu
+  evidence và timeout vẫn hữu hạn.
+
+Không giảm yêu cầu3capture/0,6s của nhận diện. Điểm search được dùng để
+chọn ảnh xử lý, không truyền vào phép ước lượng hướng như ground truth.
+Minh chứng số đo trước sửa lưu tại
+`docs/evidence/2026-11-17/nk219_tv_two_captures_001542/summary.json`.
+Đã kiểm AST6module/2filetest, JSON/diff và bộ lệnh README. Chưa chạy
+pytest, build hoặc Gazebo, chưa chứng minh lượt mới đã nhận vùngTV.
+
+Giới hạn còn lại gồm chất lượng keypoint profile, depth/TF thiếu, người
+che nhau làm ghép bbox ưu tiên sai, và deadline có thể hết trước đủ mẫu.
+Các gate0,75/0,50m là lựa chọn kỹ thuật cần kiểm chứng. Nhiệm vụ cần được
+build cả planner và sim trước khi chạy phiên mới. Đã cập nhật README tổng
+và báo cáo cùng nhóm thay đổi. Chưa commit/push hoặc mở/dừng mô phỏng.
+
+### NK220 — 17/11/2026 — So sánh thời gian17:31 và lượt132giây
+
+Người dùng phản ánh lượt17:31 chỉ83s, hiện tại132s, hỏi nguyên nhân.
+Đối chiếu đúng hai bản ghi
+`recordings/Dynamic_Astar_16-11-2026_17h31m06s_83.85s` và
+`recordings/Dynamic_RRT_17-11-2026_00h37m36s_132.75s`. Đọc goals,
+diagnostics_config, world robot3 poses, coordinator quan sát và các
+đoạn né20–40s, route tới50s. Cả hai writer hoàn tất, không dropped/error.
+
+Các mốc cùng tiêu chí lấy từ pose Gazebo dùng riêng để đánh giá gồm
+các điểm sau.
+
+- Lượt cũ chọn goal2,740s, lần đầu vào20cm81,501s, vào12cm82,201s,
+  vào5cm82,501s, kết thúc83,851s. Từ chọn goal đến20cm78,761s.
+- Lượt mới chọn goal4,223s, vào20cm117,301s, chưa có mẫu<=12cm hoặc
+  <=5cm, kết thúc132,751s. Từ chọn goal tới20cm113,078s, tăng34,317s.
+  Khoảng cách nhỏ nhất17,93cm, cuối còn19,84cm. Full scan đang hoạt
+  động từ117,601s tới cuối diagnostics132,569s, goal_scan_donefalse.
+  Do đó phần cuối132s bao gồm quét quanh goal còn dang dở.
+- Đường thực tế tới20cm lấy mẫu khoảng0,2s là11,199m so12,960m, tăng
+  1,761m. Thời gian tịnh tiến dưới0,02m/s là12,4s so30,6s, tăng18,2s.
+  Đây là xấp xỉ5Hz và bao gồm lúc quay tại chỗ, không phải thống kê
+  toàn bộ lệnh motor bằng0. Cùng phương pháp cho hai lượt.
+- Quan sát trước20cm cũ5,771s, mới21,699s. Lượt mới gồm inspect_person
+  5,1–8,3;find_screen8,3–13,1;inspect_person19,301–24,8;find_screen
+  42,501–43,8;inspect_obstacle74,201–75,401;inspect_person106–106,7;
+  find_screen106,7–111,701s. Đây là thành phần của thời gian ít tịnh tiến.
+
+Lần né mới24,7s có pose(2,408;-2,275), selected_source=sampled_rollout,
+goalné(2,972;-1,711). Sau đó dùngrefuge. 27s lại chọnsampled_rollout tới
+(3,063;-1,164),30,8s tới(3,467;-1,526). Các đích này đưa xe quay lại
+phía X/Y dương, rồi đườngglobal39,565s đi phía sauTV tại y~-0,3.
+Lượt cũ23,3s chọnplanner tới(1,788;-3,480),25,1s tới(1,815;-3,822),
+đườngglobal đi trước ghếTV tại y~-4,5. Trạng thái người/robot khi gặp
+nhau khác nhau sau các lần chờ camera nên khó tách riêng tác động bộné.
+
+Ở tick24,7s RRT search báo direct, elapsed5,479ms, còn lựa chọn lệnh
+làsampled_rollout. Có reject corridor/peer trong tick, chưa quy tất cả
+reject đó cho một proposal riêng. Dữ liệu hỗ trợ lỗi hiệu quả chọn/giữ
+lối né và điều phối quan sát, chưa đủ quy49s tăng cho chi phí cây RRT.
+
+Cả hai lượt có dừng freshness/reference. Diagnostic lý do lệnh phủ
+59,661/78,761s ở cũ và85,678/113,078s ở mới, còn khoảng không ghi19,1/
+27,4s. Vì vậy không cộng chênh lệch tổng thời lượng từng reason thành
+phân rã nhân quả đầy đủ. Goal hai lượt lệch8,3cm, thời điểm chọn lệch
+1,483s; localplanner khácA*/RRT. Trong sources được fingerprint chỉ
+dstar_mpc_controller đổi hash; các script perception không nằm trong
+bộ fingerprint này. Không dùng so sánh hash đó để kết luận perception
+hai lượt giống nhau. Nhật ký ghi các thay đổi perception giữa hai mốc.
+
+Backup trước ghi tài liệu tại
+`backups/20261117_005608_621197_nk220_compare_1731_and_132s_run`,
+archive/manifest/SHA-256 verified1180file. Minh chứng và phương pháp
+lưu `docs/evidence/2026-11-17/nk220_1731_vs_132s/summary.json`.
+Đã kiểm JSON, phép cộng thời gian và diff. Tác vụ này chỉ phân tích,
+không sửa thuật toán, không build/test hoặc mở/dừng mô phỏng, không push.
+
+### NK221 — 17/11/2026 — Báo cáo Word so sánh Astar và RRT quanh goal
+
+Người dùng yêu cầu tiếp tục tạo Word có tổng3bảng, so sánh các bản ghi trong
+ảnh theo khu vực goal, sai số và khác biệt giữa hai nhóm phiên. Đã chọn đủ
+bốn thư mục trong ảnh, ghép cặp17h54/18h17 ngày16/11 ở goal phía trên và
+07h09/00h37 ngày17/11 ở goal phía dưới. Phạm vi số đo là robot3 leader.
+Tự chọn vùng chung bán kính1m tâm trung điểm hai goal, ghi rõ trong Word.
+
+Các mốc tính từ chọn goal. Cặp trên tới20cm là94,773/80,687s, đường thực tế
+11,752/11,298m, sai số cuối19,63/0,37cm. Cặp dưới tới20cm144,767/113,078s,
+đường13,448/12,960m, sai số cuối18,15/19,84cm. RMSE và độ lệch chuẩn của
+khoảng cách tới goal lấy26mẫu trong5giây cuối, tất cả nằm trong vùng chung.
+Đường/thời gian ít tịnh tiến lấy mẫu xấp xỉ5Hz, ngưỡng vận tốc XY0,02m/s.
+Goal hai lượt trong từng cặp lệch18,99cm và9,77cm, cần giữ giới hạn này khi
+đánh giá. Mỗi phương pháp có một lượt mỗi khu vực, chưa có benchmark lặp.
+
+Bảng3 có đối chiếu controller từ archive NK215 và snapshot tác vụ này,
+SHA256 khớp chính xác43ac266c5c9e... và185cffa38770... trong bản ghi.
+Các thay đổi xác nhận bằng diff gồm gọi camera_frame_fresh có tỷ lệ thời gian,
+truyền require_evidence tới ObservationSweep, relay pose theo capture tối đa
+25Hz, nội suy timestamp chung, queue10 và loại timestamp cũ/lặp. Fingerprint
+perception thiếu nên chưa quy đầy đủ thay đổi nhận diện cho từng lượt.
+
+Đầu ra Word và ZIP tại `reports/So_sanh_Astar_RRT_goal/` và
+`reports/So_sanh_Astar_RRT_goal_kem_video.zip`. Word có3bảng trên3trang.
+Đã ghép8video RViz/camera và XEM_VIDEO.html với liên kết tương đối trong bảng.
+Ba video Gazebo nguồn rỗng nên gói dùng hai loại video có dữ liệu. Video RViz
+có đồng hồ thời gian thực, chỉ số Word dùng thời gian mô phỏng.
+
+Backup trước thay đổi tại
+`backups/20261117_072949_278569_nk221_word_compare_recordings_goal_area`,
+archive/manifest/SHA256 verified1181file. Công cụ LibreOffice bundled cần
+libc/libstdc++ tương thích, đã giải nén thư viện vào thư mục tạm và dùng loader
+riêng để render. Đã render bằng render_docx.py, xem đủ3PNG, kiểm cấu trúc3table,
+12target liên kết tồn tại, ffprobe8video hợp lệ và ZIP CRC đạt. Minh chứng số
+liệu lưu `docs/evidence/2026-11-17/nk221_word_goal_comparison/metrics.json`.
+Đã cập nhật phần bàn giao và bằng chứng báo cáo tiến độ cùng tác vụ.
+
+### NK222 — 17/11/2026 — Đổi liên kết Word sang bản phát lại bản đồ2D
+
+Người dùng đính chính bằng ảnh canvas của lượt Astar17/11 lúc07h09, cuối
+154,051s. NK221 đã gắn nhầm video RViz/camera. Đã xuất bốn HTML độc lập
+bằng export trong scripts/view_replay.py cho đúng bốn lượt của NK221, gồm
+1999/1742/3082/2656 frame. HTML dùng template viewer hiện hành, giữ các lớp
+đường xe/người, hướng, goal, LiDAR, vùng xã hội từ dữ liệu đã ghi.
+
+Backup trước thay đổi tại
+`backups/20261117_075310_777543_nk222_correct_word_links_to_2d_replays`,
+archive đọc được, manifest/SHA256 verified1193file.
+
+Đã sửa bốn hyperlink trong Word tới replays/tren_astar.html, tren_rrt.html,
+duoi_astar.html, duoi_rrt.html. Gói5file gồm Word và4HTML nằm tại
+reports/So_sanh_Astar_RRT_goal_kem_phat_lai_2D.zip. Mở HTML bằng trình duyệt,
+hoặc giải nén gói rồi dùng liên kết trong Word. Đã dọn bản sao8video,
+XEM_VIDEO.html và gói kem_video.zip tạo nhầm ở NK221 sau khi lưu backup.
+
+Backup trước sửa tại
+backups/20261117_075310_777543_nk222_correct_word_links_to_2d_replays,
+archive/manifest/SHA256 verified1193file. Đã kiểm3table và4hyperlink hiện
+hữu, parse dữ liệu nhúng đủ scene/frames/goals/navigation/perception,
+kiểm JS bằng node --check cho4HTML và ZIP CRC. Đã render Word và xem đủ
+3trang, bố cục sạch. Runtime có Playwright nhưng thiếu Chromium executable,
+chưa kiểm tương tác browser tự động. Tác vụ sửa đóng gói và liên kết nên
+nội dung kỹ thuật README_BAO_CAO_TIEN_DO.md giữ theo bằng chứng NK221.
+
+### NK223 — 17/11/2026 — Xuất video bản đồ2D và lấy108giây đầu lượt mới
+
+Người dùng yêu cầu nút xuất video đúng canvas bản đồ ở giữa viewer, sau
+đó yêu cầu cắt bản ghi236giây mới nhất còn108giây đầu mô phỏng. Phạm vi
+sửa gồm scripts/replay_viewer.html và hướng dẫn dùng hiện có tại
+docs/PHAT_LAI_MO_PHONG.md. Đã đọc bàn giao và các file viewer theo phạm vi.
+Backup trước thay đổi tại
+`backups/20261117_082641_292612_nk223_export_center_replay_map_video`,
+archive/manifest/SHA256 verified1188file. Đã cập nhật phần bàn giao.
+
+Nút Xuất video bản đồ dùng canvas.captureStream(30) và MediaRecorder,
+ưu tiên MP4/H264 rồi WebM/VP9/VP8 theo encoder được trình duyệt khai báo
+hỗ trợ. Video lấy canvas1200×900 với các lớp đang bật, tên file có epoch,
+thời điểm đầu/cuối và tốc độ playback. Nếu đang ở mẫu cuối thì xuất từ
+đầu. Đích cuối cố định tại số mẫu đã tải lúc bắt đầu xuất. Đổi phiên,
+tua, tốc độ và nhập file bị khóa trong khi xuất, poll tạm dừng. Hết đoạn
+hoặc bấm Dừng và lưu sẽ kết thúc encoder, tải Blob và giải phóng stream,
+object URL, khôi phục trạng thái enabled/disabled của các control.
+Tab ẩn tạm dừng recorder và playback, mở lại reset đồng hồ wall trước
+khi tiếp tục. Có phản hồi khi dữ liệu/encoder thiếu hoặc ghi lỗi.
+
+Nguồn clip là
+`recordings/Dynamic_Astar_17-11-2026_08h04m44s_236.55s`, đầu ra riêng
+`recordings/Dynamic_Astar_17-11-2026_08h04m44s_108s`. Lọc các JSONL theo
+epoch0 và t<=108s, gồm2160world frames,5589navigation,2466perception,
+1goal và các stream stop. Mẫu pose cuối107,951s, thời lượng từ mẫu đầu
+107,950s. scene/session có provenance clip và thời lượng đo. Giới hạn
+108s nằm giữa hai mẫu, không tạo pose đo mới để kéo tới đúng mốc.
+
+Video RViz đã mã hóa lại theo mốc wall nội suy từ clock tại108s. Hai
+camera cắt theo offset thời gian mô phỏng của từng stream, manifest và
+clock cập nhật theo clip. Stream Gazebo nguồn dưới1KB được bỏ khỏi clip.
+Đã xuất replay.html bằng entry point view_replay.py --export, có đủ dữ
+liệu của đoạn và nút xuất mới. File video do nút tạo lưu qua trình duyệt.
+
+Kiểm thực sự gồm node --check toàn script viewer, git diff --check,
+parse JSONL và kiểm mọi t<=108/epoch0, ffprobe ba video có duration hợp
+lệ. Chưa chạy kiểm thử encoder MediaRecorder/tải file trên browser,
+chưa chạy test hoặc mô phỏng. README báo cáo tiến độ bổ sung cải tiến
+công cụ đánh giá và giới hạn kiểm chứng. Chưa commit/push.
+
+### NK224 — 17/11/2026 — Dọn48snapshot cũ theo yêu cầu
+
+Người dùng yêu cầu xóa các backup cũ tự tạo trước những lần sửa lỗi. Khi
+làm rõ quy tắc cho các tác vụ tiếp theo, người dùng chọn “Vẫn backup trước
+mỗi lần sửa”. Giữ quy trình AGENTS.md đang áp dụng. Đã đối chiếu các mốc
+khôi phục và yêu cầu backup rõ trong lịch sử tại NK174, NK202 và NK210.
+
+Trước thay đổi đầu tiên đã tạo
+`backups/20261117_090905_753472_nk224_prune_old_automatic_backups`,
+archive đọc được, manifest/SHA256 verified1188file. Đã kiểm lại ba snapshot
+khôi phục giữ lâu dài, lần lượt1132,1165 và1171file. Bốn snapshot còn lại
+được liệt kê trong backups/README.md, có ý nghĩa như sau.
+
+- Bản04/11 lúc13h25 khớp sáu fingerprint của lượt111606 người dùng chọn.
+- Bản15/11 lúc14h35 lưu nguồn vừa thêm RRT*, từng dùng khôi phục NK196.
+- Bản16/11 lúc16h35 lưu trước sửa vùng nói chuyện, theo yêu cầu backup rõ.
+- Snapshot hiện tại trước đợt dọn này.
+
+Đã xóa48thư mục snapshot cũ, tổng5374870455byte, khoảng5,01GiB.
+Phạm vi gồm các snapshot NK175–196, NK198–209, NK211–223 và snapshot Word
+math, qua kiểm tên thư mục và manifest trước xóa. Việc dọn dựa yêu cầu loại
+bỏ snapshot cũ tự tạo. Độ đúng thuật toán từng snapshot cần bằng chứng riêng.
+
+Sau xóa đã kiểm danh sách thư mục khớp đúng4mốc cần giữ, cập nhật
+backups/README.md và phần bàn giao. Các tham chiếu backup cũ trong lịch sử
+được giữ để theo dõi quyết định qua thời gian, một số archive đã được dọn.
+Đây là tác vụ dọn file, nội dung kỹ thuật README_BAO_CAO_TIEN_DO.md tiếp tục
+các kết quả trước đó. Đã kiểm diff tài liệu, chưa commit/push.
+
+### NK225 — 17/11/2026 — Vùng theo hình học tương tác và người chiếm khu phía trước TV
+
+Người dùng yêu cầu sửa cả vùng nói chuyện và TV theo nghiên cứu thực tế,
+gỡ cách bo/thu gọn trước đây. Đã giải thích các mốc proxemics có trong nghiên
+cứu quốc tế và kích thước vùng phụ thuộc bố trí. Các số0,15/0,30m, đệm0,40/
+0,45m trong nguồn là tham số triển khai. Người dùng tiếp tục chốt rằng có
+người ở khu phía trước TV thì mặc định tạo vùng TV, thay cho việc đợi xác
+minh người thực sự nhìn màn hình, đồng thời phản ánh nhận diện chậm so raw.
+
+Đã đọc phần bàn giao, báo cáo liên quan NK210–213 và các module suy vùng.
+Nguồn tham khảo gồm Setti và cộng sự2015 về F-formation và Vega và cộng sự
+về human-object interaction space. Chuyển thể dùng least-squares fitting
+các tia hướng, không triển khai bộ tối ưu GCFF nguyên bản. Với Pᵢ=I−dᵢdᵢᵀ,
+c=centroid+pinv(ΣPᵢ)ΣPᵢ(pᵢ−centroid). Hướng mới dưới5s tham gia fit,
+kiểm tâm nằm trước các hướng đã đo và không trùng vị trí người. Nhóm chỉ
+gộp khi có tâm chung. Bao lồi vị trí người và tâm chung tạo vùng lõi,
+đệm xã hội được cộng ở costmap. Bỏ các vòng0,15/0,30m và cắt nhóm theo
+đường kính2,5m. Cổng ghép cặp gần2,5m là tham số của quan hệ ứng viên.
+
+TV lưu từng người riêng trong ColorAttention và dựng bao chung theo cùng
+ID màn hình sau expiry/departure. Map và marker dùng cùng tập hình học.
+Lớp cá nhân/vật cản tiếp tục tham gia bản đồ vật lý. Đệm TV mặc định0,40m
+được đưa thành cấu hình rõ, social_attention_margin trong launch. Cấu hình
+launch nhóm mặc định0,45m. Các số đệm cần hiệu chỉnh bằng dữ liệu người dùng,
+không có chứng nhận một kích thước phổ quát.
+
+social_costmap.new_attention_memory bật tv_occupancy=True. Người định vị
+RGB-D hợp lệ trước màn hình có geometry/front/display_confirmed và khoảng
+cách0,4–4,5m kích hoạt ngay, không cần hướng đầu hoặc ba capture hướng.
+Track cùng camera ID được cập nhật dù di chuyển hơn0,75m để tránh giữ bóng
+người cũ ở vùng TV. Người động có thời hạn nhớ1s. Caller cũ của ColorAttention
+mặc định vẫn dùng chế độ hướng. Nhãn nguồn vùng TV ghi rõ occupancy rule,
+đây là quy tắc vùng hoạt động do người dùng yêu cầu, chưa chứng minh nhận
+thức hành vi xem truyền hình. Một người rời vùng không xóa bộ nhớ người còn
+lại. Khi mất quan sát, bộ nhớ người đứng vẫn có thể giữ vùng theo TTL hiện có.
+
+leader_person_detector thêm hàng đợi TV sớm sau YOLO và tìm mặt màn hình màu.
+Executor lấy depth/TF tại capture để phát TV trong lúc worker vẫn chạy
+head/body. Queue có generation chống dữ liệu cũ khi reset thời gian và
+kiểm fresh RGB. Người vẫn qua đường định vị camera hiện có. Chưa có dữ liệu
+đo latency mới, YOLO/pose, depth, TF, che khuất và nhịp timer vẫn là giới hạn.
+
+File sửa gồm social_space_inference.py, color_attention.py, social_costmap.py,
+leader_person_detector.py, launch/social_navigation.launch.py, hai test liên
+quan và README.md. Đã bổ sung ca nguồn cho vùng TV từ capture đầu không có
+hướng, người sau TV/ngoài range, quay đầu, người cùng camera ID rời vùng,
+vùng chung khi một người đi, nhóm rộng hơn2,5m, quay/đối xứng/dịch bản đồ.
+Đã kiểm AST7file và diff. Chưa thực thi test, build hoặc Gazebo. README4.6
+có lệnh tự test, bộ lệnh mô phỏng vẫn ở mục1/2/3 có ghi dữ liệu mỗi lượt.
+Cập nhật báo cáo cùng nhóm thay đổi. Chưa push.
+
+Backup đầu tác vụ verified1188file tại
+`backups/20261117_095656_583284_nk225_social_regions_from_interaction_geometry`.
+Trước đổi tiêu chí TV đã thêm snapshot verified1188file tại
+`backups/20261117_100242_168239_nk225_before_tv_occupancy_rule_change`.
+Trong trao đổi đã nhắc nhầm D435i và thêm map, phạm vi triển khai thực tế
+là suy vùng và nhánh phát TV sớm nêu trên.
+
+### NK226 — 17/11/2026 — Bổ sung ba map người đi, nhóm trò chuyện và hành lang
+
+Người dùng nhắc lại yêu cầu ba map còn thiếu. Đính chính NK225, ba map
+đã được yêu cầu và được bổ sung trong tác vụ này. Chọn ba world độc lập
+social_walkers/social_conversations/social_corridor, mỗi map20×20m, raster5cm.
+Map người đi có4người di chuyển liên tục trên bốn tuyến vòng0,4–0,7m/s.
+Map nhóm có7người trong3nhóm, dùng hoạt ảnh trò chuyện hiện có và proxy
+collision. Map hành lang rộng2,4m, dài thông thủy17,4m, mỗi10giây mô phỏng
+có một người xuất hiện luân phiên hai đầu, đi0,6m/s và hết lượt sau27giây.
+Bốn người dùng lại theo chu kỳ40giây. Người di chuyển dùng mesh đứng
+hiện có, chưa thêm hoạt ảnh bước chân. Các kích thước, số lượng và tốc
+độ trên là lựa chọn triển khai để người dùng kiểm tra.
+
+Nguồn sinh là social_navigation_sim/scripts/generate_isolated_social_worlds.py,
+đã sinh đủ SDF, PGM/YAML, manifest và bridge cho từng world. Plugin
+social_scenario_motion.cpp và sampler scenario_motion.py có delay mặc
+định0. Marker hỗ trợ người nằm ngoài nhóm đã khai báo. Launch chung và
+run_simulation.sh/run_dynamic.sh nhận ba cảnh mới, cùng ghi camera/pose/
+contact như các map hiện hành. recording_names.py có tên chế độ mới.
+Paper1–8 chọn cùng scene bằng social_scene, thuật toán giữ implementation
+hiện có của từng backend. README mục3A có đủ build/source/chạy/ghi/viewer
+cho từng map và khối chọn paper, docs/FILE_CAN_DOC_VA_LENH_CHAY.md có dòng
+tra cứu. Bản đồ occupancy chỉ chứa tường cố định ở hành lang. Người/vùng
+đặt sẵn dùng để đối chiếu, vùng xã hội lập đường lấy từ cảm biến.
+
+Backup trước sửa tại
+`backups/20261117_103042_352881_nk226_add_three_isolated_social_maps`,
+verify archive/SHA-256/manifest thành công1189file. Đã chạy sinh tài nguyên,
+đối chiếu SHA-256 của15tệp tài nguyên động/tĩnh/ngã tư trước và sau, khớp.
+Đã kiểm AST6file Python,2khối Python nhúng trong runner, bash -n hai runner,
+XML/JSON/YAML/PGM và tham chiếu bridge/collision của cả ba world, diff check.
+Test nguồn mới tại social_navigation_sim/test/test_isolated_social_worlds.py
+bao phủ delay, lịch10giây, tuyến vòng và cách ly vật cản. Chưa thực thi
+pytest/build/Gazebo. Chưa có kết quả né/đội hình hoặc nhận vùng từ ba map
+mới, người dùng cần chạy mục3A và gửi bản ghi nếu có lỗi.
+
+### NK227 — 29/11/2026 — Chẩn đoán RGB-D robot3 bằng một lượt chạy ngắn
+
+Backup verified1206file tại backups/20261129_111046_484722_diagnose_robot3_camera_pipeline.
+Đã thêm log timestamp/frame/kích thước/độ lệch RGB-D khi không ghép được,
+chi tiết exception TF và số detection2D/điểm map/tọa độ optical/map tại
+leader_person_detector.py. Build hai package thành công. Chạy một lượt
+45giây thời gian thực bằng wrapper dynamic có camera và ghi dữ liệu.
+YOLO nhận3người nhưng TF chưa nối/thiếu lịch sử đầu phiên, tới capture3,154s
+đã chiếu3người sangmap. Minh chứng docs/evidence/2026-11-29/camera_pipeline_once.
+QoS subscriber sensor_data, bộ ghép riêng tolerance0,06s, confidence0,35.
+Chưa có bằng chứng cần đổi ngưỡng hoặc nới đồng bộ. social_costmap chỉ nhận
+framemap với tuổi[-0,1;1]s. Chưa xác nhận sai số vị trí với ground truth,
+chưa tái hiện toàn bộ lỗi phiên người dùng. Telemetry logger độc lập và
+run_diagnostic_once.py theo yêu cầu trước vẫn chưa triển khai.
+
+### NK228 — 29/11/2026 — Lưu mặc định yêu cầu bàn giao theo backup đầu tác vụ
+
+Người dùng yêu cầu tự áp dụng prompt bàn giao mỗi lần sửa. Đã bổ sung
+AGENTS.md với mốc so sánh là source.tar.gz/manifest.json của backup đầu
+lượt, patch riêng loại dữ liệu tự sinh, báo cáo từng file/dòng và kiểm
+tra thực tế, LATEST.md và đường dẫn cuối câu trả lời. Đã cập nhật bàn giao
+hiện hành đầu nhật ký. Đây là thay đổi quy trình, báo cáo tiến độ kỹ thuật
+README_BAO_CAO_TIEN_DO.md tiếp tục các kết quả đã ghi trước đó.
+
+Backup đầu tác vụ tại
+`backups/20261129_113311_307473_nk228_persistent_handoff_rule`, tạo và verify
+thành công1209file, archive/SHA-256/manifest khớp. Bàn giao riêng tại
+`docs/evidence/handoff/NK228_persistent_handoff.md`, patch cùng tiền tố.
+Kiểm patch bằng đối chiếu snapshot và áp dụng trong thư mục tạm, so byte
+với hai file sau sửa. Log kết quả được ghi trong báo cáo bàn giao.
+Chưa chạy build/pytest/Gazebo trong lượt cập nhật quy trình này.
+
+### NK229 — 29/11/2026 — Xuất hồi cứu bàn giao và patch riêng NK227
+
+Người dùng yêu cầu đối chiếu snapshot đầu NK227, chỉ xuất đúng sửa NK227
+và cập nhật LATEST.md. Đã dùng snapshot trước NK228 làm mốc cuối, kiểm
+current detector/báo cáo khớp mốc này, đảo patchNK228 trên bản sao nhật ký
+để kiểm loại thay đổi về sau. PatchNK227 có ba file detector và haiREADME.
+Log build/run và summary tự sinh được dẫn riêng trong báo cáo. LATEST.md
+hiện trỏ hồi cứu NK227 theo yêu cầu, bàn giao NK228 vẫn giữ riêng.
+
+Backup trước xuất tại
+`backups/20261129_113642_262397_nk229_export_nk227_handoff`, verify1212file.
+Đã kiểm hash archive, hunk, git apply --check/apply trong thư mục tạm,
+so byte ba file khớp mốc cuốiNK227. Không sửa code nguồn hoặc chạy lại
+build/Gazebo. Báo cáo tiến độ tiếp tục nội dung kỹ thuật đã có.
+Bàn giao `docs/evidence/handoff/NK227_diagnose_robot3_camera_pipeline.md`
+và patch cùng tiền tố. Đây là bản xuất hồi cứu, mục NK229 này không thuộc
+patchNK227. Telemetry độc lập và giới hạn chẩn đoánNK227 vẫn còn mở.
+
+### NK230 — 29/11/2026 — Bổ sung quy tắc báo cáo ngắn gọn Đã làm gì / Chưa làm gì
+
+Người dùng yêu cầu Codex khi làm xong phải báo cáo ngắn gọn cho người dùng
+hiểu đã làm gì và chưa làm gì. Đã bổ sung quy tắc vào `AGENTS.md` (mục
+bàn giao sau mỗi lượt sửa) yêu cầu câu trả lời trực tiếp cho người dùng luôn
+có hai mục ngắn gọn, dễ hiểu **Đã làm gì** và **Chưa làm gì**, trước khối
+đường dẫn `LATEST.md` và `.patch` ở cuối câu trả lời.
+
+Backup đầu tác vụ tại
+`backups/20261129_113900_220190_nk229_concise_user_report_rule` (tạo trước khi
+kiểm tra mục NK229 vừa được thêm, đã verify1214file thành công trước khi sửa).
+Đã cập nhật phần bàn giao đầu `README_NHAT_KY_DU_AN.md`, xuất bàn giao
+`docs/evidence/handoff/NK230_concise_user_report_rule.md`, patch cùng tiền tố
+và cập nhật `LATEST.md`. Chỉ sửa quy trình/tài liệu, không sửa code nguồn,
+không chạy build/pytest/Gazebo và không commit/push.
+`README_BAO_CAO_TIEN_DO.md` giữ nguyên nội dung kỹ thuật hiện có.
+
+### NK231 — 29/11/2026 — Chuẩn hóa nghiên cứu vùng xã hội và thêm bộ đo offline
+
+Người dùng chốt bước 1 của bộ 30 bài. Đã lưu danh sách nguyên văn, tra nguồn
+chính, tạo catalog `sp01`–`sp30` với 10 ứng viên toán, 16 mục cần upstream
+và 4 tài liệu tổng quan/đánh giá. `sp04` có mô hình skew-normal theo bài gốc.
+`sp13` đang có nguồn liên quan, `sp29` chưa tìm thấy bài đúng tiêu đề.
+Tài liệu catalog nêu lộ trình hình học/SFM/ORCA, MPC/CBF/NOD/Safe Zone và
+các policy học cần xác minh repo cùng checkpoint.
+
+Đã thêm `social_benchmark/metrics.py`, adapter `scripts/analyze_social_recording.py`
+và unit test `scripts/tests/test_social_benchmark.py`. Bộ đo báo xâm phạm
+vùng cá nhân/vùng trò chuyện, khoảng cách tâm tối thiểu, quãng đường,
+thời gian chuyển động và tỷ lệ goal quan sát được. Tách epoch, bỏ khoảng
+hở và ghi độ phủ. Vùng trò chuyện dùng nguồn camera đã ghi hoặc vùng tham
+chiếu đã lưu trong cảnh. Ngưỡng và ý nghĩa giới hạn ở README mục 6.
+
+Backup `backups/20261129_114430_997278_nk231_social_paper_catalog_metrics`
+đã verify 1216 file. Lệnh `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider scripts/tests/test_social_benchmark.py`
+exit 0, 6 ca đạt. Chưa build, chạy Gazebo, chấm bản ghi thật hoặc chạy
+benchmark. Chưa triển khai controller `sp` hoặc xác minh khả năng chạy
+của policy học. Thay đổi trong lượt này tập trung vào catalog, phân tích
+và tài liệu. Patch và báo cáo ở `docs/evidence/handoff/`.
+
+### NK232 — 29/11/2026 — Tích hợp năm bản chuyển thể omni lô 1
+
+Người dùng yêu cầu năm controller mới và lệnh tự chạy ROS 2/Gazebo. Đã dùng
+danh sách 30 mục và bộ đo NK231. Thêm ORCA nửa mặt phẳng, A* có chi phí
+proxemics, Social Momentum, phối hợp ba vận tốc theo chân trời 1,2 s và SFM
+có nén cụm LiDAR. Chỉ năm mã lô 1 có cờ runtime. Nguồn đúng tên của sp02 là
+luận án Talebpour, EPFL 2018, DOI 10.5075/epfl-thesis-9175. sp04 dùng kernel
+bất đối xứng chọn tại dự án. Nguồn gốc fit skew-normal cho chi phí và dùng
+KDE khi chọn vị trí tương tác.
+
+Adapter sp dùng chung kết nối ROS của `paper_experiment_node.py` và lớp
+`PaperBehavior` cho map, pose, scan và giới hạn lệnh. Các nhánh policy
+Paper1–8 giữ hành vi cũ. Entry point mới là `social_paper_experiment`.
+`run_simulation.sh` dẫn tới launch mới và wrapper ghi hiện có. Metadata
+bản ghi có mã sp, goal sử dụng `GoalHistory`, tên khi hoàn tất mang mã SP.
+README 3B có lệnh build/source, năm ví dụ chạy và bộ đo #30.
+
+Backup `backups/20261129_115422_952072_nk232_social_paper_batch1` đã verify
+1225 file. Hai file pytest lô 1 và metrics có 21 ca đạt. Kiểm syntax shell,
+AST và patch từ snapshot. Chưa thực thi build, ROS/Gazebo hoặc benchmark.
+Bản chuyển thể dùng perception đang có và các ngưỡng cục bộ. Các tình
+huống thiếu khoảng hở hoặc dữ liệu có thể khiến robot dừng.
+
+### NK233 — 29/11/2026 — Robot đồng hành, mini-game, NOD và DS-RNN
+
+Yêu cầu tiếp tục triển khai các nghiên cứu còn lại để so trên cùng đội xe.
+Backup `backups/20261129_120618_726881_nk233_social_papers_followup` đã verify
+SHA-256 và manifest với 1233 file trước khi sửa.
+
+- `sp09` dùng mục tiêu lệch ngang để đồng hành, lực xã hội và ORCA. `sp23`
+  chọn lệnh bên phải theo đường dự đoán và rào cản rời rạc. `sp25` dùng
+  trạng thái ý kiến phi tuyến để chọn thứ tự qua lối.
+- `sp17` dùng suy luận CPU với checkpoint tác giả đã ghim. Đầu vào là pose,
+  vận tốc, mục tiêu cục bộ và tối đa 5 track người. Đầu ra dùng trung bình
+  policy, được giới hạn tốc độ và lọc bằng lớp an toàn hiện có. Runner lưu
+  mã, SHA checkpoint và revision vào metadata cùng bản ghi.
+- `sp15`, `sp18`, `sp19` đã có thêm bằng chứng về model upstream trong
+  catalog. `sp28` có poster. `sp29` còn thiếu đúng nguồn. Các mã chưa có
+  adapter kiểm chứng ở trạng thái chờ.
+
+Có 30 pytest đạt ở nhóm xã hội và 99 pytest đạt khi thêm nhóm hồi quy
+Paper1–8 với môi trường ROS Humble. So sánh CPU với mạng tác giả trên 3 đầu vào qua 3
+bước hồi tiếp có sai số tuyệt đối lớn nhất `5,66 × 10⁻⁷`. Đã kiểm cú pháp
+shell và diff. Chưa chạy build, ROS2/Gazebo hoặc benchmark thực nghiệm.
+Lệnh và giả thiết ở mục 3C của README.
+[Bàn giao lượt sửa](docs/evidence/handoff/NK233_social_papers_followup.md).
+
+### NK234 — 29/11/2026 — Adapter CADRL, SA-CADRL, SARL và AttnGraph
+
+Tiếp tục Lô 3 theo bốn paper. Snapshot trước sửa
+`backups/20261129_122531_731950_nk234_rl_adapters_batch3` xác minh SHA và
+manifest thành công cho 1239 file.
+
+- `sp14` ChanganVR có mã huấn luyện, không có tag/release, file checkpoint
+  hay giấy phép tại nguồn ghim. Adapter offline xuất 15 đặc trưng theo
+  hướng goal, chọn hành động theo điểm cặp thấp nhất và áp giới hạn omni.
+  Dùng evaluator hình học ở test. Runtime bị chặn.
+- `sp15` kiểm tra blob và SHA của model MIT cũ. `weights_only=True` trả lỗi
+  `UnpicklingError`. Đối chứng luật độc lập triển khai đi phải khi đối đầu,
+  vượt trái và nhường luồng cắt ngang. Mã theo luật xuất hiện trong bản ghi.
+- `sp16` pin mã CrowdNav MIT và dùng model MIT do RAISE-Lab huấn luyện
+  lại. Runner kiểm SHA trước khi tạo phiên. Ba xe chấm lệnh riêng theo
+  đặc trưng quanh goal và dòng người. Guard map/LiDAR/đội xe hiện có tiếp tục
+  áp dụng với lệnh cuối.
+- `sp18` kiểm cặp non-rand actor/GST. GST dùng nguồn ghim và tiền xử lý
+  capture 4 Hz. AttnGraph đưa vị trí dự báo vào 20 slot mỗi robot, giữ GRU
+  độc lập. Khi đủ ít nhất hai mẫu thời gian hợp lệ, GST dự báo 5 bước.
+  Phiên ghi mã quyết định, revision và SHA.
+
+Đã chạy 113 pytest gồm Lô 1–3, công cụ đọc/đặt tên bản ghi và hồi quy
+Paper1–8. Offline, độ lệch tuyệt đối lớn nhất với mã gốc là `2.38e-07`
+cho giá trị SARL và `1.43e-06` cho action mean AttnGraph. Chưa chạy build,
+Gazebo hay benchmark. [Bàn giao và minh chứng](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
+
+### NK235 — 29/11/2026 — Thu hẹp danh mục và hoàn thiện hai adapter
+
+Loại `sp09`, `sp26`, `sp28` theo mức ưu tiên thấp ở lượt đánh giá.
+Loại mã, nhánh controller và ca test cũ của sp09. Hồ sơ, bản ghi và mã SP
+cũ còn lại giữ để đối chiếu. Snapshot trước sửa
+`backups/20261129_124351_113913_nk235_prune_and_extend_social_papers`
+đã verify SHA/manifest với 1249 file.
+
+- `sp19` lấy HEIGHT random-env `237800.pt` từ thư mục tác giả. Adapter ghép
+  scan 2°, pose, đích cục bộ và người, suy luận GRU riêng cho từng robot,
+  chuyển action rời rạc thành lệnh tịnh tiến và yaw có giới hạn.
+- `sp21` lấy checkpoint RL-RVO `pre_train_check_point_1000.pt`. Các xe đi
+  gần biểu diễn RVO, người và cụm LiDAR dùng VO. Actor biGRU trả vận tốc
+  XY theo trần xe. Hai mã dùng guard của adapter và ghi metadata SHA.
+- `sp22` đã xác minh ba checkpoint actor, nguồn ghim thiếu giấy phép rõ.
+  `sp27` xác định được repo tác giả, còn thiếu checkpoint và giấy phép.
+
+Đã đọc tensor thật qua PyTorch ở chế độ chỉ trọng số, kiểm cú pháp, đối
+chiếu patch với snapshot. Đã viết ca pytest nhưng chưa chạy. Chưa build,
+mở Gazebo hoặc benchmark. [Handoff](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
+
+### NK236 — 29/11/2026 — Kết sổ điều kiện tích hợp Lô 5
+
+Đã đọc bàn giao và patch NK235. Snapshot đã có sẵn
+`backups/20261129_125729_975734_nk236_lot5_resolve_pending` được xác minh
+1256 file. Yêu cầu mới nhất là bỏ qua triển khai thiếu nguồn hoặc điều
+kiện cấp phép, giữ ghi nhận theo từng mã để kiểm lại được.
+
+- Xác minh metadata chính thức cho SRL-ORCA, SAMARL, Hyper-SAMARL,
+  Hybrid-MRCA, MRRD và DR-MPC. Xác nhận Hyper-SAMARL ở ICRA 2025 và
+  Fan et al. ở IJRR 2020. Nguồn cho HAMRON hiện xác nhận poster đúng tên
+  và bài liên quan tại workshop LoWi, chưa xác nhận main track.
+- `sp22` còn thiếu giấy phép cho ba actor đã ghim. Nhánh `sp27` vẫn
+  ở revision cũ, thiếu model đã huấn luyện và giấy phép. Tám mã RL chưa
+  đủ điều kiện được đặt `permanently_blocked`, ghi lý do và ngày kiểm.
+- `sp29` vẫn là `blocked_exact_source_not_found` vì chưa xác minh được
+  bài đúng cho robot mặt đất. Mục 3C.3 README gom lệnh cho 13 mã đang chạy.
+
+Bộ lệnh pytest bốn file do người dùng yêu cầu exit 0, 29 đạt, 0 lỗi, 3
+bỏ qua. Cùng bốn file với PyTorch CPU và checkpoint đã xác minh cho
+`sp17`, `sp19`, `sp21` exit 0, 32 đạt, 0 lỗi, 0 bỏ qua. Hai controller
+Lô 4 qua ca offline với checkpoint tác giả. Chưa chạy build, Gazebo
+hay benchmark. [Bàn giao](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
+
+
+### NK237 — 29/11/2026 — Thêm chế độ Né 1–12
+
+- Yêu cầu dùng A* là Né 1, RRT* là Né 2, thêm mười phương pháp đối chứng
+  theo thứ tự danh sách đã chọn, cung cấp lệnh và goal.
+- Backup đầu tác vụ `backups/20261129_133158_949403_nk237_escape_benchmark`.
+  Script backup và verify báo thành công với 1258 file trước khi sửa.
+- Giữ hai bộ tìm đường cũ và thêm adapter SIPP-IP, tìm hai cây không gian–
+  thời gian, nhiều hướng vòng, ORCA, lấy mẫu chuyển tiếp gia tốc theo AVO,
+  vùng bao nhóm, lọc nhiều kịch bản, CBF, dịch lịch qua xung đột và chọn
+  điểm né theo khả năng nối đội hình. Bảng README ghi rõ phần chuyển thể.
+  Các đường né mới có thời điểm từng điểm để MPC theo được cả đoạn chờ.
+- Runner cố định map hành lang, seed 0 và cảm biến, gửi goal qua /goal_pose
+  khi /clock đạt 20 s. Tên bản ghi giữ mã Né, metadata ghi mục tiêu đã đặt
+  lịch và nguồn planner. Dữ liệu goal thực nằm trong goals.jsonl.
+- Kiểm tĩnh 11 tệp Python và Python nhúng Bash, bash -n, package XML,
+  khớp 12 lệnh với registry, kiểm vùng trống quanh goal trên PGM và
+  git diff --check, tất cả exit 0. Test hồi quy thêm cho guide, lịch và tên
+  bản ghi. Chưa thực thi pytest, colcon hoặc Gazebo.
+- Phần cần xác minh tiếp gồm tỷ lệ chọn guide so với nhánh dự phòng, khả
+  năng tìm trong giới hạn 15 ms và độ chính xác thời gian giao goal
+  thực tế. [Bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
+
+
+### NK238 — 29/11/2026 — Chọn goal để bắt đầu Gazebo và ba xe
+
+- Yêu cầu mở sẵn mô phỏng rồi chờ người dùng chọn goal. Áp dụng mặc
+  định cho Né 1–12, giữ tùy chọn `--auto-goal` để đối chứng NK237.
+- Backup đầu lượt `backups/20261129_141442_062635_nk238_start_on_goal` đã verify 1264 file.
+- Gazebo chế độ chọn tay bỏ cờ `-r`. Node nhận goal hợp lệ qua topic
+  RViz đã remap, gửi yêu cầu qua cầu `ControlWorld` sau khi spawn robot3
+  và chuyển goal tới điều hướng sau khi nhận xác nhận. Các bộ điều khiển
+  bánh xe chỉ được đưa lên bằng timer ROS khi /clock bắt đầu tiến.
+- Bản ghi thêm `start_on_goal=true` ở scene và cấu hình chẩn đoán.
+  `goals.jsonl` vẫn ghi tọa độ thực được đưa cho điều hướng.
+- Kiểm tĩnh AST Python, heredoc, bash -n, package XML, 12 lệnh Né,
+  topic goal và ControlWorld, cùng `git diff --check` đều exit 0.
+  Chưa build, pytest hoặc chạy Gazebo. Cần kiểm thực tế việc chờ lâu
+  trước khi chọn goal và việc đổi goal sau khi mô phỏng đã chạy.
+  [Bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
+
+### NK239 — 29/11/2026 — Goal tự động vùng phía trên ở giây mô phỏng 10
+
+- Đổi mốc `BENCHMARK_GOAL` từ 20 s xuống 10 s và dùng tâm vùng
+  chung (-6,010 m, 2,993 m) của bảng 1 trong báo cáo NK221. Hai goal
+  gốc A* và RRT* lệch khoảng 18,99 cm. Dùng tâm chung cho cả Né 1–12.
+- Runner `--auto-goal` chuyển sang map động của hai lượt trong báo cáo.
+  Launch map động truyền cờ bật node gửi goal. Mã Né chạy riêng vẫn mở
+  hành lang tạm dừng và chờ chọn goal.
+- Backup `backups/20261129_142355_048566_nk239_auto_goal_10s`
+  đã được xác minh với 1267 tệp.
+- Kiểm tĩnh cú pháp, ô trống quanh goal và hai nơi dùng chung giá trị
+  cho điều khiển và ghi bản chạy. Chưa chạy Gazebo.
+  [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
+
+### NK240 — 29/11/2026 — Thêm hai auto goal theo chấm đỏ RViz
+
+- Người dùng yêu cầu thêm Goal 1 và Goal 2 từ ảnh RViz ở giây mô phỏng
+  1, giữ lựa chọn cũ. Lấy tâm chấm và quy đổi qua biên map động, với
+  trục x tăng xuống ảnh và trục y tăng sang phải. Tọa độ được làm tròn
+  đến 0,01 m và kiểm các ô quanh đích đều trống.
+- Backup `backups/20261129_151602_258119_nk240_auto_goal_presets`
+  đã verify 1269 tệp. Mốc 1 s đã có trong snapshot đầu lượt.
+- Runner nhận `--auto-goal goal1` và `--auto-goal goal2`. Cờ
+  `--auto-goal` dùng tên `goal` khi bỏ trống đối số. Cấu hình
+  `auto_goal_preset` dùng chung cho node, scene và chẩn đoán. Tên bản
+  ghi của hai lựa chọn mới có hậu tố Goal1 hoặc Goal2.
+- Kiểm AST Python, Bash, liên kết các tầng cấu hình, ô đích và
+  `git diff --check` đạt. Chưa build, pytest hoặc Gazebo.
+  [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+
+### NK241 — 29/11/2026 — Đặt tên bản ghi theo thuật toán và auto goal
+
+- Người dùng yêu cầu thay mã Né bằng tên thuật toán khi lưu xong và thêm
+  nhãn goal. Backup `backups/20261129_153205_941403_nk241_algorithm_recording_names`
+  đã verify 1271 tệp trước khi sửa.
+- `scripts/recording_names.py` ánh xạ 12 mã Né sang tên dùng cho thư mục.
+  Dùng `Astar` và `RRTstar` để tên không chứa ký tự `*`. Ba lựa chọn auto
+  goal thêm `Goal`, `Goal1` hoặc `Goal2` sau tên thuật toán. Bản ghi chọn
+  tay dùng tên thuật toán, còn ID để phân tích vẫn là `escape_mode` trong
+  `scene.json`.
+- Cập nhật ví dụ ở README 3A.4 và ca hồi quy tên bản ghi. Kiểm AST,
+  đối chiếu 12 mã và 3 preset, kiểm áp patch từ backup. Chưa chạy pytest,
+  build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK241_algorithm_recording_names.md).
+
+### NK242 — 29/11/2026 — Đổi tên các bản ghi Né đã chạy
+
+- Backup `backups/20261129_153716_643651_nk242_rename_previous_escape_recordings`
+  đã verify 1273 tệp. Metadata gốc và bảng đổi tên lưu trong thư mục
+  `recording_name_changes/` bên trong backup.
+- Đổi sáu thư mục đã hoàn tất từ mã Né sang `Astar` (hai bản), `RRTstar`,
+  `SIPP-IP`, `ST-RRT-Bidir` và `T-MPC-Guidance`. Cả sáu mang nhãn `Goal`
+  theo metadata hoặc tọa độ auto goal cũ. Giữ ngày, giờ, thời lượng và dữ
+  liệu đo. Cập nhật `recording_final_name`, chuyển alias từ tên tạm và
+  tạo alias từ tên hoàn tất cũ sang tên mới.
+- Đã kiểm sáu thư mục và 12 alias. Lượt Né 6 đang ghi khi thao tác.
+  Chưa chạy pytest, build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK242_rename_previous_escape_recordings.md).
+
+### NK243 — 29/11/2026 — Đường chuẩn ngắn nhất và bốn map đối chứng
+
+- Người dùng cần giữ đường chuẩn giữa các lượt Né, đồng thời có mốc so
+  D* Lite và bám đội hình. Chốt tĩnh và `conversations` để xét D* Lite
+  và MPC, động và `walkers` để xét né. Backup đầu lượt `backups/20261129_165520_741195_nk243_fixed_escape_benchmark_routes`
+  verify 1275 tệp. Backup trước khi chốt lại phạm vi `backups/20261129_170721_023444_nk243_before_switch_to_four_test_maps`
+  verify 1279 tệp.
+- Tính tám tuyến trên lưới 8 hướng của bản đồ chuẩn, chặn vật cản và vùng
+  xã hội cố định, gồm vùng TV tĩnh trên map động. Kiểm toàn đoạn với
+  khoảng hở tâm xe 18 cm. Đường người đi trên `walkers` chỉ minh họa kịch
+  bản, vật động được xử lý lúc chạy.
+- `--fixed-route` cấp tham chiếu cột từ tuyến đã lưu và đoạn nhập tuyến
+  của từng follower. MPC và xử lý né cục bộ vẫn chạy. Bản ghi có nhãn
+  `FixedRoute`. `--auto-goal` tiếp tục dùng D* Lite và đội hình hiện hành.
+  Trình xem dùng cùng chuẩn với cả hai kiểu, từ vị trí xuất phát robot3.
+- Đã tạo ảnh bốn map, đối chiếu tám tuyến trên snapshot map, kiểm cú pháp
+  Python/Bash, và xác nhận trình xem tính lại đúng chiều dài tuyến đã lưu.
+  Chưa build, pytest hoặc chạy Gazebo. [Bàn giao](docs/evidence/handoff/NK243_fixed_escape_benchmark_routes.md).
+
+### NK244 — 29/11/2026 — Bổ sung nhóm, người và đích đối chứng
+
+- Backup `backups/20261129_185054_912584_nk244_expand_social_benchmark_scenes`
+  đã verify 1281 tệp trước khi sửa.
+- Tăng `conversations` từ ba lên sáu nhóm (7 lên 15 người), `walkers`
+  từ bốn lên tám người. Bốn vòng đi cũ giữ lịch và hướng. Tạo SDF và
+  metadata cho hai cảnh, thêm hai goal mỗi cảnh và tính lại tuyến chuẩn.
+- D* Lite xuất đường 10,84 m ở giây 3,44 trong lượt Né 12 tới đích cũ
+  của map động. Các mốc trong đường cắt vùng `talk_group` và `tv_group`
+  đặt sẵn. Tuyến chuẩn 15,22 m dùng ràng buộc khác. Ảnh NK244 vẽ cả hai.
+- So sánh một bản ghi mỗi mã Né 1–12 có cùng đích và mốc giao khoảng 1 s.
+  Bảng trả trong chat theo yêu cầu. Đã kiểm tĩnh route, geometry và dữ liệu
+  nguồn. Chưa build, pytest hoặc Gazebo.
+  [Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
+
+### NK245 — 29/11/2026 — Chỉnh phần giường và vùng bảo vệ người nằm
+
+- Backup `backups/20261129_191931_611862_nk245_bed_and_lying_protection`
+  verify 1284 tệp trước khi sửa.
+- Khớp đáy collision thân nằm với mặt nệm ở cao độ 0,50 m. Bỏ hình chữ
+  nhật `sleeping` 2,40 × 1,30 m khỏi cấu hình cảnh. Footprint thân nằm
+  trong khung giường nên vật cản chuẩn dùng phần chiếm chỗ của giường.
+- Từ hai quan sát trở lên, dùng cao độ và hình chiếu đoạn cổ–hông trên ô
+  vật cản để phân biệt cơ thể nằm trên mặt đỡ với trường hợp chưa rõ.
+  Vùng trên mặt đỡ bảo vệ bao lồi khớp đo được và phần nhô ra, đệm 10 cm.
+  Đệm 55 cm tiếp tục dùng với mặt đỡ chưa xác nhận. Ghép một quan sát người
+  trùng vị trí, độ cao và thời gian để tránh ghi hai vùng cho cùng thân.
+- Tính lại tuyến chuẩn `dynamic/goal`, từ 15,22 m còn 11,85 m. Kiểm 12
+  tuyến và mặt cắt khe cùng hình học SDF/PGM. Chưa chạy build, pytest
+  hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+
+### NK246 — 29/11/2026 — Tích hợp Né 0 để đối chứng
+
+- Yêu cầu là tạo một bộ né mới dùng các điểm mạnh từ những bộ đã có.
+  Chọn giới hạn gia tốc và phanh từ Né 7, kiểm năm kịch bản từ Né 9
+  và ưu tiên khả năng nối lại tuyến từ Né 12.
+- `escape_experiments.py` sinh tối đa sáu phương án, kiểm chuyển động
+  đến điểm trú và 0,6 s chờ, rồi xếp hạng theo thời gian né, khoảng
+  cách về đoạn tuyến phía trước và ưu tiên hướng. `dstar_mpc_controller.py`
+  lấy tuyến từng xe từ `/robotN/desired_path` và kiểm lại các kịch bản
+  trên lệnh do phương án Né 0 dẫn hướng.
+- Đăng ký `ne0` trong runner và cấu hình launch dùng chung. Trình
+  phát lại ghi đúng tên Né 0 và hiện khoảng cách đến tuyến, khoảng hở
+  trên các kịch bản. Xem lệnh chạy và cách đọc log ở README mục 3A.4.
+- Snapshot `backups/20261129_192744_183287_nk246_ne0_acceleration_robust_rejoin`
+  đã xác minh SHA-256 cho 1286 tệp trước khi sửa. Đã kiểm cú pháp và
+  đối chiếu patch với snapshot. Ca hồi quy đã viết. Build, pytest,
+  Gazebo và đo hiệu quả còn chờ lượt kiểm thử.
+  [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
+
+### NK247 — 29/11/2026 — Đưa lệnh chạy từng bộ Né vào README
+
+- README mục 3A.4 có khối build và chạy Né 0, cùng lệnh riêng của
+  13 chế độ trên tuyến cố định ở map động với `goal` cũ. Hướng dẫn
+  dừng, lưu và đổi chế độ trong một terminal.
+- Snapshot `backups/20261129_194948_074216_nk247_readme_ne0_ne12_commands`
+  đã xác minh SHA-256 cho 1288 tệp. Đã đối chiếu cú pháp các lệnh,
+  liên kết đề mục và patch. Chưa chạy build hoặc mô phỏng.
+  [Bàn giao](docs/evidence/handoff/NK247_readme_ne0_ne12_commands.md).
+
+### NK248 — 30/11/2026 — Thêm bộ đối chứng D1–D11
+
+- D1 là D* Lite, D2–D11 theo thứ tự danh sách đã trao đổi. Dùng
+  `scripts/run_simulation.sh dN static goal` hoặc
+  `scripts/run_simulation.sh dN conversations goal`. D0 để sau khi
+  có dữ liệu hai map.
+- Hai launch truyền `global_route_mode` đến coordinator. Tuyến đi
+  qua kiểm tra đoạn nối, rút gọn và khoảng hở chung. Các phép phục hồi
+  và điều khiển đội hình tiếp tục dùng luồng hiện tại. Các biến thể D4,
+  D5, D6, D10, D11 và giới hạn của D9 được ghi rõ trong README mục 3A.5.
+- `/global_route/plan_report` ghi kết quả tìm kiếm, thời gian, chiều
+  dài và khoảng hở trên tuyến. Recorder lưu vào `navigation.jsonl`.
+  Viewer hiển thị mã thuật toán và lần tìm gần nhất.
+- Snapshot `backups/20261130_103225_185107_nk248_global_planner_benchmark`
+  đã kiểm SHA-256 cho 1290 tệp. Đã kiểm cú pháp, nối tham số/luồng ghi
+  và đối chiếu patch. Build, pytest và mô phỏng còn chờ thực hiện.
+  [Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
+
+### NK249 — 30/11/2026 — Bàn giao lệnh chạy và chạy lại tổ hợp Né–D
+
+- Thêm mục tra cứu ở đầu README, gồm build hai package, lệnh mở sáu map,
+  điều kiện dùng Né 0–12 và D1–D11, tọa độ từng goal, cách mở bản ghi
+  trên máy nhận và các thông tin cần giữ khi đối chứng.
+- Runner nhận `neN-dN-map-goal` trên dynamic, static, conversations và
+  walkers. Bộ D lập tuyến lúc chạy và bộ Né điều chỉnh tránh cục bộ.
+  Bản ghi lưu mã tổ hợp trong `scene.json`, thông tin chẩn đoán và tên.
+- Snapshot `backups/20261130_104717_115798_nk249_readme_d1_d11_handover`
+  đã xác minh SHA-256 cho 1298 tệp và dùng làm gốc patch. Snapshot
+  `backups/20261130_104936_035836_nk249_before_combined_run_selector`
+  xác minh 1298 tệp trước khi thêm runner tổ hợp. Đã kiểm cú pháp lệnh,
+  map, goal, kết nối shell và patch. Chưa chạy build, pytest hoặc Gazebo.
+  [Bàn giao](docs/evidence/handoff/NK249_readme_d1_d11_handover.md).
+
+### NK250 — 30/11/2026 — Thêm mã ngắn cho sáu map
+
+- `scripts/run_simulation.sh` nhận `map1` (động), `map2` (tĩnh), `map3`
+  (nhóm nói chuyện), `map4` (người đi bộ), `map5` (hành lang) và `map6`
+  (ngã tư). Chuẩn hóa mã trước khi chuyển cho runner. Các lệnh dùng tên
+  kỹ thuật tiếp tục hợp lệ.
+- README dùng mã ngắn ở các lệnh mở map, Né, D và tổ hợp, ví dụ
+  `bash scripts/run_simulation.sh ne7-d3-map3-goal2`.
+- Snapshot `backups/20261130_111445_194984_nk250_map_cli_aliases` đã
+  xác minh SHA-256 cho 1300 tệp trước khi sửa. Đã kiểm cú pháp, bảng mã
+  và patch. Chưa chạy build hoặc mô phỏng.
+  [Bàn giao](docs/evidence/handoff/NK250_map_cli_aliases.md).
+
+### NK251 — 30/11/2026 — Rút gọn hướng dẫn chạy
+
+- README mở đầu với một khối build, hai lệnh chạy mẫu và bảng chú thích
+  cú pháp, map, goal, mã Né và mã D. Mẫu lệnh dùng trực tiếp mã số map.
+  Mục 3A giữ lệnh chính và cách xem dữ liệu đối chứng dưới dạng ngắn.
+- Snapshot `backups/20261130_112130_572418_nk251_readme_quick_run_and_catalog`
+  đã xác minh SHA-256 cho 1302 tệp. Đã kiểm cú pháp các lệnh, mã trong bảng
+  và patch. Chưa chạy build hoặc mô phỏng.
+  [Bàn giao](docs/evidence/handoff/NK251_readme_quick_run_and_catalog.md).
+
+### NK252 — 30/11/2026 — Một mẫu lệnh và mã goal0
+
+- README dùng một dòng `nea-db-mapc-goald`, kèm bảng chú thích.
+- Runner quy đổi `goal0` về đích cũ cho lệnh ghép, Né và D. Đích và
+  tuyến tương ứng trong các bản ghi vẫn đối chiếu bằng ID nội bộ `goal`.
+- Snapshot `backups/20261130_112945_127704_nk252_goal0_and_single_run_syntax`
+  đã xác minh SHA-256 cho 1304 tệp. Đã kiểm cú pháp, bộ mã và patch.
+  Chưa chạy build hoặc mô phỏng.
+  [Bàn giao](docs/evidence/handoff/NK252_goal0_and_single_run_syntax.md).
+
+### NK253 — 30/11/2026 — Gỡ Paper, SP, ngã tư và dọn snapshot
+
+- Gỡ Paper 1–8, các SP, map ngã tư, lệnh chọn và phần build tương ứng.
+  Việc đọc bản ghi cũ tiếp tục dùng định dạng lưu trữ. ORCA chuyển
+  về `orca.py` vì Né 6 dùng chung phép tính này.
+- README có Cú pháp 2 cho Né trên đường cho trước. Năm map đang dùng
+  là `map1` đến `map5`.
+- Snapshot `backups/20261130_113310_917618_nk253_remove_paper_sp_street`
+  đã đối chiếu SHA-256 cho 1306 tệp trước sửa. Chuyển 32 snapshot cũ
+  vào Thùng rác, giữ NK134, NK197, NK210 và snapshot đầu lượt.
+- Đã kiểm cấu trúc cú pháp, nguồn còn được import và patch.
+  Chưa chạy build, pytest hoặc Gazebo.
+  [Bàn giao](docs/evidence/handoff/NK253_remove_paper_sp_street.md).

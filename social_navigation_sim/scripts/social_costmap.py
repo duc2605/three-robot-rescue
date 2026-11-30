@@ -25,7 +25,8 @@ from visualization_msgs.msg import Marker, MarkerArray
 from camera_people_tracking import CameraPeople
 from social_search import SocialSearch, VIEWING_KINDS
 from color_attention import ColorAttention
-from human_posture import LyingPeople
+from social_space_inference import shared_viewing_regions
+from human_posture import LyingPeople, matches_supported_body
 from route_inspection import inspection_targets, upcoming_targets, scan_targets
 
 
@@ -58,7 +59,7 @@ class SocialNavigation(Node):
     def __init__(self):
         super().__init__('social_navigation')
         defaults = dict(head_max_age=8.0, object_memory=60.0, zone_memory=60.0,
-                        group_margin=0.35, attention_margin=0.25,
+                        group_margin=0.35, attention_margin=0.40,
                         allow_inferred_focus=False, robot_clearance=0.20,
                         prediction_horizon=1.5, auto_observe=True, observe_cooldown=30.0,
                         leader_robot='robot3', require_activity_window=False,
@@ -89,6 +90,7 @@ class SocialNavigation(Node):
         self.status_pub = self.create_publisher(String, '/social_navigation/status', 1)
         self.attention_debug_pub = self.create_publisher(String, '/social_navigation/attention_debug', 1)
         self.last_attention_debug = -math.inf
+        self.last_attention_tv_keys = set()
         self.search_pub = self.create_publisher(String, '/social_navigation/search', 10)
         self.search = SocialSearch(self.emit_search, self.cfg['observe_cooldown'], self.cfg['viewing_length'])
         self.create_subscription(String, '/social_navigation/search_status', self.on_search_status, 10)
@@ -138,8 +140,8 @@ class SocialNavigation(Node):
         self.last_time = 0.0
         self.last_head_stamp = self.last_object_stamp = -math.inf
         self.create_timer(0.2, self.tick)
-        self.get_logger().info('Social rules: one person looking towards a nearby peer -> keepout; '
-                               'one measured heading + nearby camera TV / multicolour target -> viewing. '
+        self.get_logger().info('Social rules: confirmed common interaction geometry -> group keepout; '
+                               'camera person in front of a measured TV -> TV activity area. '
                                'Known viewing regions end camera checks immediately.')
         if self.cfg['protect_uncertain_groups'] or self.cfg['allow_inferred_focus']:
             self.get_logger().warn('Legacy proximity-only / inferred-focus regions are disabled; '
@@ -147,7 +149,8 @@ class SocialNavigation(Node):
 
     def new_attention_memory(self):
         return ColorAttention(self.cfg['color_person_memory'], self.cfg['color_object_memory'],
-                              self.cfg['nearby_group_distance'], self.cfg['nearby_tv_distance'])
+                              self.cfg['nearby_group_distance'], self.cfg['nearby_tv_distance'],
+                              tv_occupancy=True)
 
     def now(self):
         return self.get_clock().now().nanoseconds / 1e9
@@ -158,12 +161,13 @@ class SocialNavigation(Node):
     def valid_message(self, msg):
         return msg.header.frame_id == 'map' and -0.1 <= self.now() - self.stamp(msg) <= 1.0
 
-    def observations(self, msg, tracks, oriented):
+    def observations(self, msg, tracks, oriented, metadata=None):
         if not self.valid_message(msg):
             return
         stamp = self.stamp(msg)
         used = set()
-        for pose in msg.poses:
+        for index, pose in enumerate(msg.poses):
+            measurement = metadata[index] if metadata is not None else {}
             p = np.array([pose.position.x, pose.position.y])
             if not np.all(np.isfinite(p)):
                 continue
@@ -182,13 +186,19 @@ class SocialNavigation(Node):
             else:
                 t = tracks[key]
                 stable = float(t['d'] @ d) > math.cos(math.radians(25))
-                t['hits'] = t['hits'] + 1 if stable or not oriented else 1
-                if oriented and not stable:
+                changed_source = (metadata is not None and
+                                  t.get('measurement_source') != measurement['heading_source'])
+                t['hits'] = t['hits'] + 1 if (stable or not oriented) and not changed_source else 1
+                if oriented and (not stable or changed_source):
                     t['since'] = stamp
                 t['p'] = 0.65 * t['p'] + 0.35 * p
-                direction = 0.5 * t['d'] + 0.5 * d
+                direction = d if changed_source else 0.5 * t['d'] + 0.5 * d
                 t['d'] = direction / max(np.linalg.norm(direction), 1e-9)
                 t['stamp'] = stamp
+            if metadata is not None:
+                tracks[key].update(measurement_source=measurement['heading_source'],
+                    heading_uncertainty_deg=measurement['heading_uncertainty_deg'],
+                    measurement_quality=measurement['heading_quality'])
             used.add(key)
 
     def on_heads(self, msg):
@@ -199,7 +209,7 @@ class SocialNavigation(Node):
 
     def on_people(self, msg):
         if self.valid_message(msg):
-            self.people.observe([(p.position.x, p.position.y) for p in msg.poses], self.stamp(msg))
+            self.people.observe([(p.position.x, p.position.y, p.position.z) for p in msg.poses], self.stamp(msg))
 
     def on_legs(self, msg):
         if self.valid_message(msg):
@@ -223,6 +233,7 @@ class SocialNavigation(Node):
             poses.header.frame_id = 'map'
             poses.header.stamp.sec = data['stamp']['sec']
             poses.header.stamp.nanosec = data['stamp']['nanosec']
+            metadata = []
             for body in data['people']:
                 heading = body.get('heading')
                 # The estimator already checks torso baselines/head agreement.
@@ -236,8 +247,11 @@ class SocialNavigation(Node):
                 pose.position.x, pose.position.y, pose.position.z = map(float, position)
                 pose.orientation.z, pose.orientation.w = math.sin(heading / 2), math.cos(heading / 2)
                 poses.poses.append(pose)
+                metadata.append(dict(heading_source=body.get('heading_source', 'body'),
+                    heading_uncertainty_deg=body.get('heading_uncertainty_deg') or 20.,
+                    heading_quality=body['heading_quality']))
             self.last_raw_body_stamp = stamp
-            self.observations(poses, self.raw_body_heads, True)
+            self.observations(poses, self.raw_body_heads, True, metadata)
         except (ValueError, KeyError, TypeError):
             return
 
@@ -443,6 +457,10 @@ class SocialNavigation(Node):
         x, y = np.floor(local / self.res).astype(int)
         return (int(y), int(x)) if 0 <= x < self.raw.shape[1] and 0 <= y < self.raw.shape[0] else None
 
+    def mapped_solid(self, point):
+        cell = self.cell(point)
+        return cell is not None and self.raw[cell] >= 65
+
     def visible(self, start, end):
         distance = float(np.linalg.norm(end - start))
         if distance < 0.8:
@@ -513,18 +531,25 @@ class SocialNavigation(Node):
         self.color_attention.observe_people(self.people.tracks,
                                              (self.heads, self.raw_body_heads, self.body_heads), now)
         for key in list(self.zones):
-            if self.color_attention.contradicted(key, self.visible):
+            if self.color_attention.contradicted(key, self.visible, now):
                 del self.zones[key]
         social_regions = self.color_attention.regions(
-            self.visible, max(0.40, self.cfg['attention_margin']), self.cfg['group_margin'],
+            self.visible, self.cfg['attention_margin'], self.cfg['group_margin'],
             self.cfg['color_attention_enabled'])
-        if now-self.last_attention_debug >= 2.:
+        tv_keys = {key for key in social_regions if key[0] in VIEWING_KINDS}
+        if now-self.last_attention_debug >= 2. or tv_keys != self.last_attention_tv_keys:
             self.last_attention_debug = now
+            self.last_attention_tv_keys = tv_keys
             self.publish_attention_debug(now)
         social_regions = {key: zone for key, zone in social_regions.items()
                           if now - zone['stamp'] < self.zone_memory(key)}
         viewing_sets = {key[1:-1]: key for key in social_regions if key[0] in VIEWING_KINDS}
         for key in list(self.zones):
+            if key[0] == 'facing_group' and any(
+                    candidate[0] == 'facing_group' and set(key[1:]) < set(candidate[1:])
+                    for candidate in social_regions):
+                del self.zones[key]
+                continue
             if key[0] in VIEWING_KINDS and any(
                     set(key[1:-1]) <= set(members) and new_key != key
                     for members, new_key in viewing_sets.items()):
@@ -541,13 +566,33 @@ class SocialNavigation(Node):
             # at every image. Replace a boundary only after a meaningful change.
             if old is None or len(old['polygon']) != len(polygon) or max(
                     min(np.linalg.norm(p - q) for q in old['polygon']) for p in polygon) > 0.25:
-                self.zones[key] = dict(polygon=polygon, margin=margin, source=source, stamp=stamp)
+                self.zones[key] = dict(polygon=polygon, margin=margin, source=source, stamp=stamp,
+                                       viewer_anchor=social_regions[key].get('viewer_anchor'))
             else:
                 old['stamp'], old['source'] = stamp, source
+        for key, zone in self.zones.items():
+            pending = self.color_attention.tv_contradictions.get(key)
+            anchor = zone.get('viewer_anchor')
+            if key[0] != 'viewing_tv' or not pending or pending.get('source') != 'body' or anchor is None:
+                continue
+            viewers = [self.color_attention.people[i] for i in key[1:-1]
+                       if i in self.color_attention.people]
+            if (viewers and all(0 <= now-p['stamp'] < 1.
+                                and np.linalg.norm(p['p']-anchor) <= .2 for p in viewers)):
+                # Refresh only from new measured stationary viewer positions.
+                zone['stamp'] = max(zone['stamp'], min(p['stamp'] for p in viewers))
         self.zones = {k: v for k, v in self.zones.items() if now - v['stamp'] < self.zone_memory(k)}
         if now - self.last_person_update >= 1.0:
             fresh = self.people.regions(now, self.cfg['prediction_horizon'])
-            fresh.update(self.lying_people.regions(now))
+            lying = self.lying_people.regions(now, self.mapped_solid, self.res)
+            for region in lying.values():
+                if not region['supported']:
+                    continue
+                matches = [key for key, track in self.people.tracks.items()
+                           if matches_supported_body(track, region, self.mapped_solid)]
+                if len(matches) == 1:
+                    fresh.pop(('person', matches[0]), None)
+            fresh.update(lying)
             for key, region in self.legs.regions(now, self.cfg['prediction_horizon']).items():
                 if any(np.linalg.norm(region['polygon'][0] - t['p']) < 0.75 for t in self.people.tracks.values()):
                     continue
@@ -561,8 +606,9 @@ class SocialNavigation(Node):
                     zone['polygon'] = old['polygon']
             self.person_regions = fresh
             self.last_person_update = now
+        interaction_regions = shared_viewing_regions(self.zones)
         mask = np.zeros(self.raw.shape, dtype=bool)
-        for zone in self.zones.values():
+        for zone in interaction_regions.values():
             mask |= region_mask(self.xs, self.ys, zone['polygon'], zone['margin'])
         person_mask = np.zeros(self.raw.shape, dtype=bool)
         for zone in self.person_regions.values():
@@ -588,7 +634,7 @@ class SocialNavigation(Node):
                                    'camera observations + conservative LiDAR candidates.')
         header = copy.deepcopy(self.map_msg.header)
         header.stamp = self.get_clock().now().to_msg()
-        self.publish_markers(header)
+        self.publish_markers(header, interaction_regions)
         if len(self.team) == 3 and now - self.team_stamp < 1.0:
             # Keepouts already accepted into the map remain sufficient while
             # the camera turns away; never reacquire a whole body to release a scan.
@@ -624,12 +670,25 @@ class SocialNavigation(Node):
         candidates = []
         for ident, person in memory.people.items():
             for target_id, target in memory.objects.items():
-                angle = memory.viewing_angle(person, target)
+                angle, rejection = memory.viewing_assessment(person, target)
                 visible = bool(self.visible(person['p'], target['p']))
                 evidence = memory.viewing_evidence.get((ident, target_id), {})
                 direction_age = now-person['direction_stamp']
+                pending = memory.tv_contradictions.get(('viewing_tv', ident, target_id))
                 candidates.append(dict(
                     person=str(ident), target=str(target_id), source=target['source'],
+                    camera_id=str(person.get('camera_id', 'unknown')),
+                    camera_aliases=[str(value) for value in person.get('camera_ids', ())],
+                    geometry_reason=rejection,
+                    heading_source=person.get('heading_source', 'unknown'),
+                    verification_state='contradicted' if pending and pending.get('confirmed') else
+                        'pending_verification' if pending else
+                        'confirmed' if evidence.get('confirmed') else 'candidate',
+                    contradiction_hits=pending['hits'] if pending else 0,
+                    contradiction_span_s=pending['last']-pending['first'] if pending else 0.,
+                    screen_front=None if target.get('front') is None else target['front'].tolist(),
+                    screen_segment=None if target.get('footprint') is None else target['footprint'].tolist(),
+                    heading_uncertainty_deg=person.get('heading_uncertainty_deg', 12.),
                     position=person['p'].tolist(), target_position=target['p'].tolist(),
                     heading=None if person['d'] is None else person['d'].tolist(),
                     miss_degrees=math.degrees(angle) if math.isfinite(angle) else None,
@@ -638,13 +697,15 @@ class SocialNavigation(Node):
                     target_age=now-target['stamp'],
                     stable_hits=person.get('direction_hits', 0),
                     confirmed=bool(evidence.get('confirmed', False)),
+                    motion=person.get('motion_evidence'),
+                    departure=person.get('departure'),
                     measured_screen=target.get('footprint') is not None))
         self.attention_debug_pub.publish(String(data=json.dumps(dict(
-            stamp=now, candidates=candidates[:100]), allow_nan=False)))
+            stamp=now, candidates=candidates[:100], viewer_departures=memory.viewer_departures), allow_nan=False)))
 
-    def publish_markers(self, header):
+    def publish_markers(self, header, interaction_regions):
         markers = [Marker(action=Marker.DELETEALL)]
-        for index, (key, zone) in enumerate(itertools.chain(self.zones.items(), self.person_regions.items())):
+        for index, (key, zone) in enumerate(itertools.chain(interaction_regions.items(), self.person_regions.items())):
             polygon = zone['polygon']
             color = (0.9, 0.35, 0.75) if key[0] in VIEWING_KINDS else (1.0, 0.6, 0.05)
             if key[0] == 'person':
@@ -690,6 +751,7 @@ class SocialNavigation(Node):
         self.scan_candidates, self.scan_confirmed = [], []
         self.scan_stamp = -math.inf
         self.last_attention_debug = -math.inf
+        self.last_attention_tv_keys = set()
         self.observed_places.clear()
         self.pending_look = []
         self.observation_active = False

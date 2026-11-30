@@ -11,9 +11,9 @@ video{width:100%;max-height:210px;aspect-ratio:16/9;object-fit:contain;backgroun
 #leaderVideo{max-height:160px}#cameraStatus,#socialStatus{max-height:100px;overflow:auto}.media-note{margin:4px 0;font-size:12px;color:#b2c5d8}
 [hidden]{display:none!important}@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside{max-height:32vh}.media-row{grid-template-columns:1fr}#map{width:min(100%,calc(45vh * 1.333333))}#seek{width:35vw}}
 </style>
-<header><b>Phát lại robot – người</b><button id="play">▶ Chạy</button><button id="prev">◀ Bước</button><button id="next">Bước ▶</button><input id="seek" type="range" min="0" max="0" value="0"><span id="time">Chưa có dữ liệu</span><select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option><option>4</option></select><button id="png">Lưu ảnh PNG</button></header>
+<header><b>Phát lại robot – người</b><button id="play">▶ Chạy</button><button id="prev">◀ Bước</button><button id="next">Bước ▶</button><input id="seek" type="range" min="0" max="0" value="0"><span id="time">Chưa có dữ liệu</span><select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option><option>4</option></select><button id="png">Lưu ảnh PNG</button><button id="mapVideo">Xuất video bản đồ</button></header>
 <div style="padding:10px 20px;background:#1b2a39;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Bản ghi trên máy</b><select id="recordingList" aria-label="Chọn bản ghi cũ"><option value="">Đang tải…</option></select><button id="refreshRecordings">Làm mới danh sách</button><button id="openRecording">Mở bản ghi</button><button id="openFolder">Mở thư mục khác…</button><input id="folderFiles" type="file" webkitdirectory multiple hidden><small id="recordingHint"></small></div>
-<div id="status">Đang tải dữ liệu…</div><main><canvas id="map" width="1200" height="900"></canvas><aside><section><b>Camera leader</b><select id="cameraSource" aria-label="Nguồn camera"><option value="auto">Tự chọn</option><option value="detection">Video nhận diện</option><option value="raw">Video camera gốc</option></select><video id="leaderVideo" muted playsinline preload="metadata" hidden aria-label="Video camera leader"></video><img id="leaderCamera" alt="Khung nguồn camera" hidden><small class="media-note">Video đồng bộ với nút Chạy và thanh thời gian.</small><pre id="cameraStatus">Chưa có ảnh camera</pre><label><input id="socialRegions" type="checkbox" checked> Hiện vùng xã hội đã nhận diện</label><pre id="socialStatus"></pre><small>Vùng là đầu ra camera/social map đã publish, không phải vùng quét LiDAR hoặc nhãn kịch bản. Ảnh cũ luôn có nhãn tuổi dữ liệu.</small></section><hr><span class="pill">Vị trí thật Gazebo · đánh giá</span><p><b>Tiếp xúc vật lý Gazebo</b><br><small>Viền đỏ: physics ghi nhận contact. Viền cam: chỉ chồng lấn hình học ước tính. Không có contact ghi nhận chưa chứng minh luôn an toàn.</small></p><label><input type="checkbox" id="live" checked> Bám phiên đang ghi</label><p><label>Quỹ đạo <select id="trail"><option value="10">10 giây</option><option value="30" selected>30 giây</option><option value="100000">Toàn bộ (giới hạn 5000 mẫu)</option></select></label></p><p><label><input type="checkbox" id="labels"> Tên đồ vật tĩnh</label></p><select id="object"><option value="">Chọn đối tượng</option></select><pre id="details"></pre><hr><section aria-label="Đường xe thực tế đã đi"><b>Đường thực tế đã đi</b><p><label><input id="actualRoute" type="checkbox" checked> Hiện đường thực tế</label><br><label><input id="showRobots" type="checkbox" checked> Hiện hình xe</label></p><select id="actualRouteScope" aria-label="Khoảng tính đường thực tế"><option value="goal">Từ goal đang chọn</option><option value="epoch">Từ đầu lượt mô phỏng</option></select><div id="actualRouteLengths"></div><small>Nét liền đậm theo màu xe, tính từ pose Gazebo tới mốc đang xem. Bao gồm đoạn né và dao động. Đoạn thiếu mẫu trên 1 giây được ngắt.</small></section><hr><section aria-label="Đường lập kế hoạch tới goal"><b>Đường lập kế hoạch tới goal</b><p><label><input id="plannedRoute" type="checkbox" checked> Hiện đường đã lập</label></p><div id="routeLengths"></div><small>Chiều dài đường tại thời điểm đang xem. Đoạn chưa tới goal được ghi rõ. Kéo thanh thời gian để xem các lần lập lại đường.</small></section><section><b>So sánh đường tới goal</b><p><label><input id="referenceRoute" type="checkbox" checked> Hiện hai đường so sánh</label></p><div id="routeComparison"></div><small>Đen là đường chuẩn. Tím nét đứt là đường xe đã xuất. Dùng cùng điểm đầu và goal.</small></section><hr><b>LiDAR và điểm né</b><p><select id="sensorRobot"><option value="all">Cả 3 xe</option><option>robot1</option><option>robot2</option><option>robot3</option></select></p><p><label><input id="lidarRange" type="checkbox" checked> Tầm quét</label> <label><input id="lidarPoints" type="checkbox" checked> Điểm trả về</label><br><label><input id="lidarRays" type="checkbox"> Tia có điểm</label> <label><input id="escapePoints" type="checkbox" checked> Điểm né</label></p><small>Vòng: tầm tối đa, có thể bị che. Chấm: điểm LiDAR. ◇ A*: đề xuất; × MPC: điểm thực chọn. “Tia gần người” là đối chiếu hình học Gazebo, không phải nhận dạng người từ LiDAR.</small><p><label><input id="cameraConfirmRange" type="checkbox" checked> Phạm vi yêu cầu camera 3 m</label><br><small>Vòng tím quanh leader. Chỉ vật gần đường dự kiến mới được yêu cầu quan sát. Vòng hiển thị ngưỡng NK177, có thể bị che khuất.</small></p><pre id="sensorStatus"></pre><div id="robots"></div><p id="goal"></p><p id="alerts"></p><hr><small>Vòng/trục xanh: hướng đầu xe. Mũi tên đỏ: hướng di chuyển đo từ các mẫu trước. “Phải” = phía phải thân xe, không phụ thuộc góc nhìn Gazebo. Bản đồ: +X sang phải, +Y lên trên.</small><hr><label>Mở dữ liệu offline: <input type="file" id="files" multiple accept=".json,.jsonl"></label><p><small>Chọn scene.json, world_frames.jsonl và navigation.jsonl cùng phiên; hoặc mở file replay.html đã xuất.</small></p></aside><section class="media-row" aria-label="Video cửa sổ mô phỏng">
+<div id="status">Đang tải dữ liệu…</div><main><canvas id="map" width="1200" height="900"></canvas><aside><section><b>Camera leader</b><select id="cameraSource" aria-label="Nguồn camera"><option value="auto">Tự chọn</option><option value="detection">Video nhận diện</option><option value="raw">Video camera gốc</option></select><video id="leaderVideo" muted playsinline preload="metadata" hidden aria-label="Video camera leader"></video><img id="leaderCamera" alt="Khung nguồn camera" hidden><small class="media-note">Video đồng bộ với nút Chạy và thanh thời gian.</small><pre id="cameraStatus">Chưa có ảnh camera</pre><label><input id="socialRegions" type="checkbox" checked> Hiện vùng xã hội đã nhận diện</label><pre id="socialStatus"></pre><small>Vùng là đầu ra camera/social map đã publish, không phải vùng quét LiDAR hoặc nhãn kịch bản. Ảnh cũ luôn có nhãn tuổi dữ liệu.</small></section><hr><span class="pill">Vị trí thật Gazebo · đánh giá</span><p><b>Tiếp xúc vật lý Gazebo</b><br><small>Viền đỏ: physics ghi nhận contact. Viền cam: chỉ chồng lấn hình học ước tính. Không có contact ghi nhận chưa chứng minh luôn an toàn.</small></p><label><input type="checkbox" id="live" checked> Bám phiên đang ghi</label><p><label>Quỹ đạo <select id="trail"><option value="10">10 giây</option><option value="30" selected>30 giây</option><option value="100000">Toàn bộ (giới hạn 5000 mẫu)</option></select></label></p><p><label><input type="checkbox" id="labels"> Tên đồ vật tĩnh</label></p><select id="object"><option value="">Chọn đối tượng</option></select><pre id="details"></pre><hr><section aria-label="Đường xe thực tế đã đi"><b>Đường thực tế đã đi</b><p><label><input id="actualRoute" type="checkbox" checked> Hiện đường thực tế</label><br><label><input id="showRobots" type="checkbox" checked> Hiện hình xe</label></p><select id="actualRouteScope" aria-label="Khoảng tính đường thực tế"><option value="goal">Từ goal đang chọn</option><option value="epoch">Từ đầu lượt mô phỏng</option></select><div id="actualRouteLengths"></div><small>Nét liền đậm theo màu xe, tính từ pose Gazebo tới mốc đang xem. Bao gồm đoạn né và dao động. Đoạn thiếu mẫu trên 1 giây được ngắt.</small></section><hr><section aria-label="Đường lập kế hoạch tới goal"><b>Đường lập kế hoạch tới goal</b><p><label><input id="plannedRoute" type="checkbox" checked> Hiện đường đã lập</label></p><div id="routeLengths"></div><small>Chiều dài đường tại thời điểm đang xem. Đoạn chưa tới goal được ghi rõ. Kéo thanh thời gian để xem các lần lập lại đường.</small></section><section><b>So sánh đường tới goal</b><p><label><input id="referenceRoute" type="checkbox" checked> Hiện hai đường so sánh</label></p><div id="routeComparison"></div><small>Đen là đường chuẩn. Tím nét đứt là đường xe đã xuất. Dùng cùng điểm đầu và goal.</small></section><hr><b>LiDAR và điểm né</b><p><select id="sensorRobot"><option value="all">Cả 3 xe</option><option>robot1</option><option>robot2</option><option>robot3</option></select></p><p><label><input id="lidarRange" type="checkbox" checked> Tầm quét</label> <label><input id="lidarPoints" type="checkbox" checked> Điểm trả về</label><br><label><input id="lidarRays" type="checkbox"> Tia có điểm</label> <label><input id="escapePoints" type="checkbox" checked> Điểm né</label></p><small>Vòng: tầm tối đa, có thể bị che. Chấm: điểm LiDAR. ◇ Planner: đề xuất; × MPC: điểm thực chọn. “Tia gần người” là đối chiếu hình học Gazebo, không phải nhận dạng người từ LiDAR.</small><p><label><input id="cameraConfirmRange" type="checkbox" checked> Phạm vi yêu cầu camera 3 m</label><br><small>Vòng tím quanh leader. Chỉ vật gần đường dự kiến mới được yêu cầu quan sát. Vòng hiển thị ngưỡng NK177, có thể bị che khuất.</small></p><pre id="sensorStatus"></pre><div id="robots"></div><p id="goal"></p><p id="alerts"></p><hr><small>Vòng/trục xanh: hướng đầu xe. Mũi tên đỏ: hướng di chuyển đo từ các mẫu trước. “Phải” = phía phải thân xe, không phụ thuộc góc nhìn Gazebo. Bản đồ: +X sang phải, +Y lên trên.</small><hr><label>Mở dữ liệu offline: <input type="file" id="files" multiple accept=".json,.jsonl"></label><p><small>Chọn scene.json, world_frames.jsonl và navigation.jsonl cùng phiên; hoặc mở file replay.html đã xuất.</small></p></aside><section class="media-row" aria-label="Video cửa sổ mô phỏng">
 <div class="media-card"><b>Gazebo</b><video id="gazeboVideo" muted playsinline preload="metadata" hidden></video><p id="gazeboStatus" class="media-note">Bản ghi chưa có video cửa sổ Gazebo.</p></div>
 <div class="media-card"><b>RViz</b><video id="rvizVideo" muted playsinline preload="metadata" hidden></video><p id="rvizStatus" class="media-note">Bản ghi chưa có video cửa sổ RViz.</p></div>
 </section></main>
@@ -26,6 +26,13 @@ let media={streams:[],clock:[]},mediaURLs=new Map();
 let perception=[],perceptionOffset=0,perceptionStatus={};const perceptionIndex=new Map();
 let scene=null,frames=[],index=0,playing=false,offset=0,loading=false,session={},lastWall=performance.now(),accum=0;
 const $=s=>document.getElementById(s),canvas=$('map'),ctx=canvas.getContext('2d');
+let mapVideoExport=null;
+const mapVideoStatus=document.createElement('div');
+mapVideoStatus.setAttribute('role','status');
+mapVideoStatus.setAttribute('aria-live','polite');
+mapVideoStatus.style.padding='5px 12px';
+mapVideoStatus.textContent='Video bản đồ từ mốc đang xem đến cuối dữ liệu đã tải, theo tốc độ phát đã chọn. Ở mẫu cuối, nút xuất bắt đầu từ đầu bản ghi.';
+$('status').after(mapVideoStatus);
 const colors={robot1:'#df5149',robot2:'#287fd0',robot3:'#0c9d6c'};
 function active(o){return o&&o.p.every(Number.isFinite)&&o.p[2]>-5}
 function byName(f){return Object.fromEntries(f.objects.map(o=>[o.name,o]))}
@@ -46,7 +53,7 @@ function goalAt(frame){return goals.filter(g=>g.epoch===frame.epoch&&g.t<=frame.
 function drawGoal(frame,xy){let goal=goalAt(frame);$('goal').textContent=goal?`GOAL #${goal.sequence}: (${goal.xy[0].toFixed(2)}, ${goal.xy[1].toFixed(2)}) · t=${goal.t.toFixed(3)}s`:'Chưa có goal được ghi tại thời điểm này';if(!goal)return;let [x,y]=xy(...goal.xy);ctx.strokeStyle='#b51cb8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,11,0,2*Math.PI);ctx.stroke();line([[x-17,y],[x+17,y]],'#b51cb8',2);line([[x,y-17],[x,y+17]],'#b51cb8',2);ctx.fillStyle='#98129b';ctx.font='bold 15px system-ui';ctx.fillText(`GOAL #${goal.sequence} (${goal.t.toFixed(2)}s)`,x+19,y-12)}
 function indexNavigation(rows,reset=false){
  if(reset){navigation=[];navigationIndex.clear()}
- for(let event of rows){if(!['scan','astar','decision','route','desired_route','street_rule'].includes(event.kind)||!Number.isFinite(event.t)||!Number.isFinite(event.stamp))continue;
+ for(let event of rows){if(!['scan','astar','decision','route','desired_route','street_rule','global_plan'].includes(event.kind)||!Number.isFinite(event.t)||!Number.isFinite(event.stamp))continue;
   navigation.push(event);let key=`${event.epoch}:${event.robot}:${event.kind}`,list=navigationIndex.get(key)||[];list.push(event);navigationIndex.set(key,list)}
  for(let list of navigationIndex.values())list.sort((a,b)=>a.t-b.t);
 }
@@ -211,7 +218,7 @@ function drawPlannedRoutes(frame,xy){
 
 // Runs in a worker so replay controls stay responsive during map search.
 function referenceRoute(input){
- const {map,start,goal,candidate}=input;
+ const {map,start,goal,candidate,reference}=input;
  const {width:w,height:h,resolution:res,origin}=map;
  const raw=Uint8Array.from(atob(map.occupied_b64),c=>c.charCodeAt(0));
  if(raw.length!==w*h)throw Error('Kích thước map không hợp lệ');
@@ -227,10 +234,45 @@ function referenceRoute(input){
   const ymin=Math.max(0,Math.min(...corners.map(p=>p[1]))),ymax=Math.min(h-1,Math.max(...corners.map(p=>p[1])));
   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
    const p=position(y*w+x);
-   if(Math.abs(p[0]-cx)<=sx/2+res/Math.SQRT2&&Math.abs(p[1]-cy)<=sy/2+res/Math.SQRT2)raw[y*w+x]=1;
+   if(reference?.length>1||(Math.abs(p[0]-cx)<=sx/2+res/Math.SQRT2&&Math.abs(p[1]-cy)<=sy/2+res/Math.SQRT2))raw[y*w+x]=1;
   }
  }
- const blocked=new Uint8Array(raw),margin=map.clearance||.18,r=Math.ceil(margin/res),offsets=[];
+ const margin=map.clearance||.18;
+ if(reference?.length>1){
+  // Check the same swept circular footprint used to build the saved reference.
+  const exactEdge=(start,end)=>{
+   const a=local(start),b=local(end),dx=b[0]-a[0],dy=b[1]-a[1],d2=dx*dx+dy*dy;
+   if([a,b].some(p=>p[0]<margin||p[1]<margin||p[0]>w*res-margin||p[1]>h*res-margin))return false;
+   const xmin=Math.max(0,Math.floor((Math.min(a[0],b[0])-margin)/res));
+   const xmax=Math.min(w-1,Math.floor((Math.max(a[0],b[0])+margin)/res));
+   const ymin=Math.max(0,Math.floor((Math.min(a[1],b[1])-margin)/res));
+   const ymax=Math.min(h-1,Math.floor((Math.max(a[1],b[1])+margin)/res));
+   const limit=margin*margin-1e-12;
+   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
+    if(!raw[y*w+x])continue;
+    const left=x*res,right=(x+1)*res,bottom=y*res,top=(y+1)*res;
+    const pointDistance=p=>Math.max(left-p[0],0,p[0]-right)**2+Math.max(bottom-p[1],0,p[1]-top)**2;
+    if(pointDistance(a)<limit||pointDistance(b)<limit)return false;
+    let enter=0,leave=1;
+    for(const [origin,delta,lo,hi] of [[a[0],dx,left,right],[a[1],dy,bottom,top]]){
+     if(Math.abs(delta)<1e-12){if(origin<lo||origin>hi){enter=2;break;}continue;}
+     const first=(lo-origin)/delta,last=(hi-origin)/delta;
+     enter=Math.max(enter,Math.min(first,last));leave=Math.min(leave,Math.max(first,last));
+    }
+    if(enter<=leave)return false;
+    if(d2>1e-16)for(const [cx,cy] of [[left,bottom],[left,top],[right,bottom],[right,top]]){
+     const t=Math.max(0,Math.min(1,((cx-a[0])*dx+(cy-a[1])*dy)/d2));
+     if((cx-a[0]-t*dx)**2+(cy-a[1]-t*dy)**2<limit)return false;
+    }
+   }
+   return true;
+  };
+  const valid=points=>Array.isArray(points)&&points.length>1&&points.slice(1).every((p,i)=>exactEdge(points[i],p));
+  const candidate_valid=valid(candidate);
+  if(!valid(reference))return {error:'Tuyến chuẩn trong bản ghi không đạt khoảng hở trên snapshot map',candidate_valid};
+  return {points:reference,length_m:reference.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-reference[i][0],p[1]-reference[i][1]),0),candidate_valid};
+ }
+ const blocked=new Uint8Array(raw),r=Math.ceil(margin/res),offsets=[];
  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.hypot(dx,dy)*res<=margin+res/Math.SQRT2)offsets.push([dx,dy]);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   if(Math.min(x+.5,y+.5,w-x-.5,h-y-.5)*res<margin)blocked[y*w+x]=1;
@@ -284,6 +326,11 @@ function drawRouteComparison(frame,xy){
  entry.checked=Math.max(entry.checked,index);
  if(entry.arrival===null||frame.t<entry.arrival){panel.textContent='So sánh xuất hiện khi leader cách goal ≤12 cm.';return;}
  if(!scene.evaluation_map){panel.textContent='Thiếu snapshot map/vùng đặt sẵn cho so sánh. '+(scene.evaluation_map_error||'Mở lại bằng viewer hiện hành.');return;}
+ const saved=scene.benchmark_reference_route, fixedPoints=saved?.points;
+ const near=(a,b,margin)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<=margin;
+ const shared=entry.start&&fixedPoints?.length>1&&Number.isFinite(saved.length_m)
+   &&near(entry.start,fixedPoints[0],.15)&&near(goal.xy,fixedPoints.at(-1),.001);
+ const comparisonStart=shared?fixedPoints[0]:entry.start;
  const routeRows=(navigationIndex.get(`${frame.epoch}:leader:route`)||[]).concat(navigationIndex.get(`${frame.epoch}:${leader}:desired_route`)||[]);
  const routeCount=routeRows.filter(r=>r.t>=goal.t-1e-6&&r.t<=entry.arrival).length;
  if(entry.result&&entry.routeCount!==routeCount)entry.result=null;
@@ -291,11 +338,10 @@ function drawRouteComparison(frame,xy){
   entry.routeCount=routeCount;
   entry.pending=true;
   const candidates=routeRows.filter(r=>r.t>=goal.t-1e-6&&r.t<=entry.arrival&&r.points?.length>1
-   &&Math.hypot(r.points[0][0]-entry.start[0],r.points[0][1]-entry.start[1])<=.15
-   &&Math.hypot(r.points.at(-1)[0]-goal.xy[0],r.points.at(-1)[1]-goal.xy[1])<=.15);
+   &&near(r.points[0],comparisonStart,.15)&&near(r.points.at(-1),goal.xy,.15));
   const length=points=>points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
-  candidates.sort((a,b)=>length([entry.start,...a.points,goal.xy])-length([entry.start,...b.points,goal.xy]));
-  entry.candidate=candidates.length?[entry.start,...candidates[0].points,goal.xy]:null;
+  candidates.sort((a,b)=>length([comparisonStart,...a.points,goal.xy])-length([comparisonStart,...b.points,goal.xy]));
+  entry.candidate=candidates.length?[comparisonStart,...candidates[0].points,goal.xy]:null;
   entry.candidateLength=entry.candidate?length(entry.candidate):null;
   const source=`self.onmessage=e=>{try{self.postMessage((${referenceRoute.toString()})(e.data))}catch(error){self.postMessage({error:String(error)})}}`;
   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
@@ -303,7 +349,7 @@ function drawRouteComparison(frame,xy){
    const worker=new Worker(url);URL.revokeObjectURL(url);
    const finish=result=>{worker.terminate();if(routeComparisonCache.get(key)!==entry)return;entry.result=result;entry.pending=false;render();};
    worker.onmessage=e=>finish(e.data);worker.onerror=()=>finish({error:'Không chạy được bộ tính đường chuẩn'});
-   worker.postMessage({map:scene.evaluation_map,start:entry.start,goal:goal.xy,candidate:entry.candidate});
+   worker.postMessage({map:scene.evaluation_map,start:comparisonStart,goal:goal.xy,candidate:entry.candidate,reference:shared?fixedPoints:null});
   }catch(error){URL.revokeObjectURL(url);entry.result={error:String(error)};entry.pending=false;}
  }
  panel.replaceChildren();
@@ -313,7 +359,7 @@ function drawRouteComparison(frame,xy){
  if(travelled)add(`Đường thực tế leader đã đi tới lúc tới goal: ${travelled.length.toFixed(2)} m${travelled.gaps?' · có đoạn thiếu dữ liệu':''}.`);
  if(entry.pending){add('Đang tính đường chuẩn trên map…');return;}
  const result=entry.result;if(!result)return;
- if(result.error)add(result.error);else add(`Đường chuẩn trên map + vùng đặt sẵn: ${result.length_m.toFixed(2)} m.`);
+ if(result.error)add(result.error);else add(`Đường chuẩn ${shared?'chung của benchmark':'trên map + vùng đặt sẵn'} dài ${result.length_m.toFixed(2)} m.`);
  if(entry.candidate){
   add(`Đường ngắn nhất xe đã xuất cùng đầu–goal: ${entry.candidateLength.toFixed(2)} m${result.candidate_valid?'':' · đi qua vùng cấm chuẩn'}.`);
   if(!result.error&&result.candidate_valid)add(`Chênh lệch: ${(entry.candidateLength-result.length_m).toFixed(2)} m.`);
@@ -329,6 +375,18 @@ function drawRouteComparison(frame,xy){
 
 function drawSensors(frame,xy,s){
  let status=[],selection=$('sensorRobot').value;sensorLabels=[];
+ const globalPlan=telemetryAt('leader','global_plan',frame)?.plan;
+ if(scene.global_route){
+  status.push(`Tìm đường toàn cục ${scene.global_route.mode.toUpperCase()} — ${scene.global_route.label}`);
+  if(globalPlan){
+   const labels={found:'đã tìm được đường',no_route:'không tìm được đường',timeout:'hết thời gian tính',
+    sweep_rejected:'đường bị loại khi kiểm khoảng hở',grid_sweep_rejected:'đường bị loại khi kiểm lưới'};
+   const fields=[labels[globalPlan.status]||globalPlan.status];
+   if(Number.isFinite(globalPlan.search_ms))fields.push(`${globalPlan.search_ms.toFixed(1)} ms tìm đường`);
+   if(Number.isFinite(globalPlan.verified_length_m))fields.push(`${globalPlan.verified_length_m.toFixed(2)} m sau kiểm tra`);
+   status.push(`  Lần tính gần nhất (${globalPlan.scope}): ${fields.join(' · ')}`);
+  }
+ }
  const leader=frame.objects.find(o=>o.name===(scene.leader||'robot3'));
  if(leader&&$('cameraConfirmRange').checked){
   const center=xy(...leader.p);
@@ -379,11 +437,21 @@ function drawSensors(frame,xy,s){
   if(!$('escapePoints').checked)continue;
   if(astar?.goal&&frame.t-astar.stamp<=.65){ctx.save();ctx.setLineDash([6,4]);line(astar.points.map(p=>xy(...p)),color,2);ctx.restore();
    let base=poseAt(robot,astar.stamp,frame.epoch),side='';if(base){let a=Math.atan2(astar.goal[1]-base[1],astar.goal[0]-base[0])-base[5],x=Math.cos(a),y=Math.sin(a);side=Math.abs(y)>.6?(y>0?'trái':'phải'):(x>0?'trước':'sau')}
-   marker(astar.goal,xy,color,`${robot} A* ${side}`,true);status.push(`  A* ${side}: (${astar.goal.map(v=>v.toFixed(2)).join(', ')}) @${astar.stamp.toFixed(2)}s`)}
+   const method=decision?.search?.planner||scene.escape_planner||'astar';
+   const labels={acceleration_robust_rejoin:'Né 0',astar:'A*',space_time_rrt_star:'RRT* không gian–thời gian'};
+   const planner=labels[method]||method;
+   marker(astar.goal,xy,color,`${robot} ${planner} ${side}`,true);status.push(`  ${planner} ${side}: (${astar.goal.map(v=>v.toFixed(2)).join(', ')}) @${astar.stamp.toFixed(2)}s`)}
+  if(decision?.search?.planner){const search=decision.search;status.push(`  Bộ né: ${search.planner}; nguồn lệnh: ${search.selected_source||'chưa chọn'}; tìm đường: ${Number(search.elapsed_ms||0).toFixed(1)}ms`);
+   if(search.planner==='acceleration_robust_rejoin'){
+    const proposal=search.attempts?.find(item=>item.found);
+    if(Number.isFinite(proposal?.rejoin_distance_m))status.push(`  Điểm né cách tuyến ${proposal.rejoin_distance_m.toFixed(2)} m`);
+    if(Number.isFinite(proposal?.robust_margin_m))status.push(`  Khoảng hở nhỏ nhất trong kịch bản thử ${proposal.robust_margin_m.toFixed(2)} m`);
+   }
+  }
   if(decision?.goal&&frame.t-decision.stamp<=.35){marker(decision.goal,xy,color,`${robot} MPC ${decision.stops?'điểm dừng':'đang thoát'}`,false);status.push(`  MPC chọn: (${decision.goal.map(v=>v.toFixed(2)).join(', ')})${decision.terminal_safe?' · có chỗ chờ':' · chưa có chỗ chờ'}`)}
  }
  if(recorderStatus.error||recorderStatus.dropped)status.push(`Bộ ghi: ${recorderStatus.error||'đang ghi'}, bỏ do hàng đợi ${recorderStatus.dropped||0} mẫu`);
- $('sensorStatus').textContent=(navigation.length?'':'Bản ghi chưa có dữ liệu LiDAR/A*. Cần ghi phiên mới.\n')+status.join('\n');
+ $('sensorStatus').textContent=(navigation.length?'':'Bản ghi chưa có dữ liệu LiDAR/đường né. Cần ghi phiên mới.\n')+status.join('\n');
 }
 function indexPerception(rows,reset=false){
  if(reset){perception=[];perceptionIndex.clear()}
@@ -494,10 +562,12 @@ $('refreshRecordings').onclick=refreshRecordings;
 $('openRecording').onclick=()=>{let url=new URL(location.href);url.search='';if($('recordingList').value)url.searchParams.set('recording',$('recordingList').value);location.assign(url.href)};
 $('openFolder').onclick=()=>{$('folderFiles').value='';$('folderFiles').click()};
 async function loadFiles(files){
+ if(mapVideoExport){mapVideoStatus.textContent='Dừng và lưu video trước khi mở bản ghi khác.';return}
  const wanted=new Set(['scene.json','world_frames.jsonl','goals.jsonl','navigation.jsonl','navigation_status.json','session.json','perception.jsonl','perception_status.json']);
  let selected=[...files].filter(f=>wanted.has(f.name));
  let roots=new Set(selected.map(f=>(f.webkitRelativePath||f.name).split('/').slice(0,-1).join('/')));
  if(roots.size>1){alert('Hãy chọn đúng một thư mục bản ghi, không chọn thư mục chứa nhiều bản ghi.');return}
+ $('mapVideo').disabled=true;
  let data={scene:null,frames:[],goals:[],navigation:[],perception:[]};
  const jsonl=text=>{let lines=text.split('\n'),last=lines.pop();let result=lines.filter(l=>l.trim()).map(l=>JSON.parse(l));if(last.trim()){try{result.push(JSON.parse(last))}catch(e){/* snapshot of an incomplete live tail */}}return result};
  try{
@@ -506,10 +576,132 @@ async function loadFiles(files){
   for(let url of mediaURLs.values())URL.revokeObjectURL(url);mediaURLs.clear();let videoManifest=[...files].find(f=>f.name==='manifest.json'&&(f.webkitRelativePath||'').includes('/media/'));if(videoManifest){data.media=JSON.parse(await videoManifest.text());for(let f of files)if(/\.(mp4|webm)$/i.test(f.name)&&(f.webkitRelativePath||'').includes('/media/'))mediaURLs.set(f.name,URL.createObjectURL(f))}
   offline=true;while(loading)await new Promise(resolve=>setTimeout(resolve,20));playing=false;accum=0;$('play').textContent='▶ Chạy';$('live').checked=false;accept(data);$('recordingHint').textContent='Đang xem thư mục đã chọn trên máy (ảnh chụp dữ liệu khi mở).';
  }catch(e){alert('Không mở được bản ghi: '+e.message)}
+ finally{$('mapVideo').disabled=false}
 }
 $('folderFiles').onchange=()=>loadFiles($('folderFiles').files);
-async function poll(){if(location.protocol==='file:'||EMBEDDED||offline||loading)return;loading=true;try{if(!scene){let loadedScene=await(await fetch(api('/scene'))).json();if(offline)return;scene=loadedScene;populate()}let data=await(await fetch(api(`/frames?offset=${offset}`))).json();if(offline)return;if(data.reset){routeComparisonCache.clear();frames=[];index=0;indexNavigation([],true);navigationOffset=0;perceptionOffset=0;indexPerception([],true)}offset=data.offset;let tail=index>=frames.length-2;frames.push(...data.frames);let nav=await(await fetch(api(`/navigation?offset=${navigationOffset}`))).json();navigationOffset=nav.offset;indexNavigation(nav.navigation,nav.reset);recorderStatus=await(await fetch(api('/navigation-status'))).json();let vision=await(await fetch(api(`/perception?offset=${perceptionOffset}`))).json();perceptionOffset=vision.offset;indexPerception(vision.perception,vision.reset);perceptionStatus=await(await fetch(api('/perception-status'))).json();media=await(await fetch(api('/media'))).json();session=await(await fetch(api('/session'))).json();goals=await(await fetch(api('/goals'))).json();if(tail&&$('live').checked)index=frames.length-1;if(data.frames.length)populate();render()}catch(e){$('status').textContent='Chưa đọc được phiên: '+e.message}finally{loading=false}}
+async function poll(){if(location.protocol==='file:'||EMBEDDED||offline||loading||mapVideoExport)return;loading=true;try{if(!scene){let loadedScene=await(await fetch(api('/scene'))).json();if(offline)return;scene=loadedScene;populate()}let data=await(await fetch(api(`/frames?offset=${offset}`))).json();if(offline)return;if(data.reset){routeComparisonCache.clear();frames=[];index=0;indexNavigation([],true);navigationOffset=0;perceptionOffset=0;indexPerception([],true)}offset=data.offset;let tail=index>=frames.length-2;frames.push(...data.frames);let nav=await(await fetch(api(`/navigation?offset=${navigationOffset}`))).json();navigationOffset=nav.offset;indexNavigation(nav.navigation,nav.reset);recorderStatus=await(await fetch(api('/navigation-status'))).json();let vision=await(await fetch(api(`/perception?offset=${perceptionOffset}`))).json();perceptionOffset=vision.offset;indexPerception(vision.perception,vision.reset);perceptionStatus=await(await fetch(api('/perception-status'))).json();media=await(await fetch(api('/media'))).json();session=await(await fetch(api('/session'))).json();goals=await(await fetch(api('/goals'))).json();if(tail&&$('live').checked)index=frames.length-1;if(data.frames.length)populate();render()}catch(e){$('status').textContent='Chưa đọc được phiên: '+e.message}finally{loading=false}}
 $('play').onclick=()=>{playing=!playing;$('live').checked=false;$('play').textContent=playing?'⏸ Dừng':'▶ Chạy';lastWall=performance.now();render()};$('seek').oninput=()=>{index=+$('seek').value;playing=false;$('live').checked=false;$('play').textContent='▶ Chạy';render()};for(let [name,delta] of [['prev',-1],['next',1]])$(name).onclick=()=>{index=Math.max(0,Math.min(frames.length-1,index+delta));playing=false;accum=0;$('play').textContent='▶ Chạy';$('live').checked=false;render()};for(let n of ['actualRoute','showRobots','actualRouteScope','referenceRoute','plannedRoute','trail','labels','object','sensorRobot','lidarRange','cameraConfirmRange','lidarPoints','lidarRays','escapePoints','socialRegions','cameraSource'])$(n).onchange=render;
+function mapVideoFormat(){
+ const formats=['video/mp4;codecs=avc1.42E01E','video/mp4',
+                'video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ return formats.find(type=>MediaRecorder.isTypeSupported(type));
+}
+
+function releaseMapVideo(job){
+ for(const track of job.stream.getTracks())track.stop();
+ for(const [control,disabled] of job.controls)control.disabled=disabled;
+ if(mapVideoExport===job)mapVideoExport=null;
+ $('mapVideo').disabled=false;
+ $('mapVideo').textContent='Xuất video bản đồ';
+}
+
+function stopMapVideoExport(){
+ const job=mapVideoExport;
+ if(!job||job.stopping)return;
+ job.stopping=true;
+ playing=false;
+ accum=0;
+ $('play').textContent='▶ Chạy';
+ $('mapVideo').disabled=true;
+ for(const id of ['leaderVideo','gazeboVideo','rvizVideo'])$(id).pause();
+ // Allow captureStream to capture the final rendered frame before closing.
+ setTimeout(()=>{
+  if(job.recorder.state!=='inactive')job.recorder.stop();
+ },120);
+}
+
+function startMapVideoExport(){
+ if(mapVideoExport){stopMapVideoExport();return;}
+ if(!scene||frames.length<2){
+  mapVideoStatus.textContent='Cần ít nhất hai mẫu vị trí để xuất video.';
+  return;
+ }
+ if(loading){
+  mapVideoStatus.textContent='Đang tải dữ liệu bản ghi. Hãy bấm xuất khi tải xong.';
+  return;
+ }
+ if(!canvas.captureStream||typeof MediaRecorder==='undefined'){
+  mapVideoStatus.textContent='Trình duyệt này chưa hỗ trợ ghi video canvas. Hãy mở bằng Chrome hoặc Firefox có MediaRecorder.';
+  return;
+ }
+ const mimeType=mapVideoFormat();
+ if(!mimeType){
+  mapVideoStatus.textContent='Trình duyệt chưa có bộ mã hóa MP4 hoặc WebM khả dụng.';
+  return;
+ }
+ if(index>=frames.length-1)index=0;
+ const job={stream:null,recorder:null,chunks:[],controls:[],
+            endIndex:frames.length-1,start:frames[index],
+            speed:Number($('speed').value),stopping:false,failed:false};
+ try{
+  render();
+  job.stream=canvas.captureStream(30);
+  job.recorder=new MediaRecorder(job.stream,{mimeType,videoBitsPerSecond:5000000});
+  job.recorder.ondataavailable=event=>{
+   if(event.data.size)job.chunks.push(event.data);
+  };
+  job.recorder.onerror=event=>{
+   job.failed=true;
+   mapVideoStatus.textContent='Lỗi xuất video. '+(event.error?.message||'Bộ mã hóa đã dừng.');
+   stopMapVideoExport();
+  };
+  job.recorder.onstop=()=>{
+   if(!job.failed&&job.chunks.length){
+    const blob=new Blob(job.chunks,{type:job.recorder.mimeType});
+    const extension=blob.type.startsWith('video/mp4')?'mp4':'webm';
+    const filename=`ban_do_2D_epoch${job.start.epoch}_${job.start.t.toFixed(3)}s_den_epoch${frames[index].epoch}_${frames[index].t.toFixed(3)}s_${job.speed}x.${extension}`;
+    const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download=filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    mapVideoStatus.textContent='Đã xuất '+filename+' · '+(blob.size/1048576).toFixed(1)+' MB. File lưu trong thư mục tải xuống của trình duyệt.';
+   }else if(!job.failed){
+    mapVideoStatus.textContent='Bộ mã hóa chưa tạo được khung video. Hãy thử lại bằng trình duyệt khác.';
+   }
+   releaseMapVideo(job);
+  };
+  for(const id of ['play','prev','next','seek','speed','live','recordingList',
+                   'refreshRecordings','openRecording','openFolder','folderFiles','files']){
+   const control=$(id);
+   job.controls.push([control,control.disabled]);
+   control.disabled=true;
+  }
+  mapVideoExport=job;
+  job.recorder.start(1000);
+  $('live').checked=false;
+  accum=0;
+  lastWall=performance.now();
+  playing=true;
+  $('play').textContent='⏸ Dừng';
+  $('mapVideo').textContent='Dừng và lưu video';
+  mapVideoStatus.textContent=`Đang xuất bản đồ ${mimeType.startsWith('video/mp4')?'MP4':'WebM'} từ ${job.start.t.toFixed(3)} s đến ${frames[job.endIndex].t.toFixed(3)} s, tốc độ ${job.speed}×. Video tự lưu khi phát đến cuối.`;
+ }catch(error){
+  playing=false;
+  $('play').textContent='▶ Chạy';
+  if(job.stream)releaseMapVideo(job);
+  mapVideoStatus.textContent='Không xuất được video. '+error.message;
+ }
+}
+
+$('mapVideo').onclick=startMapVideoExport;
+document.addEventListener('visibilitychange',()=>{
+ const job=mapVideoExport;
+ if(!job||job.stopping)return;
+ if(document.hidden&&job.recorder.state==='recording'){
+  job.recorder.pause();
+  playing=false;
+  mapVideoStatus.textContent='Xuất video đang tạm dừng khi tab bị ẩn. Mở lại tab để tiếp tục.';
+ }else if(!document.hidden&&job.recorder.state==='paused'){
+  job.recorder.resume();
+  lastWall=performance.now();
+  playing=true;
+  mapVideoStatus.textContent='Đang tiếp tục xuất video bản đồ.';
+ }
+});
+
 function replayPNGCanvas(){
  let image=$('leaderVideo');if(image.hidden||image.readyState<2||!image.videoWidth)return canvas;
  let output=document.createElement('canvas');output.width=canvas.width+400;output.height=canvas.height;
@@ -524,7 +716,31 @@ function replayPNGCanvas(){
 }
 $('png').onclick=()=>{let a=document.createElement('a');a.download=`replay_epoch${frames[index]?.epoch}_t${frames[index]?.t.toFixed(3)}.png`;a.href=replayPNGCanvas().toDataURL('image/png');a.click()};
 $('files').onchange=()=>loadFiles($('files').files);
-function animate(now){if(playing&&frames.length){accum+=(now-lastWall)/1000*Number($('speed').value);let changed=false;while(index<frames.length-1){let dt=frames[index+1].epoch===frames[index].epoch?Math.max(.001,frames[index+1].t-frames[index].t):.1;if(accum<dt)break;accum-=dt;index++;changed=true}if(index===frames.length-1){playing=false;accum=0;$('play').textContent='▶ Chạy';for(let id of ['leaderVideo','gazeboVideo','rvizVideo'])$(id).pause()}if(changed)render()}lastWall=now;requestAnimationFrame(animate)}
+function animate(now){
+ if(playing&&frames.length){
+  accum+=(now-lastWall)/1000*Number($('speed').value);
+  const endIndex=mapVideoExport?mapVideoExport.endIndex:frames.length-1;
+  let changed=false;
+  while(index<endIndex){
+   const dt=frames[index+1].epoch===frames[index].epoch?
+     Math.max(.001,frames[index+1].t-frames[index].t):.1;
+   if(accum<dt)break;
+   accum-=dt;
+   index++;
+   changed=true;
+  }
+  if(changed)render();
+  if(index===endIndex){
+   playing=false;
+   accum=0;
+   $('play').textContent='▶ Chạy';
+   for(const id of ['leaderVideo','gazeboVideo','rvizVideo'])$(id).pause();
+   stopMapVideoExport();
+  }
+ }
+ lastWall=now;
+ requestAnimationFrame(animate);
+}
 refreshRecordings();
 if(EMBEDDED){$('live').checked=false;accept(EMBEDDED)}else{poll();setInterval(poll,1000)}requestAnimationFrame(animate);
 </script></html>

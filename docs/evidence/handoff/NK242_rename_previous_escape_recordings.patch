@@ -1,0 +1,44 @@
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,14 +8,22 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK241 — tên thuật toán và đích trong tên bản ghi
++### Mới nhất NK242 — đổi tên các bản ghi Né đã hoàn tất
++
++Đã đổi sáu thư mục còn mang tên `Dynamic_Ne1`–`Dynamic_Ne5` sang tên
++thuật toán và nhãn `Goal`. Dùng `benchmark_goal` trong bản ghi để xác
++định đích cũ tại (-6,010 m, 2,993 m). Viewer vẫn mở được qua đường dẫn cũ
++nhờ `.recording_aliases`. Các lượt mới đặt tên theo NK241.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK241 — tên thuật toán và đích trong tên bản ghi
+ 
+ Khi kết thúc lượt Né 1–12, `scripts/recording_names.py` đặt tên thư mục
+ theo thuật toán. `--auto-goal`, `--auto-goal goal1` và `--auto-goal goal2`
+ lần lượt thêm `Goal`, `Goal1` và `Goal2` sau tên thuật toán. Ví dụ
+ `Dynamic_RRTstar_Goal2_29-11-2026_15h32m00s_120s`. Lệnh chạy và vị trí
+ đích xem ở README mục 3A.4. Đã kiểm tĩnh, chưa chạy pytest hay Gazebo.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao](docs/evidence/handoff/NK241_algorithm_recording_names.md).
+ 
+ ### NK240 — thêm Goal 1 và Goal 2 trên map động
+ 
+@@ -11674,3 +11682,16 @@
+ - Cập nhật ví dụ ở README 3A.4 và ca hồi quy tên bản ghi. Kiểm AST,
+   đối chiếu 12 mã và 3 preset, kiểm áp patch từ backup. Chưa chạy pytest,
+   build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK241_algorithm_recording_names.md).
++
++### NK242 — 29/11/2026 — Đổi tên các bản ghi Né đã chạy
++
++- Backup `backups/20261129_153716_643651_nk242_rename_previous_escape_recordings`
++  đã verify 1273 tệp. Metadata gốc và bảng đổi tên lưu trong thư mục
++  `recording_name_changes/` bên trong backup.
++- Đổi sáu thư mục đã hoàn tất từ mã Né sang `Astar` (hai bản), `RRTstar`,
++  `SIPP-IP`, `ST-RRT-Bidir` và `T-MPC-Guidance`. Cả sáu mang nhãn `Goal`
++  theo metadata hoặc tọa độ auto goal cũ. Giữ ngày, giờ, thời lượng và dữ
++  liệu đo. Cập nhật `recording_final_name`, chuyển alias từ tên tạm và
++  tạo alias từ tên hoàn tất cũ sang tên mới.
++- Đã kiểm sáu thư mục và 12 alias. Lượt Né 6 đang ghi khi thao tác.
++  Chưa chạy pytest, build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK242_rename_previous_escape_recordings.md).

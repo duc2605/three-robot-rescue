@@ -1,0 +1,1206 @@
+--- a/README.md
++++ b/README.md
+@@ -59,7 +59,7 @@
+ - [2. Map tĩnh](#2-map-tĩnh)
+ - [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
+ - [3B. Lô 1 controller nghiên cứu vùng xã hội](#3b-lô-1--năm-controller-nghiên-cứu-vùng-xã-hội)
+-- [3C. Lô 2 controller nghiên cứu vùng xã hội](#3c-lô-2--robot-đồng-hành-điều-phối-và-ds-rnn)
++- [3C. Lô 2–3 controller nghiên cứu vùng xã hội](#3c-lô-2--robot-đồng-hành-điều-phối-và-ds-rnn)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ 
+ ## 1. Map động
+@@ -1042,6 +1042,125 @@
+ Ca suy luận checkpoint cần PyTorch và file model. Các nhóm còn thiếu adapter,
+ model hoặc nguồn được ghi theo mã trong
+ [danh mục 30 nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
++
++### 3C.1. Lô 3 — SARL, AttnGraph và đối chứng CADRL
++
++| Mã | Trạng thái và checkpoint |
++|---|---|
++| `sp14` | Adapter offline cho 15 đặc trưng CADRL và điểm giá trị thấp nhất giữa các láng giềng. Runner đang tắt vì tại revision `930381a…` thiếu checkpoint công khai và giấy phép. `SOCIAL_SP14_CHECKPOINT` là tên dành cho tích hợp sau. [Kho CADRL gốc](https://github.com/ChanganVR/CADRL) |
++| `sp15` | Đối chứng luật SA-CADRL. Gặp đối đầu thì ưu tiên qua phải, vượt tác tử chậm cùng chiều thì ưu tiên trái, cắt ngang thì nhường. File MIT `4_agents_policy_iter_1300.p` khớp revision và SHA đã ghi, nhưng PyTorch từ chối với `weights_only=True`. Biến `SOCIAL_SP15_CHECKPOINT` dành cho truy xuất nguồn, runtime luật tự chạy. [Bài SA-CADRL](https://arxiv.org/abs/1703.08862), [mã và model MIT ACL](https://github.com/mit-acl/gym-collision-avoidance/tree/903564097509e3fbdbbb850a3a89729a28377b81) |
++| `sp16` | Mỗi robot chấm tập lệnh omni riêng từ trạng thái các người/robot lân cận. Kiến trúc SARL của CrowdNav và trọng số holonomic do RAISE-Lab huấn luyện lại theo chế độ curriculum + diverse. `SOCIAL_SP16_CHECKPOINT` trỏ tới `rl_model.pth`. [CrowdNav](https://github.com/vita-epfl/CrowdNav/tree/20d678085c06831e658a65b9e20c8bb6f6ecdc10), [RAISE-Lab](https://github.com/RAISE-Lab/soc-nav-training/tree/8491d9c02eb7c802d7d0c3db0c4e350434998299) |
++| `sp18` | GST dự báo 5 vị trí tương lai ở bước 0,25 s từ lịch sử capture, AttnGraph dùng dự báo và cập nhật trạng thái hồi tiếp riêng từng robot. Dùng cặp checkpoint gốc non-rand. Khi chưa đủ lịch sử, policy lặp vị trí người vừa thấy và báo `sp18_policy_observing`. Cần `SOCIAL_SP18_SOURCE`, `SOCIAL_SP18_CHECKPOINT` và `SOCIAL_SP18_GST_CHECKPOINT`. [Kho tác giả](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph/tree/390773137be04ed14e27620dc5fd7c5e1a5b1f62) |
++
++Các mode đang bật dùng chung đích cục bộ, LiDAR và giới hạn vận tốc của
++adapter ROS. Mỗi lượt runner tự tạo bản ghi và in lệnh viewer. Dùng cùng
++map, goal và điều kiện ban đầu để so sánh với Lô 1–2.
++
++#### sp14 — Kiểm tra adapter offline
++
++```bash
++cd ~/three-robot-rescue
++python3 -m pytest -q scripts/tests/test_social_papers_batch3.py -k cadrl_adapter
++```
++
++Lệnh `bash scripts/run_simulation.sh sp14 social_scene:=walkers` dừng tại
++kiểm tra catalog sau khi source workspace. Trạng thái checkpoint và giấy
++phép nằm ở [danh mục nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
++
++#### sp15 — SA-CADRL theo luật
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++bash scripts/run_simulation.sh sp15 social_scene:=walkers
++```
++
++#### sp16 — SARL với checkpoint RAISE-Lab
++
++Khối dùng PyTorch CPU trên Ubuntu x86_64. Runner kiểm SHA-256 trước khi
++tạo bản ghi.
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++social_model_dir="$HOME/.local/share/three-robot-rescue/social-papers"
++mkdir -p "$social_model_dir"
++/usr/bin/python3 -m pip install --target "$social_model_dir/torch-cpu" \
++  'torch==2.8.0+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
++export PYTHONPATH="$social_model_dir/torch-cpu${PYTHONPATH:+:$PYTHONPATH}"
++export SOCIAL_SP16_CHECKPOINT="$social_model_dir/rl_model.pth"
++curl --fail --location \
++  'https://raw.githubusercontent.com/RAISE-Lab/soc-nav-training/8491d9c02eb7c802d7d0c3db0c4e350434998299/CrowdNav/crowd_nav/data/sarl_curr_div/rl_model.pth' \
++  --output "$SOCIAL_SP16_CHECKPOINT"
++bash scripts/run_simulation.sh sp16 social_scene:=walkers
++```
++
++#### sp18 — AttnGraph và GST
++
++Checkpoint policy, checkpoint GST và nguồn GST trong cùng revision được
++kiểm SHA-256 khi chạy. Khối dưới tự lấy checkout mới nếu thư mục đích
++chưa có.
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++social_model_dir="$HOME/.local/share/three-robot-rescue/social-papers"
++mkdir -p "$social_model_dir"
++/usr/bin/python3 -m pip install --target "$social_model_dir/torch-cpu" \
++  'torch==2.8.0+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
++export PYTHONPATH="$social_model_dir/torch-cpu${PYTHONPATH:+:$PYTHONPATH}"
++export SOCIAL_SP18_SOURCE="$social_model_dir/CrowdNav_Prediction_AttnGraph"
++if [ ! -d "$SOCIAL_SP18_SOURCE/.git" ]; then
++  git clone --filter=blob:none --no-checkout \
++    https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph.git "$SOCIAL_SP18_SOURCE"
++fi
++git -C "$SOCIAL_SP18_SOURCE" checkout --detach 390773137be04ed14e27620dc5fd7c5e1a5b1f62
++export SOCIAL_SP18_CHECKPOINT="$SOCIAL_SP18_SOURCE/trained_models/GST_predictor_non_rand/checkpoints/41200.pt"
++gst_model="100-gumbel_social_transformer-faster_lstm-lr_0.001-init_temp_0.5-edge_head_0-ebd_64-snl_1-snh_8-seed_1000"
++export SOCIAL_SP18_GST_CHECKPOINT="$SOCIAL_SP18_SOURCE/gst_updated/results/$gst_model/sj/checkpoint/epoch_100.pt"
++bash scripts/run_simulation.sh sp18 social_scene:=walkers
++```
++
++#### Test Lô 1–3 và hồi quy Paper1–8
++
++Dùng các biến checkpoint và PyTorch CPU ở khối `sp16`, `sp17`, `sp18`
++để chạy cả ca suy luận. Các ca có model được đánh dấu skip nếu thiếu
++biến môi trường hoặc PyTorch.
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++export PYTHONPATH="$PWD/social_navigation_planner${PYTHONPATH:+:$PYTHONPATH}"
++python3 -m pytest -q -p no:cacheprovider \
++  scripts/tests/test_social_paper_controllers.py scripts/tests/test_social_papers_followup.py \
++  scripts/tests/test_social_papers_batch3.py scripts/tests/test_social_benchmark.py \
++  scripts/tests/test_recording_names.py \
++  social_navigation_planner/test/test_paper1_gwo_woa.py \
++  social_navigation_planner/test/test_paper2_apf_mpc.py \
++  social_navigation_planner/test/test_paper_behavior.py \
++  social_navigation_planner/test/test_comparison_methods.py \
++  social_navigation_planner/test/test_paper_replacements.py \
++  social_navigation_planner/test/test_comparison_adapter.py \
++  social_navigation_planner/test/test_independent_papers.py
++```
+ 
+ ## 4. Test — không mở Gazebo
+ 
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8803,3 +8803,20 @@
+ `5,66 × 10⁻⁷` ở đầu ra trước giới hạn tốc độ. Cần kiểm chứng trong Gazebo
+ và chạy lặp cùng goal để so thời gian đến đích, quãng đường và xâm phạm
+ vùng xã hội. [Minh chứng và giới hạn](docs/evidence/handoff/NK233_social_papers_followup.md).
++
++### Thêm đối chứng quy tắc xã hội, SARL và dự báo quỹ đạo GST
++
++Lô trước có suy luận DS-RNN từ vị trí người quan sát hiện tại. Lô này
++bổ sung ba backend để đối chiếu dưới cùng cấu hình omni và cảm biến.
++`sp15` áp quy tắc đi phải khi ngược chiều, vượt trái và nhường khi giao
++cắt. `sp16` chọn lệnh theo hàm giá trị dùng attention giữa các láng
++giềng, với checkpoint SARL do RAISE-Lab huấn luyện lại. `sp18` thêm dự
++báo GST từ lịch sử camera vào policy AttnGraph, giữ bộ nhớ riêng từng
++robot. Kho CADRL gốc thiếu model và giấy phép nên `sp14` chỉ có phần
++chuyển đổi đặc trưng và chọn action đã kiểm offline.
++
++113 ca pytest đạt. Offline, đối chiếu với triển khai nguồn cho chênh
++lệch tuyệt đối tối đa `2.38e-07` ở giá trị SARL và `1.43e-06` ở đầu ra
++AttnGraph. Cần chạy Gazebo trên cùng map, goal và điều kiện ban đầu để
++đo thời gian, khoảng hở và tỷ lệ hoàn thành bằng bộ đo #30.
++[Minh chứng và giới hạn](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,19 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK233 — bốn controller xã hội bổ sung
++### Mới nhất NK234 — adapter RL và đối chứng luật Lô 3
++
++`social_benchmark/crowd_value.py` có adapter chấm hành động CADRL/SARL.
++`sp14` chỉ chạy test offline vì nguồn ghim thiếu checkpoint và giấy phép.
++`sp15` dùng luật trong `social_norms.py` sau khi PyTorch từ chối pickle
++MIT cũ. `sp16` chạy kiến trúc SARL với trọng số holonomic RAISE-Lab huấn
++luyện lại. `sp18` chạy đủ policy AttnGraph và GST từ cùng revision, nhận
++lịch sử capture qua `social_paper_node.py`. Điều kiện nguồn, biến môi
++trường và SHA ở catalog. Lệnh chạy/ghi bản và pytest ở mục 3C.1 README.
++113 pytest đạt, gồm suy luận thật và hồi quy Paper1–8. Cần chạy kiểm chứng
++ROS2/Gazebo và benchmark cùng map/goal. [Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK233 — bốn controller xã hội bổ sung
+ 
+ `sp09`, `sp23`, `sp25` chạy qua `social_benchmark/coordination.py`.
+ `sp17` dùng `social_benchmark/dsrnn.py` với checkpoint holonomic `27776.pt`
+@@ -11432,3 +11444,30 @@
+ shell và diff. Chưa chạy build, ROS2/Gazebo hoặc benchmark thực nghiệm.
+ Lệnh và giả thiết ở mục 3C của README.
+ [Bàn giao lượt sửa](docs/evidence/handoff/NK233_social_papers_followup.md).
++
++### NK234 — 29/11/2026 — Adapter CADRL, SA-CADRL, SARL và AttnGraph
++
++Tiếp tục Lô 3 theo bốn paper. Snapshot trước sửa
++`backups/20261129_122531_731950_nk234_rl_adapters_batch3` xác minh SHA và
++manifest thành công cho 1239 file.
++
++- `sp14` ChanganVR có mã huấn luyện, không có tag/release, file checkpoint
++  hay giấy phép tại nguồn ghim. Adapter offline xuất 15 đặc trưng theo
++  hướng goal, chọn hành động theo điểm cặp thấp nhất và áp giới hạn omni.
++  Dùng evaluator hình học ở test. Runtime bị chặn.
++- `sp15` kiểm tra blob và SHA của model MIT cũ. `weights_only=True` trả lỗi
++  `UnpicklingError`. Đối chứng luật độc lập triển khai đi phải khi đối đầu,
++  vượt trái và nhường luồng cắt ngang. Mã theo luật xuất hiện trong bản ghi.
++- `sp16` pin mã CrowdNav MIT và dùng model MIT do RAISE-Lab huấn luyện
++  lại. Runner kiểm SHA trước khi tạo phiên. Ba xe chấm lệnh riêng theo
++  đặc trưng quanh goal và dòng người. Guard map/LiDAR/đội xe hiện có tiếp tục
++  áp dụng với lệnh cuối.
++- `sp18` kiểm cặp non-rand actor/GST. GST dùng nguồn ghim và tiền xử lý
++  capture 4 Hz. AttnGraph đưa vị trí dự báo vào 20 slot mỗi robot, giữ GRU
++  độc lập. Khi đủ ít nhất hai mẫu thời gian hợp lệ, GST dự báo 5 bước.
++  Phiên ghi mã quyết định, revision và SHA.
++
++Đã chạy 113 pytest gồm Lô 1–3, công cụ đọc/đặt tên bản ghi và hồi quy
++Paper1–8. Offline, độ lệch tuyệt đối lớn nhất với mã gốc là `2.38e-07`
++cho giá trị SARL và `1.43e-06` cho action mean AttnGraph. Chưa chạy build,
++Gazebo hay benchmark. [Bàn giao và minh chứng](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
+--- /dev/null
++++ b/docs/references/ATTNGRAPH_LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2023 Shuijing Liu
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- /dev/null
++++ b/docs/references/RAISE_SARL_LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2022 adamsigal
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- /dev/null
++++ b/docs/references/SARL_LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2018 VITA lab at EPFL
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- a/docs/references/SOCIAL_PAPER_CATALOG.md
++++ b/docs/references/SOCIAL_PAPER_CATALOG.md
+@@ -19,11 +19,11 @@
+ | sp11 | `learning_needs_upstream` | Có nguồn. Purdue SAMARL project page found. Exact source repository, checkpoint and license remain unresolved. | [Nguồn 1](https://sites.google.com/view/samarl) |
+ | sp12 | `learning_needs_upstream` | Có nguồn. Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and upstream. | [Nguồn 1](https://arxiv.org/abs/2409.11561) |
+ | sp13 | `learning_needs_upstream` | Có nguồn liên quan. Inria report identifies HAMRON and says ICRA2026 submission was under review. Exact final title/publication and checkpoint unverified. | [Nguồn 1](https://prod-rex-app.inria.fr/rapportsactivite/RA2025/chroma/CHROMA-RA-2025.pdf), [Nguồn 2](https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf) |
+-| sp14 | `learning_needs_upstream` | Có nguồn. Repository identifies CADRL. Maintenance and trained-weight compatibility need checking. | [Nguồn 1](https://github.com/ChanganVR/CADRL), [Repo](https://github.com/ChanganVR/CADRL) |
+-| sp15 | `learning_needs_upstream` | Tải được checkpoint 4 tác tử ưu tiên đi phải từ MIT, SHA-256 `caa701f104a302de55f56375d634a4d0d204f96e9e612ab2de8f14bda37cbb27`. Cần xác minh định dạng pickle cũ và pipeline chọn lệnh theo giá trị, rồi chuyển sang xe omni. | [Bài IROS](https://arxiv.org/abs/1703.08862), [checkpoint tác giả](https://github.com/mit-acl/gym-collision-avoidance/tree/903564097509e3fbdbbb850a3a89729a28377b81/gym_collision_avoidance/envs/policies/CADRL/pickle_files/multi/rotate_constr_right/RL_selfplay) |
+-| sp16 | `learning_needs_upstream` | Có nguồn. Primary title adds Crowd-aware Robot Navigation. CrowdNav upstream found; checkpoint bytes/config have not been verified. | [Nguồn 1](https://arxiv.org/abs/1809.08835), [Repo](https://github.com/vita-epfl/CrowdNav) |
++| sp14 | `learning_needs_upstream` | Adapter offline 15 đặc trưng và chấm minimax. Revision `930381a5c250b1972df6ed387f132a9368517920` có mã huấn luyện, thiếu model công khai và giấy phép. Runner tắt. | [Nguồn ChanganVR](https://github.com/ChanganVR/CADRL/tree/930381a5c250b1972df6ed387f132a9368517920) |
++| sp15 | `learning_needs_upstream` | SHA checkpoint MIT đã đối chiếu. PyTorch `weights_only=True` từ chối pickle. Adapter luật chạy qua phải, vượt trái, nhường luồng cắt ngang. | [Bài IROS](https://arxiv.org/abs/1703.08862), [checkpoint MIT](https://github.com/mit-acl/gym-collision-avoidance/tree/903564097509e3fbdbbb850a3a89729a28377b81/gym_collision_avoidance/envs/policies/CADRL/pickle_files/multi/rotate_constr_right/RL_selfplay) |
++| sp16 | `learning_needs_upstream` | Bật kiến trúc SARL CrowdNav, checkpoint MIT do RAISE-Lab huấn luyện lại (curriculum + diverse). Revision, SHA, env ở catalog Python. Đã test inference CPU. | [CrowdNav](https://github.com/vita-epfl/CrowdNav/tree/20d678085c06831e658a65b9e20c8bb6f6ecdc10), [RAISE-Lab](https://github.com/RAISE-Lab/soc-nav-training/tree/8491d9c02eb7c802d7d0c3db0c4e350434998299) |
+ | sp17 | `learning_needs_upstream` | Đã cài adapter và chạy inference CPU với checkpoint holonomic `27776.pt` của tác giả. Dùng tối đa 5 vị trí người cho từng robot. Ghim revision và SHA-256 trong catalog Python. | [Bài DS-RNN](https://arxiv.org/abs/2011.04820), [repo và checkpoint](https://github.com/Shuijing725/CrowdNav_DSRNN/tree/91fb53c0f81964bbce8dd47960419fa8ab2fa810) |
+-| sp18 | `learning_needs_upstream` | Đã thấy file policy `41200.pt` và `41665.pt` của hai cấu hình. Cần bộ dự báo GST tương ứng, adapter quan sát và kiểm tra inference cả pipeline. | [Bài báo](https://arxiv.org/abs/2203.01821), [repo tác giả](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph/tree/390773137be04ed14e27620dc5fd7c5e1a5b1f62) |
++| sp18 | `learning_needs_upstream` | Bật policy non-rand `41200.pt` và GST khớp cấu hình `epoch_100.pt`, cùng revision MIT. Đã test CPU từ lịch sử đến lệnh omni. Tên env, SHA và nguồn ở catalog Python. | [Bài báo](https://arxiv.org/abs/2203.01821), [repo tác giả](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph/tree/390773137be04ed14e27620dc5fd7c5e1a5b1f62) |
+ | sp19 | `learning_needs_upstream` | README tác giả công bố liên kết file model. Cần xác minh file, định dạng quan sát và adapter tương tác theo từng loại tác tử. | [Bài HEIGHT](https://arxiv.org/abs/2411.12150), [repo tác giả](https://github.com/Shuijing725/CrowdNav_HEIGHT) |
+ | sp20 | `learning_needs_upstream` | Có nguồn. Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR metadata needs confirmation. | [Nguồn 1](https://arxiv.org/abs/1808.03841) |
+ | sp21 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2203.10229) |
+@@ -45,7 +45,9 @@
+ |---|---|---|
+ | Lô 1 | `sp01`, `sp02`, `sp04`, `sp07`, `sp08` | Đã nối runner và có test số học. |
+ | Lô 2 | `sp09`, `sp17`, `sp23`, `sp25` | Đã nối runner. Có test số học và inference checkpoint DS-RNN trên CPU. |
+-| Tìm model và chuyển adapter | `sp06`, `sp11`–`sp16`, `sp18`–`sp22`, `sp24`, `sp26`, `sp27` | Điều kiện chưa hoàn thành thay đổi theo từng mã, gồm model tương thích, license, observation adapter hoặc chạy được suy luận. |
++| Lô 3 | `sp15`, `sp16`, `sp18` | Đã nối runner. sp15 là đối chứng luật, sp16 dùng model huấn luyện lại, sp18 dùng đủ hai checkpoint gốc. |
++| Adapter offline | `sp14` | Chưa có checkpoint hoặc giấy phép ở nguồn ghim. |
++| Tìm model và chuyển adapter | `sp06`, `sp11`–`sp13`, `sp19`–`sp22`, `sp24`, `sp26`, `sp27` | Điều kiện chưa hoàn thành thay đổi theo từng mã, gồm model tương thích, license, observation adapter hoặc chạy được suy luận. |
+ | Thiếu đặc tả controller | `sp28`, `sp29` | sp28 có poster. sp29 cần xác định chính xác tài liệu. |
+ | Tài liệu đánh giá | `sp03`, `sp05`, `sp10`, `sp30` | Tham chiếu tình huống và đánh giá. sp30 có bộ đo offline. |
+ 
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -77,8 +77,15 @@
+ import sys
+ from social_navigation_planner.social_benchmark.catalog import require_controller
+ try:
+-    require_controller(sys.argv[1])
+-    if sys.argv[1] == 'sp17':
++    paper = sys.argv[1]
++    require_controller(paper)
++    if paper == 'sp16':
++        from social_navigation_planner.social_benchmark.crowd_value import load_sarl
++        load_sarl()
++    elif paper == 'sp18':
++        from social_navigation_planner.social_benchmark.attngraph import load_attngraph
++        load_attngraph()
++    elif paper == 'sp17':
+         from social_navigation_planner.social_benchmark.dsrnn import load_model
+         load_model()
+ except (RuntimeError, ValueError) as error:
+@@ -159,8 +166,16 @@
+     names = ['social_paper_node', 'paper_experiment_node', 'paper_behavior', 'grid_clearance',
+              'social_benchmark.catalog', 'social_benchmark.controllers',
+              'social_benchmark.orca', 'social_benchmark.planning', 'social_benchmark.coordination']
+-    if sys.argv[3] == 'sp17':
++    if sys.argv[3] in ('sp17', 'sp18'):
+         names += ['social_benchmark.dsrnn']
++    if sys.argv[3] in ('sp15', 'sp16'):
++        names += ['social_benchmark.crowd_value']
++    if sys.argv[3] == 'sp15':
++        names += ['social_benchmark.social_norms']
++    if sys.argv[3] == 'sp18':
++        names += ['social_benchmark.attngraph']
++    if sys.argv[3] in ('sp16', 'sp18'):
++        names += ['social_benchmark.checkpoints']
+ if sys.argv[3] == 'paper1':
+     names += ['paper1_gwo_woa_node', 'paper1_gwo_woa_core']
+ elif sys.argv[3] == 'paper2':
+@@ -185,6 +200,11 @@
+     if sys.argv[3] == 'sp17':
+         from social_navigation_planner.social_benchmark.dsrnn import REVISION, SHA256
+         config['policy_checkpoint'] = {'upstream_revision': REVISION, 'sha256': SHA256}
++    elif sys.argv[3] in ('sp15', 'sp16', 'sp18'):
++        from social_navigation_planner.social_benchmark.catalog import require_controller
++        paper = require_controller(sys.argv[3])
++        config['policy_status'] = paper['implementation_status']
++        config['policy_checkpoints'] = {key: asset for key, asset in paper['checkpoints'].items() if key != 'legacy'}
+ if not sys.argv[2] and config['navigation_backend'] == 'baseline':
+     config['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_planner:=')), 'astar')
+     config['escape_random_seed'] = int(next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_random_seed:=')), '0'))
+--- a/scripts/tests/test_social_benchmark.py
++++ b/scripts/tests/test_social_benchmark.py
+@@ -96,7 +96,7 @@
+     assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 16
+     assert get_paper('sp29')['primary_sources'] == []
+     assert {entry['id'] for entry in entries if entry['runtime_enabled']} == {
+-        'sp01', 'sp02', 'sp04', 'sp07', 'sp08', 'sp09', 'sp17', 'sp23', 'sp25'}
++        'sp01', 'sp02', 'sp04', 'sp07', 'sp08', 'sp09', 'sp15', 'sp16', 'sp17', 'sp18', 'sp23', 'sp25'}
+     assert require_controller('sp07')['implementation_status'] == 'implemented_omni_adaptation'
+     with pytest.raises(RuntimeError, match='not implemented'):
+         require_controller('sp30')
+--- /dev/null
++++ b/scripts/tests/test_social_papers_batch3.py
+@@ -0,0 +1,150 @@
++"""Offline Lô 3 observations, norms and pinned CPU inference."""
++from dataclasses import replace
++import os
++
++import numpy as np
++import pytest
++
++from test_social_papers_followup import make_state
++from social_navigation_planner.social_benchmark.attngraph import (
++    AttnGraph, MAX_PEOPLE, STEPS, TrackHistory, load_attngraph)
++from social_navigation_planner.social_benchmark.catalog import get_paper, require_controller
++from social_navigation_planner.social_benchmark.checkpoints import load_weights
++from social_navigation_planner.social_benchmark.crowd_value import (
++    CrowdValue, feature_batch, load_sarl)
++from social_navigation_planner.social_benchmark.planning import ZERO
++from social_navigation_planner.social_benchmark.social_norms import sa_cadrl_rules
++
++
++def state_with_input():
++    state = make_state([(-1.8, -1.8), (0., 0.), (1.5, 1.5)],
++                       [(.23, 0.), (.2, .05), ZERO],
++                       [(.7, 1.15, -.1, .10), (-1., 1.4, 0., .15)])
++    return replace(state, targets=[(-1., -1.8), (.8, .2), (1.5, 1.5)], step=.25)
++
++
++def check_commands(state, commands):
++    assert np.shape(commands) == (3, 2)
++    assert np.isfinite(commands).all()
++    assert (np.linalg.norm(commands, axis=1) <= np.asarray(state.limits) + 1e-6).all()
++    assert commands[-1] == ZERO
++
++
++def test_cadrl_rotates_afterstate_and_remains_disabled():
++    position, goal, command, other = (1., 2.), (1., 4.), (0., .2), (1.5, 3., .4, .1, .3)
++    tensor = feature_batch(position, goal, [command], [other], 1., cadrl=True)
++    assert tensor.shape == (1, 1, 15)
++    assert tensor[0, 0] == pytest.approx(
++        [1.95, 1., .2, 0., .18, 0., .1, -.4, .975, -.6, .3, .48, 1., 0., np.hypot(.975, .6)])
++    with pytest.raises(RuntimeError, match='no verified public checkpoint or license'):
++        require_controller('sp14')
++    assert get_paper('sp14')['checkpoint_sha256'] is None
++
++
++def test_cadrl_adapter_uses_worst_neighbor_in_offline_fixture():
++    state = state_with_input()
++    seen = []
++
++    def analytic_value(features):
++        seen.append(features.shape)
++        # Geometry oracle for mapping tests. No model tensors are involved.
++        return features[..., 14] - 2 * features[..., 0]
++
++    commands, modes = CrowdValue(analytic_value, paper='sp14')(state)
++    assert len(seen) == 2
++    assert all(shape[0] > 1 and shape[1:] == (4, 15) for shape in seen)
++    check_commands(state, commands)
++    assert modes == ['sp14_value', 'sp14_value', 'sp14_hold']
++    with pytest.raises(ValueError, match='invalid action values'):
++        CrowdValue(lambda inp: np.full(inp.shape[:2], np.nan), paper='sp14')(state)
++
++
++@pytest.mark.parametrize('person,expected_sign,expected_mode', [
++    ((1.2, 0., -.25, 0.), -1, 'sp15_rule_pass_right'),
++    ((1.07, 0., .10, 0.), 1, 'sp15_rule_overtake_left'),
++    ((.88, .70, 0., -.35), 0, 'sp15_rule_yield_crossing'),
++])
++def test_sa_cadrl_conventions_and_bounded_commands(person, expected_sign, expected_mode, monkeypatch):
++    state = make_state([(0., 0.), (-2., 1.), (1., 2.)], [(.25, 0.), ZERO, ZERO], [person])
++    monkeypatch.setenv('SOCIAL_SP15_CHECKPOINT', '/unreadable/legacy/model')
++    commands, modes = sa_cadrl_rules(state)
++    check_commands(state, commands)
++    assert modes[0] == expected_mode
++    assert np.sign(commands[0][1]) == expected_sign
++    assert state.feasible(0, commands[0], 1.)
++
++
++def test_invalid_checkpoint_rejected_before_torch_load(monkeypatch, tmp_path):
++    checkpoint = tmp_path / 'rl_model.pth'
++    checkpoint.write_bytes(b'unverified')
++    monkeypatch.setenv('SOCIAL_SP16_CHECKPOINT', str(checkpoint))
++    with pytest.raises(RuntimeError, match='SHA-256 mismatch'):
++        load_weights(None, get_paper('sp16')['checkpoints']['policy'])
++
++
++def test_sarl_real_checkpoint_and_three_independent_actions():
++    pytest.importorskip('torch')
++    if not os.environ.get('SOCIAL_SP16_CHECKPOINT'):
++        pytest.skip('set SOCIAL_SP16_CHECKPOINT to test the RAISE model')
++    model = load_sarl()
++    state = state_with_input()
++    commands, modes = CrowdValue(model)(state)
++    check_commands(state, commands)
++    assert modes[:2] == ['sp16_value'] * 2
++    features = feature_batch((0., 0.), (.8, 0.), [(0., 0.), (.2, 0.)],
++                             [(1., 0., -.2, .1, .3), (2., .4, -.1, .0, .3)], 1.)
++    value = model(features)
++    assert features.shape == (2, 2, 13)
++    assert value.shape == (2,) and np.isfinite(value).all()
++    np.testing.assert_allclose(value, model(features[:, ::-1].copy()), atol=1e-6)
++
++
++def test_gst_resampling_uses_capture_time_and_missing_mask():
++    history = TrackHistory()
++    history.add(1., [(1., 0., .2, 0.)])
++    history.add(1.35, [(1.35, 0., .2, 0.), (0., 1., 0., 0.)])
++    history.add(1.35, [(9., 9., 0., 0.)])  # duplicate controller tick is not a capture
++    positions, mask, people = history.sampled([(0., 0.)])
++    assert people == [(0., 1., 0., 0.), (1.35, 0., .2, 0.)]
++    assert positions.shape == (5, 2, 2)
++    assert not mask[-2, 0] and mask[-2, 1]
++    assert positions[-2, 1] == pytest.approx((1.10, 0.))
++    history.add(1.5, [])
++    assert history.sampled([(0., 0.)])[0].shape == (5, 0, 2)
++
++
++def test_sp18_real_gst_predictions_feed_actor_and_respect_omni_limits():
++    pytest.importorskip('torch')
++    if not all(os.environ.get(k) for k in ('SOCIAL_SP18_SOURCE', 'SOCIAL_SP18_CHECKPOINT',
++                                            'SOCIAL_SP18_GST_CHECKPOINT')):
++        pytest.skip('set the three SOCIAL_SP18 variables to test both original checkpoints')
++    actor, gst = load_attngraph()
++    state = state_with_input()
++    history = np.zeros((STEPS, 2, 2), dtype=np.float32)
++    history[:, :, 0] = np.column_stack((np.linspace(0., .6, STEPS),
++                                       np.linspace(.35, -.25, STEPS)))
++    history[:, 1, 1] = 1.
++    visible = np.ones(history.shape[:2], dtype=bool)
++    means = gst(history, visible)
++    assert means.shape == (STEPS, 2, 2) and np.isfinite(means).all()
++    assert np.linalg.norm(means[-1] - history[-1]) > .05
++
++    policy = AttnGraph(actor, gst)
++    commands, modes = policy(state)
++    check_commands(state, commands)
++    assert modes[0] == 'sp18_policy_observing'
++    for k in range(STEPS):
++        people = [(float(x), float(y), .2, 0.) for x, y in history[k]]
++        sample = replace(state, people=people, people_capture=(1. + .25 * k, people, 0.))
++        commands, modes = policy(sample)
++        check_commands(state, commands)
++    spatial, mask, predicted = policy.observations(sample)
++    assert spatial.shape == (3, MAX_PEOPLE, 12)
++    assert mask.sum(axis=1).tolist() == [2, 2, 2]
++    assert predicted == [True] * 3
++    assert modes[0] == 'sp18_gst'
++    assert np.linalg.norm(spatial[0, 0, 2:4] - spatial[0, 0, :2]) > .02
++    assert actor.torch.isfinite(policy.hidden).all().item()
++    assert not actor.torch.allclose(policy.hidden[0], policy.hidden[1])
++    stale = replace(sample, people_capture=(2., people, .8))
++    assert not policy.observations(stale)[1].any()
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/attngraph.py
+@@ -0,0 +1,261 @@
++"""AttnGraph policy with pinned GST predictor and camera-derived track history.
++
++The GST module comes from the authors' MIT release. The policy follows the
++same release's selfAttn_merge_SRNN. See docs/references/ATTNGRAPH_LICENSE.txt.
++"""
++from collections import deque
++import importlib
++import math
++import os
++from pathlib import Path
++import sys
++from types import SimpleNamespace
++
++import numpy as np
++
++from .catalog import get_paper
++from .checkpoints import cpu_torch, load_weights, verified_bytes
++from .dsrnn import Network
++from .controllers import ROBOT_RADIUS
++from .planning import ZERO, limit_velocity
++
++PERIOD = .25
++STEPS = 5
++MAX_PEOPLE = 20
++DUMMY = 15.
++GHOSTLESS_MODULES = {
++    'st_model': '94dd9da34085d31485b3425bc0873470ff58a3d37d29d217c1fc0aabecdc4e8f',
++    'gumbel_social_transformer': 'b5f9d0d0139722153a4471d24ba38819b1f0bbec7efa3863c485b1123e46e654',
++    'temporal_convolution_net': '805957b6e0bc36dcdbacd8509e9aff09404782bc6664de45721ae994b6dff81a',
++    'utils': '0d347863646feb350bb85af2930501de46eafe7899a194877c85b5e6a0dbf219',
++    'edge_selector_no_ghost': '751d232db45657b134ad40f7fc1b21e52b2de7ead94a0a29071a931092f18001',
++    'node_encoder_layer_no_ghost': 'df6a148a2b3c2aa1100ee6a7ddc14e4e6459089920bf69c390699d61544a9ef6',
++    'mha': 'e0b15612d81733ba93500608c1bac3f3b524aeaee38192b3b3e7d591883ccd55',
++}
++
++
++def load_gst(torch, checkpoint, source_env):
++    location = os.environ.get(source_env)
++    if not location:
++        raise RuntimeError(f'Set {source_env} to the pinned AttnGraph checkout (README section 3C).')
++    root = Path(location).expanduser().resolve()
++    package = root / 'gst_updated'
++    module_dir = package / 'src/gumbel_social_transformer'
++    verified_bytes(package / '__init__.py',
++                   'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'GST source')
++    for directory in (module_dir.parent, module_dir):
++        if (directory / '__init__.py').exists():
++            raise RuntimeError(f'GST source: unexpected package initializer in {directory}')
++    for name, sha in GHOSTLESS_MODULES.items():
++        verified_bytes(module_dir / (name + '.py'), sha, 'GST source')
++    for name, module in tuple(sys.modules.items()):
++        if name == 'gst_updated' or name.startswith('gst_updated.'):
++            filename = getattr(module, '__file__', None)
++            namespace_paths = getattr(module, '__path__', ())
++            paths = [Path(filename).resolve()] if filename else [Path(p).resolve() for p in namespace_paths]
++            if not paths or any(not p.is_relative_to(package) for p in paths):
++                raise RuntimeError('GST source: another gst_updated package is already imported')
++    # Values verified against the pinned predictor's args.pickle. No runtime pickle load.
++    args = SimpleNamespace(
++        spatial='gumbel_social_transformer', temporal='faster_lstm', motion_dim=2, output_dim=5,
++        embedding_size=64, spatial_num_heads=8, spatial_num_heads_edges=0, spatial_num_layers=1,
++        ghost=False, lstm_hidden_size=64, lstm_num_layers=1, decode_style='recursive',
++        detach_sample=False, only_observe_full_period=False, obs_seq_len=STEPS, pred_seq_len=STEPS,
++    )
++    sys.path.insert(0, str(root))
++    try:
++        model = importlib.import_module('gst_updated.src.gumbel_social_transformer.st_model').st_model(
++            args, device='cpu')
++    finally:
++        sys.path.pop(0)
++    # The author checkpoint bundles scalar NumPy training statistics with model tensors.
++    from numpy.core.multiarray import scalar
++    with torch.serialization.safe_globals([(scalar, 'numpy.core.multiarray.scalar'), np.dtype,
++                                           type(np.dtype('float64')), type(np.dtype('float32'))]):
++        payload = load_weights(torch, checkpoint)
++    model.load_state_dict(payload['model_state_dict'], strict=True)
++    return GSTPredictor(torch, model.eval())
++
++
++class GSTPredictor:
++    def __init__(self, torch, model):
++        self.torch, self.model = torch, model
++
++    def __call__(self, history, visible):
++        """Predict the next five positions per track from sampled observations."""
++        torch = self.torch
++        history = torch.as_tensor(history, dtype=torch.float32)  # [time, human, xy]
++        visible = torch.as_tensor(visible, dtype=torch.bool)
++        rel_mask = visible.clone()
++        rel_mask[1:] = visible[:-1] & visible[1:]
++        features = torch.zeros_like(history)
++        features[1:] = history[1:] - history[:-1]
++        features = features.masked_fill(~rel_mask[..., None], -999.)
++        edges = history[:, :, None] - history[:, None, :]
++        attn_mask = rel_mask[:, :, None] & rel_mask[:, None, :]
++        loss_mask = torch.cat((rel_mask, rel_mask[-1:].expand(STEPS, -1)), dim=0).T
++        with torch.inference_mode():
++            params, _, _ = self.model(features[None], edges[None], attn_mask[None].float(),
++                                      loss_mask[None].float(), tau=.03, hard=True,
++                                      sampling=False, device='cpu')
++            future = (params[0][0].cumsum(dim=0) + history[-1]).numpy()
++        if not np.isfinite(future).all():
++            raise ValueError('sp18: GST emitted nonfinite means')
++        return future
++
++
++class AttnGraphNetwork(Network):
++    def __init__(self, torch, weights):
++        super().__init__(torch, weights)
++        self.crowd_attention = torch.nn.MultiheadAttention(512, 8, batch_first=True).eval()
++        prefix = 'base.spatial_attn.multihead_attn.'
++        self.crowd_attention.load_state_dict(
++            {name.removeprefix(prefix): tensor for name, tensor in weights.items() if name.startswith(prefix)})
++
++    def forward(self, robot, temporal, spatial, visible, hidden):
++        torch = self.torch
++        with torch.inference_mode():
++            r, t, s = [torch.as_tensor(x, dtype=torch.float32) for x in (robot, temporal, spatial)]
++            mask = torch.as_tensor(visible, dtype=torch.bool).clone()
++            mask[~mask.any(dim=1), 0] = True  # upstream uses one distant dummy when nobody is visible
++            robot_state = self.linear('base.robot_linear.0', torch.cat((t, r), dim=-1)).relu()
++            prefix = 'base.spatial_attn.'
++            x = self.linear(prefix + 'embedding_layer.0', s).relu()
++            x = self.linear(prefix + 'embedding_layer.2', x).relu()
++            q, k, v = (self.linear(prefix + name + '_linear', x) for name in ('q', 'k', 'v'))
++            spatial_state, _ = self.crowd_attention(q, k, v, key_padding_mask=~mask, need_weights=False)
++            spatial_state = self.linear('base.spatial_linear.0', spatial_state).relu()
++            query = self.linear('base.attn.temporal_edge_layer.0', robot_state)
++            key = self.linear('base.attn.spatial_edge_layer.0', spatial_state)
++            scores = ((key * query[:, None]).sum(dim=-1) * (MAX_PEOPLE / math.sqrt(64))).masked_fill(~mask, -torch.inf)
++            context = (scores.softmax(dim=1)[..., None] * spatial_state).sum(dim=1)
++            prefix = 'base.humanNodeRNN.'
++            node = self.linear(prefix + 'encoder_linear', robot_state).relu()
++            edges = self.linear(prefix + 'edge_attention_embed', context).relu()
++            hidden = self.gru(prefix + 'gru', torch.cat((node, edges), dim=-1), hidden)
++            x = self.linear(prefix + 'output_linear', hidden)
++            for layer in ('base.actor.0', 'base.actor.2'):
++                x = self.linear(layer, x).tanh()
++            return self.linear('dist.fc_mean', x).numpy(), hidden
++
++
++def load_attngraph():
++    entry = get_paper('sp18')
++    torch = cpu_torch()
++    weights = load_weights(torch, entry['checkpoints']['policy'])
++    network = AttnGraphNetwork(torch, weights)
++    predictor = load_gst(torch, entry['checkpoints']['predictor'], entry['source_env'])
++    return network, predictor
++
++
++class TrackHistory:
++    """Associate distinct camera captures and sample them on the GST 4 Hz grid."""
++
++    def __init__(self):
++        self.stamp = -math.inf
++        self.tracks = []
++
++    def add(self, stamp, people):
++        if stamp <= self.stamp:
++            return
++        active = [track for track in self.tracks if stamp - track[-1][0] <= .6]
++        pairs = [(math.dist(track[-1][1][:2], item[:2]), i, j)
++                 for i, track in enumerate(active) for j, item in enumerate(people)]
++        tracks, used_tracks, used_people = [], set(), set()
++        for distance, i, j in sorted(pairs):
++            if distance <= .65 and i not in used_tracks and j not in used_people:
++                active[i].append((stamp, people[j]))
++                tracks.append(active[i])
++                used_tracks.add(i)
++                used_people.add(j)
++        tracks.extend(deque([(stamp, row)], maxlen=40) for j, row in enumerate(people)
++                      if j not in used_people)
++        tracks.extend(track for i, track in enumerate(active) if i not in used_tracks)
++        self.stamp, self.tracks = stamp, tracks
++
++    def sampled(self, robot_positions):
++        candidates = [track for track in self.tracks if track[-1][0] == self.stamp]
++        candidates.sort(key=lambda track: min(math.dist(track[-1][1][:2], position)
++                                             for position in robot_positions))
++        data = np.full((STEPS, min(len(candidates), MAX_PEOPLE), 2), -999., dtype=np.float32)
++        visible = np.zeros(data.shape[:2], dtype=bool)
++        times = self.stamp - np.arange(STEPS - 1, -1, -1) * PERIOD
++        observations = []
++        for i, track in enumerate(candidates[:MAX_PEOPLE]):
++            observations.append(track[-1][1])
++            stamps = np.array([sample[0] for sample in track])
++            positions = np.array([sample[1][:2] for sample in track])
++            data[-1, i], visible[-1, i] = positions[-1], True
++            for step, sample_time in enumerate(times[:-1]):
++                after = np.searchsorted(stamps, sample_time)
++                if after < len(stamps) and abs(stamps[after] - sample_time) <= 1e-7:
++                    data[step, i], visible[step, i] = positions[after], True
++                elif 0 < after < len(stamps) and stamps[after] - stamps[after - 1] <= .55:
++                    ratio = (sample_time - stamps[after - 1]) / (stamps[after] - stamps[after - 1])
++                    data[step, i] = positions[after - 1] + ratio * (positions[after] - positions[after - 1])
++                    visible[step, i] = True
++        return data, visible, observations
++
++
++class AttnGraph:
++    def __init__(self, network, predictor):
++        self.network, self.predictor = network, predictor
++        self.history = TrackHistory()
++        self.hidden = network.torch.zeros((3, 128))
++        self.origins = None
++        self.remaining = 0.
++        self.actions = [ZERO] * 3
++        self.using_prediction = [False] * 3
++
++    def observations(self, state):
++        spatial = np.full((3, MAX_PEOPLE, 2 * (STEPS + 1)), DUMMY, dtype=np.float32)
++        mask = np.zeros(spatial.shape[:2], dtype=bool)
++        predicted = [False] * 3
++        if not state.people_capture or not state.people_capture[1] or not 0. <= state.people_capture[2] <= .55:
++            return spatial, mask, predicted
++        past, seen, people = self.history.sampled(state.positions)
++        age = max(0., state.people_capture[2])
++        # With fewer than two valid positions use the upstream repeated current position.
++        mean = np.broadcast_to(past[-1:], (STEPS, *past[-1].shape)).copy()
++        ready = seen[-2]
++        if ready.any():
++            mean[:, ready] = self.predictor(past[:, ready], seen[:, ready])
++        for i, position in enumerate(state.positions):
++            ordered = sorted(range(len(people)), key=lambda j: math.dist(position, people[j][:2]))
++            selected = [j for j in ordered if math.dist(position, people[j][:2]) <= 5.]
++            for index, j in enumerate(selected):
++                correction = np.multiply(people[j][2:4], age)
++                points = np.concatenate((past[-1:, j], mean[:, j]), axis=0)
++                spatial[i, index] = (points + correction - position).reshape(-1)
++                mask[i, index] = True
++            predicted[i] = bool(ready[selected].any())
++        return spatial, mask, predicted
++
++    def __call__(self, state):
++        if state.people_capture is not None:
++            stamp, rows, age = state.people_capture
++            if 0. <= age <= .55:
++                self.history.add(stamp, rows)
++        self.remaining -= state.step
++        if self.remaining <= 1e-9:
++            self.remaining = PERIOD if self.origins is None else self.remaining + PERIOD
++            if self.origins is None:
++                self.origins = state.positions.copy()
++            spatial, visible, self.using_prediction = self.observations(state)
++            goals = state.targets if state.targets is not None else np.add(state.positions, state.preferred)
++            headings = state.headings if state.headings is not None else [0.] * 3
++            pose = [[*np.subtract(position, origin), ROBOT_RADIUS, *np.subtract(goal, origin), 1., heading]
++                    for position, origin, goal, heading in zip(state.positions, self.origins, goals, headings)]
++            raw, self.hidden = self.network.forward(pose, state.velocities, spatial, visible, self.hidden)
++            if raw.shape != (3, 2) or not np.isfinite(raw).all():
++                raise ValueError('sp18: AttnGraph emitted invalid motion')
++            self.actions = [limit_velocity(v, limit) for v, limit in zip(raw, state.limits)]
++        commands, modes = [], []
++        for i, (hint, velocity) in enumerate(zip(state.preferred, self.actions)):
++            use = math.hypot(*hint) > .01 and state.feasible(i, velocity)
++            commands.append(velocity if use else ZERO)
++            if not use:
++                modes.append('sp18_hold')
++            else:
++                modes.append('sp18_gst' if self.using_prediction[i] else 'sp18_policy_observing')
++        return commands, modes
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
+@@ -205,18 +205,26 @@
+            'title/publication and checkpoint unverified.'},
+  {'id': 'sp14',
+   'number': 14,
+-  'user_entry': 'CADRL: Decentralized Noncommunicating Multiagent Collision Avoidance with Deep RL '
+-                '(IEEE ICRA, 2017).',
++  'user_entry': 'CADRL: Decentralized Noncommunicating Multiagent Collision Avoidance with Deep RL (IEEE '
++                'ICRA, 2017).',
+   'category': 'learning_needs_upstream',
+   'verification': 'primary_source_found',
+   'primary_sources': ['https://github.com/ChanganVR/CADRL'],
+   'authors': None,
+   'doi': None,
+   'upstream_repository': 'https://github.com/ChanganVR/CADRL',
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Repository identifies CADRL. Maintenance and trained-weight compatibility need checking.'},
++  'checkpoint_status': 'no_public_checkpoint_at_pin',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'The pinned ChanganVR repository provides a training procedure, no model weights and no '
++           'license file. SOCIAL_SP14_CHECKPOINT is reserved. The offline adapter exposes 15 '
++           'goal-aligned features and minimax action scoring for a supplied value evaluator.',
++  'upstream_revision': '930381a5c250b1972df6ed387f132a9368517920',
++  'upstream_license': None,
++  'checkpoint_env': 'SOCIAL_SP14_CHECKPOINT',
++  'checkpoint_sha256': None,
++  'runtime_blocker': 'CADRL has no verified public checkpoint or license at the pinned revision',
++  'implementation_status': 'offline_pair_value_adapter_only'},
+  {'id': 'sp15',
+   'number': 15,
+   'user_entry': 'SA-CADRL: Socially Aware Motion Planning with Deep RL (IEEE IROS, 2017).',
+@@ -226,10 +234,20 @@
+   'authors': None,
+   'doi': None,
+   'upstream_repository': 'https://github.com/mit-acl/gym-collision-avoidance',
+-  'checkpoint_status': 'upstream_checkpoint_downloaded_not_run',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Author release 903564097509e3fbdbbb850a3a89729a28377b81 contains 4_agents_policy_iter_1300.p for right-hand passing. Bytes verified locally. Legacy pickle decoding, value-based action selection and omni adapter need verification.'},
++  'checkpoint_status': 'verified_bytes_legacy_pickle_rejected',
++  'runtime_enabled': True,
++  'checked_on': '2026-11-29',
++  'notes': 'The MIT legacy pickle matches the pinned Git blob and SHA-256, but weights_only=True rejects '
++           'it. Runtime uses explicit pass-right, overtake-left and yield rules. No checkpoint or '
++           'PyTorch is required. SOCIAL_SP15_CHECKPOINT is source metadata only.',
++  'upstream_revision': '903564097509e3fbdbbb850a3a89729a28377b81',
++  'upstream_license': 'MIT',
++  'implementation_status': 'implemented_rule_based_comparison',
++  'checkpoints': {'legacy': {'env': 'SOCIAL_SP15_CHECKPOINT',
++                             'repository': 'https://github.com/mit-acl/gym-collision-avoidance',
++                             'revision': '903564097509e3fbdbbb850a3a89729a28377b81',
++                             'path': 'gym_collision_avoidance/envs/policies/CADRL/pickle_files/multi/rotate_constr_right/RL_selfplay/4_agents_policy_iter_1300.p',
++                             'sha256': 'caa701f104a302de55f56375d634a4d0d204f96e9e612ab2de8f14bda37cbb27'}}},
+  {'id': 'sp16',
+   'number': 16,
+   'user_entry': 'SARL: Crowd-Robot Interaction with Attention-Based Deep RL (IEEE ICRA, 2019).',
+@@ -239,11 +257,20 @@
+   'authors': None,
+   'doi': None,
+   'upstream_repository': 'https://github.com/vita-epfl/CrowdNav',
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title adds Crowd-aware Robot Navigation. CrowdNav upstream found; checkpoint '
+-           'bytes/config have not been verified.'},
++  'checkpoint_status': 'verified_retrained_holonomic_checkpoint',
++  'runtime_enabled': True,
++  'checked_on': '2026-11-29',
++  'notes': 'MIT CrowdNav value network. The pinned upstream tree has no weights. Public MIT '
++           'curriculum+diverse holonomic weights from RAISE-Lab use the same 13-feature network. Use CPU '
++           'PyTorch and SOCIAL_SP16_CHECKPOINT.',
++  'upstream_revision': '20d678085c06831e658a65b9e20c8bb6f6ecdc10',
++  'upstream_license': 'MIT',
++  'implementation_status': 'implemented_retrained_policy_omni_adapter',
++  'checkpoints': {'policy': {'env': 'SOCIAL_SP16_CHECKPOINT',
++                             'repository': 'https://github.com/RAISE-Lab/soc-nav-training',
++                             'revision': '8491d9c02eb7c802d7d0c3db0c4e350434998299',
++                             'path': 'CrowdNav/crowd_nav/data/sarl_curr_div/rl_model.pth',
++                             'sha256': 'd1a3da16736809bf3e0f90a5743630972d9f4ac3fa2c7ef2f833244eff1ac4b8'}}},
+  {'id': 'sp17',
+   'number': 17,
+   'user_entry': 'DS-RNN: Decentralized Structural-RNN for Robot Crowd Navigation with Deep RL (IEEE '
+@@ -273,10 +300,27 @@
+   'authors': None,
+   'doi': None,
+   'upstream_repository': 'https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph',
+-  'checkpoint_status': 'upstream_policy_files_located_not_run',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Author repository contains GST_predictor_non_rand/checkpoints/41200.pt and GST_predictor_rand/checkpoints/41665.pt at revision 390773137be04ed14e27620dc5fd7c5e1a5b1f62. The navigation configuration also requires the corresponding separately distributed GST predictor and observation adapter.'},
++  'checkpoint_status': 'verified_policy_and_gst_pair',
++  'runtime_enabled': True,
++  'checked_on': '2026-11-29',
++  'notes': 'Verified non-random-goals holonomic policy and its matching GST predictor. CPU PyTorch and '
++           'the pinned source checkout are required. GST consumes measured camera history and produces 5 '
++           'future mean positions. The actor uses 20 masked slots and retains independent hidden states '
++           'for three robots.',
++  'upstream_revision': '390773137be04ed14e27620dc5fd7c5e1a5b1f62',
++  'upstream_license': 'MIT',
++  'source_env': 'SOCIAL_SP18_SOURCE',
++  'implementation_status': 'implemented_upstream_gst_attngraph_omni_adapter',
++  'checkpoints': {'policy': {'env': 'SOCIAL_SP18_CHECKPOINT',
++                             'repository': 'https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph',
++                             'revision': '390773137be04ed14e27620dc5fd7c5e1a5b1f62',
++                             'path': 'trained_models/GST_predictor_non_rand/checkpoints/41200.pt',
++                             'sha256': 'b829fbf511efcc95ff745e9ff9daa6c0ad5aacdf45f599127aec9990e3c52236'},
++                  'predictor': {'env': 'SOCIAL_SP18_GST_CHECKPOINT',
++                                'repository': 'https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph',
++                                'revision': '390773137be04ed14e27620dc5fd7c5e1a5b1f62',
++                                'path': 'gst_updated/results/100-gumbel_social_transformer-faster_lstm-lr_0.001-init_temp_0.5-edge_head_0-ebd_64-snl_1-snh_8-seed_1000/sj/checkpoint/epoch_100.pt',
++                                'sha256': '177b45cf913b55f1f30f75d3eb743722fc3dc653337225191d4e567ab90b444a'}}},
+  {'id': 'sp19',
+   'number': 19,
+   'user_entry': 'HEIGHT: Heterogeneous Interaction Graph Transformer (arXiv / IEEE, 2024).',
+@@ -480,5 +524,6 @@
+ def require_controller(identifier):
+     entry = get_paper(identifier)
+     if not entry['runtime_enabled']:
+-        raise RuntimeError(f"{identifier}: {entry['category']}; controller not implemented or enabled")
++        reason = entry.get('runtime_blocker', 'controller not implemented or enabled')
++        raise RuntimeError(f"{identifier}: {entry['category']}; {reason}")
+     return entry
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/checkpoints.py
+@@ -0,0 +1,37 @@
++"""Read the pinned Lô 3 assets as weights only."""
++import hashlib
++from io import BytesIO
++import os
++from pathlib import Path
++import pickle
++
++
++def cpu_torch():
++    try:
++        import torch
++    except ImportError as error:
++        raise RuntimeError('Install CPU PyTorch as described in README section 3C.') from error
++    torch.set_num_threads(1)
++    return torch
++
++
++def verified_bytes(path, sha256, label):
++    try:
++        data = path.read_bytes()
++    except OSError as error:
++        raise RuntimeError(f'{label}: cannot read {path}: {error}') from error
++    if hashlib.sha256(data).hexdigest() != sha256:
++        raise RuntimeError(f'{label}: SHA-256 mismatch for {path}')
++    return data
++
++
++def load_weights(torch, asset):
++    variable = asset['env']
++    path = os.environ.get(variable)
++    if not path:
++        raise RuntimeError(f'Set {variable} to {asset["path"]} (README section 3C).')
++    data = verified_bytes(Path(path).expanduser(), asset['sha256'], variable)
++    try:
++        return torch.load(BytesIO(data), map_location='cpu', weights_only=True)
++    except (OSError, pickle.UnpicklingError, RuntimeError, ValueError) as error:
++        raise RuntimeError(f'{variable}: cannot read pinned tensor checkpoint: {error}') from error
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/controllers.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/controllers.py
+@@ -26,6 +26,7 @@
+     step: float = .1
+     targets: list | None = None
+     headings: list | None = None
++    people_capture: tuple | None = None
+ 
+     def feasible(self, index, command, horizon=.5):
+         position = self.positions[index]
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/crowd_value.py
+@@ -0,0 +1,144 @@
++"""Goal-aligned CADRL/SARL observations and bounded one-step action search.
++
++The SARL network follows CrowdNav (MIT, see docs/references/SARL_LICENSE.txt).
++CADRL's offline adapter accepts a pair value evaluator. No CADRL model is bundled.
++"""
++import math
++
++import numpy as np
++
++from .catalog import get_paper
++from .checkpoints import cpu_torch, load_weights
++from .controllers import ROBOT_RADIUS
++from .planning import ZERO, limit_velocity
++
++STEP = .25
++HUMAN_RADIUS = .30
++SPEED_FRACTIONS = np.expm1(np.arange(1, 6) / 5.) / math.expm1(1.)
++DIRECTIONS = np.arange(16) * (math.tau / 16.)
++
++
++def observations(state, index):
++    """Nearby humans and the other robots in map coordinates."""
++    people = [(*p, HUMAN_RADIUS) for p in state.people]
++    peers = [(*position, *state.velocities[i], ROBOT_RADIUS)
++             for i, position in enumerate(state.positions) if i != index]
++    position = state.positions[index]
++    neighbors = [p for p in (*people, *peers) if math.dist(p[:2], position) <= 5.]
++    return sorted(neighbors, key=lambda item: math.dist(position, item[:2]))[:20]
++
++
++def feature_batch(position, goal, actions, neighbors, v_pref, cadrl=False):
++    """Afterstates per candidate and neighbor, rotated toward the local goal."""
++    actions = np.asarray(actions, dtype=np.float32)
++    peers = np.asarray(neighbors, dtype=np.float32).reshape(-1, 5)
++    next_position = np.asarray(position) + STEP * actions
++    goal_delta = np.asarray(goal) - next_position
++    heading = np.arctan2(goal_delta[:, 1], goal_delta[:, 0])
++    forward = np.column_stack((np.cos(heading), np.sin(heading)))
++    left = np.column_stack((-forward[:, 1], forward[:, 0]))
++    dx = peers[None, :, :2] + STEP * peers[None, :, 2:4] - next_position[:, None, :]
++    px = np.einsum('ani,ai->an', dx, forward)
++    py = np.einsum('ani,ai->an', dx, left)
++    vx, vy = (np.sum(actions * axis, axis=1)[:, None] for axis in (forward, left))
++    pvx, pvy = (axis @ peers[:, 2:4].T for axis in (forward, left))
++    dg = np.linalg.norm(goal_delta, axis=1)[:, None]
++    da = np.linalg.norm(dx, axis=2)
++    r = peers[None, :, 4]
++    if cadrl:
++        # Holonomic ChanganVR ValueNetwork.rotate format: theta=0, cos=1, sin=0.
++        columns = (dg, v_pref, vx, vy, ROBOT_RADIUS, 0., pvx, pvy, px, py,
++                   r, r + ROBOT_RADIUS, 1., 0., da)
++    else:
++        columns = (dg, v_pref, 0., ROBOT_RADIUS, vx, vy, px, py, pvx, pvy,
++                   r, da, r + ROBOT_RADIUS)
++    return np.stack(np.broadcast_arrays(*columns), axis=-1).astype(np.float32)
++
++
++class SARLValue:
++    def __init__(self, torch, weights):
++        self.torch, self.weights = torch, weights
++
++    def mlp(self, name, inp, layers, last_relu=False):
++        linear = self.torch.nn.functional.linear
++        for i in range(layers):
++            prefix = f'{name}.{2 * i}'
++            inp = linear(inp, self.weights[prefix + '.weight'], self.weights[prefix + '.bias'])
++            if i < layers - 1 or last_relu:
++                inp = inp.relu()
++        return inp
++
++    def __call__(self, features):
++        torch = self.torch
++        with torch.inference_mode():
++            features = torch.as_tensor(features, dtype=torch.float32)
++            local = self.mlp('mlp1', features, 2, last_relu=True)
++            global_context = local.mean(dim=1, keepdim=True).expand_as(local)
++            scores = self.mlp('attention', torch.cat((local, global_context), dim=-1), 3)
++            mask = scores != 0
++            # Preserve upstream's mask while keeping a finite result for all-zero scores.
++            scores = scores.masked_fill(~mask & mask.any(dim=1, keepdim=True), -torch.inf)
++            neighbors = self.mlp('mlp2', local, 2)
++            pooled = (scores.softmax(dim=1) * neighbors).sum(dim=1)
++            return self.mlp('mlp3', torch.cat((features[:, 0, :6], pooled), dim=-1), 4).squeeze(-1).numpy()
++
++
++def load_sarl():
++    torch = cpu_torch()
++    weights = load_weights(torch, get_paper('sp16')['checkpoints']['policy'])
++    value = SARLValue(torch, weights)
++    try:
++        result = value(np.zeros((2, 2, 13), dtype=np.float32))
++    except (KeyError, RuntimeError) as error:
++        raise RuntimeError('sp16: incompatible SARL network tensors') from error
++    if result.shape != (2,) or not np.isfinite(result).all():
++        raise RuntimeError('sp16: SARL checkpoint failed its CPU inference check')
++    return value
++
++
++class CrowdValue:
++    """Independently choose an omni action for each robot with the selected value model."""
++
++    def __init__(self, value, paper='sp16'):
++        self.value, self.paper = value, paper
++
++    def __call__(self, state):
++        outputs, modes = [], []
++        for i, position in enumerate(state.positions):
++            preferred = limit_velocity(np.asarray(state.preferred[i]), state.limits[i])
++            if math.hypot(*preferred) <= .01:
++                outputs.append(ZERO)
++                modes.append(f'{self.paper}_hold')
++                continue
++            nearby = observations(state, i)
++            goal = state.targets[i] if state.targets is not None else np.add(position, preferred)
++            angle = np.arctan2(preferred[1], preferred[0]) + DIRECTIONS
++            axes = np.column_stack((np.cos(angle), np.sin(angle)))
++            sampled = axes[:, None, :] * (SPEED_FRACTIONS * state.limits[i])[None, :, None]
++            candidates = (tuple(preferred), *(tuple(v) for v in sampled.reshape(-1, 2)), ZERO)
++            actions = [v for v in candidates if state.feasible(i, v)]
++            if not actions:
++                outputs.append(ZERO)
++                modes.append(f'{self.paper}_hold')
++                continue
++
++            # A sparse scene has no social value input, so follow the closest safe action.
++            distances = np.linalg.norm(np.subtract(actions, preferred), axis=1)
++            if not nearby:
++                chosen = actions[int(np.argmin(distances))]
++            else:
++                cadrl = self.paper == 'sp14'
++                batch = feature_batch(position, goal, actions, nearby, 1., cadrl=cadrl)
++                values = np.asarray(self.value(batch))
++                if cadrl and values.shape == batch.shape[:2]:
++                    values = values.min(axis=1)
++                if values.shape != (len(actions),) or not np.isfinite(values).all():
++                    raise ValueError(f'{self.paper} produced invalid action values')
++                clearance = (batch[..., -1] - batch[..., 11] if cadrl
++                             else batch[..., 11] - batch[..., 12]).min(axis=1)
++                discomfort = .5 * STEP * np.minimum(0., clearance - .2)
++                scores = discomfort + (.8 if cadrl else .9) ** STEP * values
++                chosen = actions[int(np.lexsort((distances, -scores))[0])]
++            outputs.append(chosen)
++            modes.append(f'{self.paper}_value')
++        return outputs, modes
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/social_norms.py
+@@ -0,0 +1,54 @@
++"""Rule-based SA-CADRL comparison for right-handed social norms."""
++import math
++
++import numpy as np
++
++from ..paper_models.environment import separated
++from .controllers import ROBOT_RADIUS, advance
++from .coordination import select_team
++from .crowd_value import observations
++from .planning import PEER_DISTANCE, PERSONAL_DISTANCE, ZERO, limit_velocity
++
++
++def norm_preferences(state):
++    desired, modes = [], []
++    for i, velocity in enumerate(state.preferred):
++        speed = math.hypot(*velocity)
++        position = np.asarray(state.positions[i])
++        command = np.asarray(velocity)
++        mode = 'sp15_rule_route'
++        if speed > .01:
++            axis = command / speed
++            left = np.array([-axis[1], axis[0]])
++            end = advance(position, command, 2.5)
++            for x, y, vx, vy, radius in observations(state, i):
++                neighbor = np.array([x, y])
++                motion = np.array([vx, vy])
++                distance = PERSONAL_DISTANCE if radius > ROBOT_RADIUS else PEER_DISTANCE
++                if np.dot(neighbor - position, axis) <= 0 or separated(
++                    position, end, neighbor, advance(neighbor, motion, 2.5), distance + .10,
++                ):
++                    continue
++                other_speed = np.linalg.norm(motion)
++                alignment = np.dot(motion, axis) / max(other_speed, 1e-9)
++                if alignment > .75 and other_speed < speed:
++                    command = command + .8 * speed * left
++                    mode = 'sp15_rule_overtake_left'
++                elif alignment < -.75:
++                    command = command - .8 * speed * left
++                    mode = 'sp15_rule_pass_right'
++                else:
++                    command = np.zeros(2)
++                    mode = 'sp15_rule_yield_crossing'
++                break
++        desired.append(limit_velocity(command, state.limits[i]))
++        modes.append(mode)
++    return desired, modes
++
++
++def sa_cadrl_rules(state):
++    desired, modes = norm_preferences(state)
++    commands = select_team(state, desired, [1.] * len(desired))
++    if commands is None:
++        return [ZERO] * len(desired), ['sp15_rule_hold'] * len(desired)
++    return commands, modes
+--- a/social_navigation_planner/social_navigation_planner/social_paper_node.py
++++ b/social_navigation_planner/social_navigation_planner/social_paper_node.py
+@@ -45,6 +45,19 @@
+             return right_hand_minigame
+         if self.paper == 'sp25':
+             return CorridorOpinions()
++        if self.paper == 'sp15':
++            from .social_benchmark.social_norms import sa_cadrl_rules
++            return sa_cadrl_rules
++        if self.paper == 'sp16':
++            from .social_benchmark.crowd_value import CrowdValue, load_sarl
++            if not hasattr(self, 'sarl_model'):
++                self.sarl_model = load_sarl()
++            return CrowdValue(self.sarl_model)
++        if self.paper == 'sp18':
++            from .social_benchmark.attngraph import AttnGraph, load_attngraph
++            if not hasattr(self, 'attngraph_models'):
++                self.attngraph_models = load_attngraph()
++            return AttnGraph(*self.attngraph_models)
+         if self.paper == 'sp17':
+             from .social_benchmark.dsrnn import DSRNN, load_model
+             if not hasattr(self, 'dsrnn_weights'):
+@@ -198,7 +211,9 @@
+                          for pos, target, speed in zip(positions, targets, speeds)]
+             velocities = [self.history.velocity(i, now)[:2] for i in range(3)]
+             state = State(positions, velocities, preferred, speeds, people, obstacles, self.social, step,
+-                          targets=targets, headings=[p[2] for p in self.poses])
++                          targets=targets, headings=[p[2] for p in self.poses],
++                          people_capture=(self.people_stamp, self.people, elapsed)
++                          if self.paper == 'sp18' and 0. <= elapsed <= .55 else None)
+             planar, modes = self.policy(state)
+             # Reject any outgoing motion which would enter the measured personal buffer.
+             raw = []

@@ -1,0 +1,211 @@
+{
+  "date": "2026-11-15",
+  "session": "dynamic_astar_20261115_193552_879560589",
+  "cutoff_sim_seconds": 87.012,
+  "first_tv_track": {
+    "t": 8.414,
+    "counts": {
+      "tv_regions": 0,
+      "remembered_viewers": 2,
+      "tv_tracks": 1,
+      "tv_raw_tracks": 1,
+      "person_tracks": 6
+    },
+    "search": "aborted: camera inference is stale"
+  },
+  "maximum_tv_regions": 0,
+  "search_state_changes": [
+    {
+      "t": 0.0,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 0,
+        "tv_tracks": 0,
+        "tv_raw_tracks": 0,
+        "person_tracks": 0
+      },
+      "search": "idle"
+    },
+    {
+      "t": 3.4010000000000002,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 0,
+        "tv_tracks": 0,
+        "tv_raw_tracks": 0,
+        "person_tracks": 0
+      },
+      "search": "requesting inspect_person"
+    },
+    {
+      "t": 3.6,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 0,
+        "tv_tracks": 0,
+        "tv_raw_tracks": 0,
+        "person_tracks": 0
+      },
+      "search": "inspect_person"
+    },
+    {
+      "t": 4.013,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 2,
+        "tv_tracks": 0,
+        "tv_raw_tracks": 0,
+        "person_tracks": 3
+      },
+      "search": "aborted: camera inference is stale"
+    },
+    {
+      "t": 34.03,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 4,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 4
+      },
+      "search": "requesting inspect_obstacle"
+    },
+    {
+      "t": 34.218,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 4,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 4
+      },
+      "search": "Waiting for the observation cooldown."
+    },
+    {
+      "t": 39.226,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 4,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 6
+      },
+      "search": "requesting inspect_obstacle"
+    },
+    {
+      "t": 39.433,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 4,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 6
+      },
+      "search": "inspect_obstacle"
+    },
+    {
+      "t": 41.231,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 5,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 4
+      },
+      "search": "aborted: camera inference is stale"
+    },
+    {
+      "t": 71.218,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 5,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 1
+      },
+      "search": "requesting inspect_obstacle"
+    },
+    {
+      "t": 71.41000000000001,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 5,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 1
+      },
+      "search": "inspect_obstacle"
+    },
+    {
+      "t": 72.218,
+      "counts": {
+        "tv_regions": 0,
+        "remembered_viewers": 5,
+        "tv_tracks": 1,
+        "tv_raw_tracks": 1,
+        "person_tracks": 1
+      },
+      "search": "cancelled: yielding to an approaching moving obstacle"
+    }
+  ],
+  "recorded_observation_kinds": [
+    "inspect_obstacle",
+    "inspect_person"
+  ],
+  "reference_zone": {
+    "source": "Recording evaluation map, static TV rectangle selected by user; evaluation only",
+    "center": [
+      -0.325,
+      -2.325
+    ],
+    "size": [
+      2.3,
+      3.7
+    ]
+  },
+  "center_entry": {
+    "robot3": {
+      "t": 43.801,
+      "xy": [
+        0.813515599323,
+        -1.30055330101
+      ]
+    },
+    "robot1": {
+      "t": 48.751,
+      "xy": [
+        0.814038330731,
+        -1.30267762698
+      ]
+    },
+    "robot2": {
+      "t": 56.651,
+      "xy": [
+        0.81647148435,
+        -1.2991150308
+      ]
+    }
+  },
+  "source_findings": {
+    "tv_callback": "Stores camera measurements; rotation is scheduled later by SocialSearch.update",
+    "abort_cooldown_seconds": 30.0,
+    "screen_freshness_seconds": 1.5,
+    "search_order": "Mapped obstacle inspection before TV/viewer search",
+    "active_obstacle_inspection_blocks_viewer_search": true,
+    "viewer_search_offsets_degrees": [
+      0,
+      -60,
+      60
+    ],
+    "tv_region_requirements": [
+      "display_confirmed",
+      "screen front and footprint",
+      "viewer heading toward front screen segment",
+      "stable temporal evidence"
+    ]
+  },
+  "limitations": [
+    "No per-capture TV/front/footprint search-rejection history in this recording. Cannot assign every missing region to a particular geometry check.",
+    "Reference-zone entry is evaluated from authored geometry and never used as camera evidence or an injected navigation keepout."
+  ]
+}

@@ -1,0 +1,1786 @@
+{
+  "recording": "recordings/dynamic_space_time_rrt_star_20261116_233422_592459169",
+  "scope_sim_seconds": [
+    0,
+    90
+  ],
+  "navigation_window": [
+    50,
+    65
+  ],
+  "reason_duration_sim_seconds": {
+    "mpc_tracking_command": 7.600000000000001,
+    "mpc_sensor_data_expired_before_publish": 4.0,
+    "missing_or_stale_reference": 1.0260000000000034,
+    "watchdog_wall_freshness": 1.630999999999986,
+    "motion_disabled_or_missing_map_pose_or_stale_state": 0.7080000000000126,
+    "invalid_team_state": 0.03499999999999659
+  },
+  "recorded_command_hold_note": "Diagnostic commands deduplicated by sequence; durations accumulated to the next command. These are command reasons, not integrated physical velocities.",
+  "leader_poses": [
+    {
+      "t": 50.0,
+      "pose": [
+        1.950598172551191,
+        -2.231183387303973,
+        -2.220574263081609
+      ]
+    },
+    {
+      "t": 65.0,
+      "pose": [
+        1.8413718024280448,
+        -2.4781924717809947,
+        -2.0289439945088277
+      ]
+    }
+  ],
+  "leader_displacement_m": 0.27008126137230426,
+  "stop_examples": {
+    "mpc_sensor_data_expired_before_publish": {
+      "t": 56.7,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pose": [
+        1.875978508365855,
+        -2.3871565151144933,
+        -1.9843930652679487
+      ],
+      "state_age_sim": 0.1010000000000062,
+      "state_age_wall": 0.6107639229994675,
+      "reference_age_sim": 0.09800000000000608,
+      "reference_age_wall": 0.49102187500102445,
+      "scan_age_sim": 0.409000000000006,
+      "scan_age_wall": 2.317848390997824,
+      "compute_elapsed_wall_ms": 2.811319998727413,
+      "safety_status": "normal",
+      "sensors": {
+        "lidar_peer_1": {
+          "stamp": 56.653,
+          "receipt_sim": 56.657000000000004,
+          "receipt_wall": 23686.759330331,
+          "frame": "robot1/lidar_link_1",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 110,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.8984342217445374,
+            "left": 4.327484130859375,
+            "right": 0.37369757890701294,
+            "rear": null
+          }
+        },
+        "lidar_peer_2": {
+          "stamp": 56.653,
+          "receipt_sim": 56.662000000000006,
+          "receipt_wall": 23686.787075035,
+          "frame": "robot2/lidar_link_1",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 91,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.6784020662307739,
+            "left": 0.3809282183647156,
+            "right": 2.4312164783477783,
+            "rear": 0.4068134129047394
+          }
+        },
+        "lidar": {
+          "stamp": 56.653,
+          "receipt_sim": 56.67,
+          "receipt_wall": 23686.845439532,
+          "frame": "robot3/base_link",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 109,
+          "range_min": 0.1599999964237213,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 1.618840217590332,
+            "left": 0.787274181842804,
+            "right": 1.9252721071243286,
+            "rear": 0.6779710054397583
+          }
+        }
+      }
+    },
+    "watchdog_wall_freshness": {
+      "t": 58.732000000000006,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pose": [
+        1.8745511843568328,
+        -2.391828433055608,
+        -1.9867843535048457
+      ],
+      "state_age_sim": 0.5350000000000037,
+      "state_age_wall": 3.105263620000187,
+      "reference_age_sim": 0.6310000000000073,
+      "reference_age_wall": 3.725785561000521,
+      "scan_age_sim": 0.8120000000000047,
+      "scan_age_wall": 4.737966213000618,
+      "compute_elapsed_wall_ms": null,
+      "safety_status": "stale_data: holding; fresh state/reference or active escape sensors required",
+      "sensors": {
+        "lidar_peer_1": {
+          "stamp": 58.644,
+          "receipt_sim": 58.661,
+          "receipt_wall": 23698.678674262,
+          "frame": "robot1/lidar_link_1",
+          "accepted": false,
+          "reason": "map_pose_or_capture_age",
+          "rays": 240,
+          "finite_returns": 53,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.9556138515472412,
+            "left": null,
+            "right": 0.4169411063194275,
+            "rear": null
+          }
+        },
+        "lidar_peer_2": {
+          "stamp": 58.644,
+          "receipt_sim": 58.661,
+          "receipt_wall": 23698.679347669,
+          "frame": "robot2/lidar_link_1",
+          "accepted": false,
+          "reason": "map_pose_or_capture_age",
+          "rays": 240,
+          "finite_returns": 45,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.8760737776756287,
+            "left": 0.4017714858055115,
+            "right": 2.221358299255371,
+            "rear": null
+          }
+        },
+        "lidar": {
+          "stamp": 58.463,
+          "receipt_sim": 58.478,
+          "receipt_wall": 23697.665420567,
+          "frame": "robot3/base_link",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 97,
+          "range_min": 0.1599999964237213,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 1.6187959909439087,
+            "left": 0.8293979167938232,
+            "right": 1.9282727241516113,
+            "rear": 0.7671186923980713
+          }
+        }
+      }
+    },
+    "missing_or_stale_reference": {
+      "t": 58.400000000000006,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pose": [
+        1.8745511843568328,
+        -2.391828433055608,
+        -1.9867843535048457
+      ],
+      "state_age_sim": 0.20300000000000296,
+      "state_age_wall": 1.179840366999997,
+      "reference_age_sim": 0.2990000000000066,
+      "reference_age_wall": 1.8003623080003308,
+      "scan_age_sim": 0.480000000000004,
+      "scan_age_wall": 2.812542960000428,
+      "compute_elapsed_wall_ms": 0.9387209975102451,
+      "safety_status": "normal",
+      "sensors": {
+        "lidar_peer_1": {
+          "stamp": 58.282,
+          "receipt_sim": 58.288000000000004,
+          "receipt_wall": 23696.545084263,
+          "frame": "robot1/lidar_link_1",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 52,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.9474255442619324,
+            "left": null,
+            "right": 0.41008585691452026,
+            "rear": null
+          }
+        },
+        "lidar_peer_2": {
+          "stamp": 58.282,
+          "receipt_sim": 58.293000000000006,
+          "receipt_wall": 23696.570997892,
+          "frame": "robot2/lidar_link_1",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 52,
+          "range_min": 0.07999999821186066,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 0.8668034076690674,
+            "left": 0.4299628436565399,
+            "right": 2.228369951248169,
+            "rear": null
+          }
+        },
+        "lidar": {
+          "stamp": 58.282,
+          "receipt_sim": 58.301,
+          "receipt_wall": 23696.62072814,
+          "frame": "robot3/base_link",
+          "accepted": false,
+          "reason": "pose_at_capture_unavailable",
+          "rays": 240,
+          "finite_returns": 96,
+          "range_min": 0.1599999964237213,
+          "range_max": 12.0,
+          "nearest_sectors": {
+            "front": 1.6198400259017944,
+            "left": 0.8303144574165344,
+            "right": 1.9204906225204468,
+            "rear": 0.7692157030105591
+          }
+        }
+      }
+    }
+  },
+  "camera_inspections_sim_seconds": [
+    [
+      4.7,
+      9.701
+    ],
+    [
+      33.4,
+      39.301
+    ],
+    [
+      44.9,
+      48.078
+    ],
+    [
+      68.101,
+      71.0
+    ]
+  ],
+  "tv_count_transitions": [
+    {
+      "t": 0.0,
+      "tv_regions": 0
+    },
+    {
+      "t": 45.444,
+      "tv_regions": 1
+    },
+    {
+      "t": 73.03,
+      "tv_regions": 0
+    }
+  ],
+  "tv_debug_70_75": [
+    {
+      "t": 70.015,
+      "candidates": [
+        {
+          "person": "0",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            2.6763960805460485,
+            0.29685975690701244
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 58.546,
+          "direction_age": null,
+          "target_age": 27.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "1",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            3.939597603957296,
+            0.3426227521029635
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 59.21,
+          "direction_age": null,
+          "target_age": 27.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "2",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "head",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            0.028725906545111965,
+            3.377063983153194
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.03634078074605859,
+            -0.9993394556679762
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 30.159999999999997,
+          "direction_age": 59.708,
+          "target_age": 27.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "3",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -1.3449648160389234,
+            1.499756282651028
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.8951649327107591,
+            0.44573505947473113
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 27.006,
+          "direction_age": 27.171999999999997,
+          "target_age": 27.338,
+          "stable_hits": 10,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "4",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            -2.2209296008764126,
+            2.7177041425757205
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 29.33,
+          "direction_age": null,
+          "target_age": 27.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "5",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "heading_away_from_front",
+          "heading_source": "head",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            -3.3800877811359253,
+            -2.0105659950980583
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            0.9924892032900534,
+            -0.12233225802164759
+          ],
+          "miss_degrees": null,
+          "visible": false,
+          "person_age": 20.863999999999997,
+          "direction_age": 21.03,
+          "target_age": 27.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "7",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            1.7412827431732754,
+            -1.533935121503754
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 37.795,
+          "direction_age": null,
+          "target_age": 27.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "8",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "geometry_supported",
+          "heading_source": "head",
+          "verification_state": "confirmed",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            0.49169619198502834,
+            -3.473890885705812
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.28414276556759893,
+            0.9587819818788819
+          ],
+          "miss_degrees": 5.350271758539189,
+          "visible": true,
+          "person_age": 0.7780000000000058,
+          "direction_age": 19.866999999999997,
+          "target_age": 27.338,
+          "stable_hits": 7,
+          "confirmed": true,
+          "measured_screen": true
+        }
+      ]
+    },
+    {
+      "t": 72.007,
+      "candidates": [
+        {
+          "person": "0",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            2.6763960805460485,
+            0.29685975690701244
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 60.546,
+          "direction_age": null,
+          "target_age": 29.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "1",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            3.939597603957296,
+            0.3426227521029635
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 61.21,
+          "direction_age": null,
+          "target_age": 29.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "2",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "head",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            0.028725906545111965,
+            3.377063983153194
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.03634078074605859,
+            -0.9993394556679762
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 32.16,
+          "direction_age": 61.708,
+          "target_age": 29.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "3",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -1.3449648160389234,
+            1.499756282651028
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.8951649327107591,
+            0.44573505947473113
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 29.006,
+          "direction_age": 29.171999999999997,
+          "target_age": 29.338,
+          "stable_hits": 10,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "4",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            -2.2209296008764126,
+            2.7177041425757205
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 31.33,
+          "direction_age": null,
+          "target_age": 29.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "5",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "heading_misses_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -3.410312027408671,
+            -2.028705685494196
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.9761352317328593,
+            0.21716355442347313
+          ],
+          "miss_degrees": null,
+          "visible": false,
+          "person_age": 0.2879999999999967,
+          "direction_age": 1.4500000000000028,
+          "target_age": 29.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "7",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            1.7412827431732754,
+            -1.533935121503754
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 39.795,
+          "direction_age": null,
+          "target_age": 29.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "8",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "geometry_supported",
+          "heading_source": "head",
+          "verification_state": "confirmed",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            0.4976628287479331,
+            -3.539519953407294
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.28414276556759893,
+            0.9587819818788819
+          ],
+          "miss_degrees": 5.49414217751063,
+          "visible": true,
+          "person_age": 0.2879999999999967,
+          "direction_age": 21.866999999999997,
+          "target_age": 29.338,
+          "stable_hits": 7,
+          "confirmed": true,
+          "measured_screen": true
+        }
+      ]
+    },
+    {
+      "t": 73.006,
+      "candidates": [
+        {
+          "person": "0",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            2.6763960805460485,
+            0.29685975690701244
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 61.546,
+          "direction_age": null,
+          "target_age": 30.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "1",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            3.939597603957296,
+            0.3426227521029635
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 62.21,
+          "direction_age": null,
+          "target_age": 30.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "2",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "head",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            0.028725906545111965,
+            3.377063983153194
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.03634078074605859,
+            -0.9993394556679762
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 33.16,
+          "direction_age": 62.708,
+          "target_age": 30.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "3",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -1.3449648160389234,
+            1.499756282651028
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.8951649327107591,
+            0.44573505947473113
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 30.006,
+          "direction_age": 30.171999999999997,
+          "target_age": 30.338,
+          "stable_hits": 10,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "4",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            -2.2209296008764126,
+            2.7177041425757205
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 32.33,
+          "direction_age": null,
+          "target_age": 30.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "5",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "heading_misses_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -3.393443891694366,
+            -2.0365682421336864
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.9761352317328593,
+            0.21716355442347313
+          ],
+          "miss_degrees": null,
+          "visible": false,
+          "person_age": 0.4579999999999984,
+          "direction_age": 2.450000000000003,
+          "target_age": 30.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "7",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            1.7412827431732754,
+            -1.533935121503754
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 40.795,
+          "direction_age": null,
+          "target_age": 30.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        }
+      ]
+    },
+    {
+      "t": 75.01,
+      "candidates": [
+        {
+          "person": "0",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            2.6763960805460485,
+            0.29685975690701244
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 63.546,
+          "direction_age": null,
+          "target_age": 32.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "1",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            3.939597603957296,
+            0.3426227521029635
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 64.21000000000001,
+          "direction_age": null,
+          "target_age": 32.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "2",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "head",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            0.028725906545111965,
+            3.377063983153194
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.03634078074605859,
+            -0.9993394556679762
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 35.16,
+          "direction_age": 64.708,
+          "target_age": 32.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "3",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "behind_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -1.3449648160389234,
+            1.499756282651028
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.8951649327107591,
+            0.44573505947473113
+          ],
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 32.006,
+          "direction_age": 32.172,
+          "target_age": 32.338,
+          "stable_hits": 10,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "4",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            -2.2209296008764126,
+            2.7177041425757205
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 34.33,
+          "direction_age": null,
+          "target_age": 32.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "5",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "heading_misses_screen",
+          "heading_source": "body",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 20.0,
+          "position": [
+            -3.393443891694366,
+            -2.0365682421336864
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": [
+            -0.9761352317328593,
+            0.21716355442347313
+          ],
+          "miss_degrees": null,
+          "visible": false,
+          "person_age": 2.4579999999999984,
+          "direction_age": 4.450000000000003,
+          "target_age": 32.338,
+          "stable_hits": 2,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "7",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            1.7412827431732754,
+            -1.533935121503754
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 42.795,
+          "direction_age": null,
+          "target_age": 32.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        },
+        {
+          "person": "13",
+          "target": "('tv', 4)",
+          "source": "tv",
+          "geometry_reason": "person_heading_missing",
+          "heading_source": "unknown",
+          "verification_state": "candidate",
+          "contradiction_hits": 0,
+          "contradiction_span_s": 0.0,
+          "screen_front": [
+            0.022983186176879677,
+            -0.9997358516894145
+          ],
+          "screen_segment": [
+            [
+              0.5240278241499872,
+              -0.8653754973863296
+            ],
+            [
+              -0.023157905374991128,
+              -0.8634891082027295
+            ]
+          ],
+          "heading_uncertainty_deg": 12.0,
+          "position": [
+            0.5002346939970023,
+            -3.674709961377824
+          ],
+          "target_position": [
+            0.25043495938749805,
+            -0.8644323027945295
+          ],
+          "heading": null,
+          "miss_degrees": null,
+          "visible": true,
+          "person_age": 0.465999999999994,
+          "direction_age": null,
+          "target_age": 32.338,
+          "stable_hits": 0,
+          "confirmed": false,
+          "measured_screen": true
+        }
+      ]
+    }
+  ],
+  "body_samples_70_73": [
+    {
+      "t": 70.274,
+      "stamp": 70.052,
+      "position": [
+        0.47002951547246463,
+        -3.7753030110049743,
+        1.0051774989503914
+      ],
+      "position_source": "shoulder_midpoint",
+      "heading": 1.7236605351556176,
+      "heading_method": "rgbd_profile_fit",
+      "box": [
+        186.9230769230769,
+        57.69230769230769,
+        317.3076923076923,
+        289.6153846153846
+      ]
+    },
+    {
+      "t": 71.854,
+      "stamp": 71.712,
+      "position": [
+        0.5071306115137892,
+        -3.508221691698646,
+        0.5089628491035518
+      ],
+      "position_source": "visible_surface",
+      "heading": null,
+      "heading_method": "unknown",
+      "box": [
+        186.9230769230769,
+        56.53846153846153,
+        316.15384615384613,
+        289.6153846153846
+      ]
+    },
+    {
+      "t": 72.056,
+      "stamp": 71.878,
+      "position": [
+        0.5071306115138248,
+        -3.5082216916987465,
+        0.5089628491035518
+      ],
+      "position_source": "visible_surface",
+      "heading": null,
+      "heading_method": "unknown",
+      "box": [
+        186.9230769230769,
+        56.53846153846153,
+        316.15384615384613,
+        289.6153846153846
+      ]
+    },
+    {
+      "t": 72.438,
+      "stamp": 72.211,
+      "position": [
+        0.4791621918902247,
+        -3.480107039362516,
+        0.4835795156520971
+      ],
+      "position_source": "visible_surface",
+      "heading": null,
+      "heading_method": "unknown",
+      "box": [
+        189.23076923076923,
+        68.07692307692308,
+        346.15384615384613,
+        283.8461538461538
+      ]
+    },
+    {
+      "t": 72.935,
+      "stamp": 72.542,
+      "position": [
+        0.39439010948506037,
+        -3.7939626077521904,
+        1.1396082104333347
+      ],
+      "position_source": "visible_surface",
+      "heading": null,
+      "heading_method": "unknown",
+      "box": [
+        201.9230769230769,
+        53.07692307692307,
+        248.07692307692307,
+        136.15384615384616
+      ]
+    }
+  ],
+  "evaluation_only_viewer_b_world": {
+    "samples": 80,
+    "unique_root_poses": [
+      [
+        0.35,
+        -3.85,
+        0,
+        0,
+        0,
+        1.788597
+      ]
+    ]
+  },
+  "conclusions": [
+    "50-65s includes 7.4s of zero-command freshness/reference failures and 0.2701m net displacement.",
+    "LiDAR at56.653 rejected because pose_at_capture_unavailable; accepted scan age at56.7 is .409s versus .300001 limit.",
+    "Viewing region confirmed45.444s and lost73.029s while measured-screen memory persists.",
+    "Viewer8 disappears from attention memory by73.006; measured body reference jumps between lower surface and partial head.",
+    "Source retirement logic can remove a stationary viewing relation after a camera track is classified moving. Exact per-camera-track velocity at deletion is not recorded."
+  ],
+  "limitations": [
+    "Ground-truth roots are audit-only and never feed perception.",
+    "No navigation/perception changes or new simulation executed."
+  ]
+}

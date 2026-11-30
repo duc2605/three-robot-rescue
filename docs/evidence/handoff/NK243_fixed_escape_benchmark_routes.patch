@@ -1,0 +1,952 @@
+--- a/README.md
++++ b/README.md
+@@ -947,8 +947,8 @@
+ bash scripts/run_simulation.sh ne12
+ ```
+ 
+-Các lựa chọn `--auto-goal` chạy **map động** và gửi đúng một đích ở
+-**giây mô phỏng 1**. Dùng cùng một lựa chọn khi so các thuật toán.
++Các lựa chọn `--auto-goal` chạy **map động** mặc định và gửi đúng một
++đích ở **giây mô phỏng 1**. Dùng cùng một lựa chọn khi so các thuật toán.
+ 
+ | Lựa chọn | Tọa độ map (x, y) | Vị trí |
+ |---|---|---|
+@@ -978,6 +978,49 @@
+ tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
+ chọn phương án do bộ né dẫn hướng. `refuge` hoặc `sampled_rollout` là
+ các nhánh tham chiếu của cơ chế an toàn chung, nên thống kê riêng.
++
++#### Tuyến cố định để đối chứng Né, D* Lite và MPC
++
++**Tìm đường và bám đội hình.** Dùng `--auto-goal` trên map tĩnh hoặc map
++chỉ có nhóm nói chuyện. D* Lite lập đường khi chạy. MPC bám tham chiếu
++đội hình tam giác hoặc hàng dọc do bộ điều phối phát.
++
++**Né người di chuyển.** Dùng `--fixed-route` trên map động hoặc map chỉ
++có người đi bộ. Cả ba xe bám tuyến đã tính từ trước, với đoạn nhập tuyến
++riêng từ chỗ xuất phát của mỗi follower. Xe đi hàng dọc và dùng cùng MPC,
++kiểm tra khoảng cách cùng lớp bảo vệ vùng xã hội từ camera. Chế độ này
++tắt các lượt quay camera tự động để tập trung vào phép thử né.
++
++Cả hai chế độ ghi tuyến chuẩn vào `scene.json`. Mục **So sánh đường tới
++goal** trong trình xem đối chiếu đường chuẩn, đường xe xuất và chiều dài
++thực tế khi leader đến gần đích. Xem đường tham chiếu và quãng đường từng
++xe khi đối chiếu bám đội hình. Bản ghi tuyến cố định có thêm `_FixedRoute`.
++
++| Map | Đích | Phép thử chính |
++|---|---|---|
++| Tĩnh | `goal`, `goal1`, `goal2` | Tìm đường và bám đội hình |
++| Chỉ có nhóm nói chuyện | `goal` tại `(-4.0, 7.5)` | Tìm đường và bám đội hình |
++| Động | `goal`, `goal1`, `goal2` | Né người di chuyển |
++| Chỉ có người di chuyển | `goal` tại `(0.0, 7.5)` | Né người di chuyển |
++
++Đây là đường ngắn nhất trên lưới A* 8 hướng với khoảng hở 18 cm từ tâm
++xe đến ô cấm, trên bản đồ vật cản và vùng xã hội đặt sẵn. Map động dùng
++vùng xem TV chuẩn của map tĩnh. Map chỉ có người đi bộ dùng tuyến thẳng
++trên sàn trống. Robot phát hiện và xử lý người cắt qua tuyến lúc chạy.
++[Hình tuyến chuẩn](docs/evidence/2026-11-29/fixed_escape_routes_preview.png).
++
++Sau khi chạy khối build và source ngay trên, chọn một lệnh cho mỗi lượt.
++Đổi `ne1` sang `ne2` đến `ne12` để so bộ né tại cùng map và đích.
++
++```bash
++bash scripts/run_simulation.sh ne1 --auto-goal goal static
++bash scripts/run_simulation.sh ne1 --auto-goal goal conversations
++
++bash scripts/run_simulation.sh ne1 --fixed-route goal dynamic
++bash scripts/run_simulation.sh ne1 --fixed-route goal walkers
++```
++
++Ctrl+C để kết thúc lượt. Terminal in đường dẫn bản ghi và lệnh mở trình xem.
+ 
+ | Chế độ | Bộ đề xuất đường né | Nguồn và phạm vi chuyển thể |
+ |---|---|---|
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8890,3 +8890,21 @@
+ Node và metadata dùng chung tọa độ theo tên lựa chọn. Kiểm tĩnh cho
+ thấy cả ba đích nằm ở vùng trống. Còn cần kiểm thời điểm nhận goal
+ thực tế trong từng lượt. [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
++
++### Tuyến chuẩn cố định để đối chiếu điều hướng và né
++
++Trước đây mỗi lượt Né dùng đường do D* Lite lập trong phiên, nên đường
++tham chiếu có thể thay đổi theo bản đồ cảm biến. Bản mới có tuyến chuẩn
++tính một lần cho mỗi cặp map–goal trên lưới 8 hướng, với khoảng hở tâm
++xe 18 cm quanh vật cản và vùng xã hội đặt sẵn. Map động và map chỉ có
++người đi bộ có thể cấp trực tiếp tuyến chuẩn cho ba MPC và đội hình
++hàng dọc để đối chiếu Né. Map tĩnh và map chỉ có nhóm nói chuyện chạy
++D* Lite và đội hình hiện hành, đồng thời ghi lại cùng tuyến chuẩn để
++xem chênh lệch với đường đã lập và quãng đường đo được.
++
++Đã kiểm tra hình học tám tuyến và tám đoạn nhập tuyến trên bốn bản đồ
++theo cấu hình xuất phát hiện tại. Kết quả kiểm này đánh giá đường tham
++chiếu. Còn cần chạy Gazebo để đo độ bám, thời gian đến đích, các lần xe
++lệch tuyến khi né và khả năng nhập lại tuyến.
++[Hình đối chiếu](docs/evidence/2026-11-29/fixed_escape_routes_preview.png) ·
++[Bàn giao](docs/evidence/handoff/NK243_fixed_escape_benchmark_routes.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,13 +8,24 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK242 — đổi tên các bản ghi Né đã hoàn tất
++### Mới nhất NK243 — tách bốn map đối chứng điều hướng và né
++
++Map tĩnh và `conversations` chạy `neN --auto-goal goal <map>` để đối chiếu
++D* Lite và bám đội hình MPC. Map động và `walkers` chạy `neN --fixed-route
++goal <map>` để so thuật toán né trên cùng đường và hàng dọc. Ba auto goal
++trong nhà vẫn dùng được trên động/tĩnh. `conversations` dùng (-4,0 m,
++7,5 m), `walkers` dùng (0,0 m, 7,5 m). Tuyến chuẩn trên lưới vật cản và
++vùng đặt sẵn nằm trong `escape_reference_routes.py` và được chụp trong
++`scene.json`. Có ảnh bốn map và lệnh tại README 3A.4. Chưa chạy Gazebo.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK242 — đổi tên các bản ghi Né đã hoàn tất
+ 
+ Đã đổi sáu thư mục còn mang tên `Dynamic_Ne1`–`Dynamic_Ne5` sang tên
+ thuật toán và nhãn `Goal`. Dùng `benchmark_goal` trong bản ghi để xác
+ định đích cũ tại (-6,010 m, 2,993 m). Viewer vẫn mở được qua đường dẫn cũ
+ nhờ `.recording_aliases`. Các lượt mới đặt tên theo NK241.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao](docs/evidence/handoff/NK242_rename_previous_escape_recordings.md).
+ 
+ ### NK241 — tên thuật toán và đích trong tên bản ghi
+ 
+@@ -11695,3 +11706,22 @@
+   tạo alias từ tên hoàn tất cũ sang tên mới.
+ - Đã kiểm sáu thư mục và 12 alias. Lượt Né 6 đang ghi khi thao tác.
+   Chưa chạy pytest, build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK242_rename_previous_escape_recordings.md).
++
++### NK243 — 29/11/2026 — Đường chuẩn ngắn nhất và bốn map đối chứng
++
++- Người dùng cần giữ đường chuẩn giữa các lượt Né, đồng thời có mốc so
++  D* Lite và bám đội hình. Chốt tĩnh và `conversations` để xét D* Lite
++  và MPC, động và `walkers` để xét né. Backup đầu lượt `backups/20261129_165520_741195_nk243_fixed_escape_benchmark_routes`
++  verify 1275 tệp. Backup trước khi chốt lại phạm vi `backups/20261129_170721_023444_nk243_before_switch_to_four_test_maps`
++  verify 1279 tệp.
++- Tính tám tuyến trên lưới 8 hướng của bản đồ chuẩn, chặn vật cản và vùng
++  xã hội cố định, gồm vùng TV tĩnh trên map động. Kiểm toàn đoạn với
++  khoảng hở tâm xe 18 cm. Đường người đi trên `walkers` chỉ minh họa kịch
++  bản, vật động được xử lý lúc chạy.
++- `--fixed-route` cấp tham chiếu cột từ tuyến đã lưu và đoạn nhập tuyến
++  của từng follower. MPC và xử lý né cục bộ vẫn chạy. Bản ghi có nhãn
++  `FixedRoute`. `--auto-goal` tiếp tục dùng D* Lite và đội hình hiện hành.
++  Trình xem dùng cùng chuẩn với cả hai kiểu, từ vị trí xuất phát robot3.
++- Đã tạo ảnh bốn map, đối chiếu tám tuyến trên snapshot map, kiểm cú pháp
++  Python/Bash, và xác nhận trình xem tính lại đúng chiều dài tuyến đã lưu.
++  Chưa build, pytest hoặc chạy Gazebo. [Bàn giao](docs/evidence/handoff/NK243_fixed_escape_benchmark_routes.md).
+--- /dev/null
++++ b/scripts/generate_escape_reference_routes.py
+@@ -0,0 +1,125 @@
++"""Regenerate the fixed benchmark routes from the authored replay map snapshots."""
++import base64
++import heapq
++import math
++from pathlib import Path
++import sys
++
++from replay_data import evaluation_map
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT / 'social_navigation_planner'))
++from social_navigation_planner.escape_methods import BENCHMARK_SPAWN_POSES, BENCHMARK_WORLD_GOALS
++from social_navigation_planner.grid_clearance import GridClearance
++
++WORLDS = {name: (f'social_{name}', BENCHMARK_SPAWN_POSES[2][:2],
++                 tuple(pose[:2] for pose in BENCHMARK_SPAWN_POSES[:2]))
++          for name in BENCHMARK_WORLD_GOALS}
++STEPS = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy)
++
++
++def reference_grid(world):
++    data = evaluation_map(ROOT, world)
++    width, height, resolution = data['width'], data['height'], data['resolution']
++    ox, oy, yaw = data['origin']
++    if yaw != 0:
++        raise ValueError('Benchmark map must be aligned with the map axes')
++    raw = bytearray(base64.b64decode(data['occupied_b64']))
++    for zone in data['zones']:
++        cx, cy = zone['center']
++        sx, sy = zone['size']
++        # Occupy every cell that touches the configured social rectangle.
++        for y in range(max(0, math.floor((cy - sy / 2 - oy) / resolution)),
++                       min(height, math.floor((cy + sy / 2 - oy) / resolution) + 1)):
++            for x in range(max(0, math.floor((cx - sx / 2 - ox) / resolution)),
++                           min(width, math.floor((cx + sx / 2 - ox) / resolution) + 1)):
++                raw[y * width + x] = 1
++    return GridClearance(width, height, resolution, data['origin'], raw, data['clearance'])
++
++
++def shortest_path(grid, start, goal):
++    """A* over 8-neighbor cells with exact swept clearance at each edge."""
++    if grid.segment_free(start, goal):
++        return [start, goal]
++    r, ox, oy = grid.resolution, grid.origin_x, grid.origin_y
++
++    def center(cell):
++        x, y = cell
++        return (round(ox + (x + .5) * r, 6), round(oy + (y + .5) * r, 6))
++
++    def adjacent(cell):
++        x, y = cell
++        return ((x + dx, y + dy) for dx, dy in STEPS
++                if 0 <= x + dx < grid.width and 0 <= y + dy < grid.height)
++
++    def connectors(point):
++        cell = (math.floor((point[0] - ox) / r), math.floor((point[1] - oy) / r))
++        return {c: math.dist(center(c), point) for c in (cell, *adjacent(cell))
++                if grid.segment_free(point, center(c))}
++
++    distance, exits = connectors(start), connectors(goal)
++    previous = {cell: None for cell in distance}
++    queue = [(g + math.dist(center(cell), goal), g, cell) for cell, g in distance.items()]
++    heapq.heapify(queue)
++    best, end = math.inf, None
++    while queue:
++        lower, cost, cell = heapq.heappop(queue)
++        if lower >= best - 1e-9:
++            break
++        if cost > distance[cell] + 1e-9:
++            continue
++        if cell in exits and cost + exits[cell] < best:
++            best, end = cost + exits[cell], cell
++        a = center(cell)
++        for neighbor in adjacent(cell):
++            b = center(neighbor)
++            candidate = cost + math.dist(a, b)
++            if candidate >= distance.get(neighbor, math.inf) - 1e-9 or not grid.segment_free(a, b):
++                continue
++            distance[neighbor], previous[neighbor] = candidate, cell
++            heapq.heappush(queue, (candidate + math.dist(b, goal), candidate, neighbor))
++    if end is None:
++        raise ValueError(f'No safe reference route from {start} to {goal}')
++    points = [goal]
++    while end is not None:
++        points.append(center(end))
++        end = previous[end]
++    points.append(start)
++    points.reverse()
++    compact = []
++    for point in points:
++        if compact and math.dist(compact[-1], point) < 1e-9:
++            continue
++        if len(compact) >= 2:
++            a, b = compact[-2:]
++            ab, bc = (b[0] - a[0], b[1] - a[1]), (point[0] - b[0], point[1] - b[1])
++            if abs(ab[0] * bc[1] - ab[1] * bc[0]) < 1e-9 and ab[0] * bc[0] + ab[1] * bc[1] > 0:
++                compact.pop()
++        compact.append(point)
++    return compact
++
++
++def main():
++    output = ROOT / 'social_navigation_planner/social_navigation_planner/escape_reference_routes.py'
++    lines = ['"""Fixed benchmark routes. Regenerate with scripts/generate_escape_reference_routes.py."""',
++             '', 'FIXED_ESCAPE_ROUTES = {']
++    for name, (world, start, followers) in WORLDS.items():
++        grid = reference_grid(world)
++        if not all(grid.segment_free(pose, start) for pose in followers):
++            raise ValueError(f'Follower spawn connector is blocked on {world}')
++        for preset, goal in BENCHMARK_WORLD_GOALS[name].items():
++            points = shortest_path(grid, start, goal)
++            if not all(grid.segment_free(a, b) for a, b in zip(points, points[1:])):
++                raise ValueError(f'Invalid edge in {name}/{preset}')
++            length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
++            print(f'{name}/{preset}: {length:.3f} m')
++            lines.append(f"    '{name}/{preset}': (")
++            for i in range(0, len(points), 4):
++                lines.append('        ' + ', '.join(map(str, points[i:i+4])) + ',')
++            lines.append('    ),')
++    lines.append('}')
++    output.write_text('\n'.join(lines) + '\n')
++
++
++if __name__ == '__main__':
++    main()
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -94,6 +94,8 @@
+     preset = (scene.get('benchmark_goal') or {}).get('preset')
+     if preset in ('goal', 'goal1', 'goal2'):
+         algorithm += '_' + preset.capitalize()
++    if scene.get('fixed_escape_route'):
++        algorithm += '_FixedRoute'
+     duration = round(simulation_duration(folder / 'world_frames.jsonl'), 3)
+     seconds = f'{duration:.3f}'.rstrip('0').rstrip('.')
+     base = f'{mode}_{algorithm}_{started:%d-%m-%Y_%Hh%Mm%Ss}_{seconds}s'
+--- a/scripts/replay_viewer.html
++++ b/scripts/replay_viewer.html
+@@ -218,7 +218,7 @@
+ 
+ // Runs in a worker so replay controls stay responsive during map search.
+ function referenceRoute(input){
+- const {map,start,goal,candidate}=input;
++ const {map,start,goal,candidate,reference}=input;
+  const {width:w,height:h,resolution:res,origin}=map;
+  const raw=Uint8Array.from(atob(map.occupied_b64),c=>c.charCodeAt(0));
+  if(raw.length!==w*h)throw Error('Kích thước map không hợp lệ');
+@@ -234,10 +234,45 @@
+   const ymin=Math.max(0,Math.min(...corners.map(p=>p[1]))),ymax=Math.min(h-1,Math.max(...corners.map(p=>p[1])));
+   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
+    const p=position(y*w+x);
+-   if(Math.abs(p[0]-cx)<=sx/2+res/Math.SQRT2&&Math.abs(p[1]-cy)<=sy/2+res/Math.SQRT2)raw[y*w+x]=1;
+-  }
+- }
+- const blocked=new Uint8Array(raw),margin=map.clearance||.18,r=Math.ceil(margin/res),offsets=[];
++   if(reference?.length>1||(Math.abs(p[0]-cx)<=sx/2+res/Math.SQRT2&&Math.abs(p[1]-cy)<=sy/2+res/Math.SQRT2))raw[y*w+x]=1;
++  }
++ }
++ const margin=map.clearance||.18;
++ if(reference?.length>1){
++  // Check the same swept circular footprint used to build the saved reference.
++  const exactEdge=(start,end)=>{
++   const a=local(start),b=local(end),dx=b[0]-a[0],dy=b[1]-a[1],d2=dx*dx+dy*dy;
++   if([a,b].some(p=>p[0]<margin||p[1]<margin||p[0]>w*res-margin||p[1]>h*res-margin))return false;
++   const xmin=Math.max(0,Math.floor((Math.min(a[0],b[0])-margin)/res));
++   const xmax=Math.min(w-1,Math.floor((Math.max(a[0],b[0])+margin)/res));
++   const ymin=Math.max(0,Math.floor((Math.min(a[1],b[1])-margin)/res));
++   const ymax=Math.min(h-1,Math.floor((Math.max(a[1],b[1])+margin)/res));
++   const limit=margin*margin-1e-12;
++   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
++    if(!raw[y*w+x])continue;
++    const left=x*res,right=(x+1)*res,bottom=y*res,top=(y+1)*res;
++    const pointDistance=p=>Math.max(left-p[0],0,p[0]-right)**2+Math.max(bottom-p[1],0,p[1]-top)**2;
++    if(pointDistance(a)<limit||pointDistance(b)<limit)return false;
++    let enter=0,leave=1;
++    for(const [origin,delta,lo,hi] of [[a[0],dx,left,right],[a[1],dy,bottom,top]]){
++     if(Math.abs(delta)<1e-12){if(origin<lo||origin>hi){enter=2;break;}continue;}
++     const first=(lo-origin)/delta,last=(hi-origin)/delta;
++     enter=Math.max(enter,Math.min(first,last));leave=Math.min(leave,Math.max(first,last));
++    }
++    if(enter<=leave)return false;
++    if(d2>1e-16)for(const [cx,cy] of [[left,bottom],[left,top],[right,bottom],[right,top]]){
++     const t=Math.max(0,Math.min(1,((cx-a[0])*dx+(cy-a[1])*dy)/d2));
++     if((cx-a[0]-t*dx)**2+(cy-a[1]-t*dy)**2<limit)return false;
++    }
++   }
++   return true;
++  };
++  const valid=points=>Array.isArray(points)&&points.length>1&&points.slice(1).every((p,i)=>exactEdge(points[i],p));
++  const candidate_valid=valid(candidate);
++  if(!valid(reference))return {error:'Tuyến chuẩn trong bản ghi không đạt khoảng hở trên snapshot map',candidate_valid};
++  return {points:reference,length_m:reference.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-reference[i][0],p[1]-reference[i][1]),0),candidate_valid};
++ }
++ const blocked=new Uint8Array(raw),r=Math.ceil(margin/res),offsets=[];
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.hypot(dx,dy)*res<=margin+res/Math.SQRT2)offsets.push([dx,dy]);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   if(Math.min(x+.5,y+.5,w-x-.5,h-y-.5)*res<margin)blocked[y*w+x]=1;
+@@ -291,6 +326,11 @@
+  entry.checked=Math.max(entry.checked,index);
+  if(entry.arrival===null||frame.t<entry.arrival){panel.textContent='So sánh xuất hiện khi leader cách goal ≤12 cm.';return;}
+  if(!scene.evaluation_map){panel.textContent='Thiếu snapshot map/vùng đặt sẵn cho so sánh. '+(scene.evaluation_map_error||'Mở lại bằng viewer hiện hành.');return;}
++ const saved=scene.benchmark_reference_route, fixedPoints=saved?.points;
++ const near=(a,b,margin)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<=margin;
++ const shared=entry.start&&fixedPoints?.length>1&&Number.isFinite(saved.length_m)
++   &&near(entry.start,fixedPoints[0],.15)&&near(goal.xy,fixedPoints.at(-1),.001);
++ const comparisonStart=shared?fixedPoints[0]:entry.start;
+  const routeRows=(navigationIndex.get(`${frame.epoch}:leader:route`)||[]).concat(navigationIndex.get(`${frame.epoch}:${leader}:desired_route`)||[]);
+  const routeCount=routeRows.filter(r=>r.t>=goal.t-1e-6&&r.t<=entry.arrival).length;
+  if(entry.result&&entry.routeCount!==routeCount)entry.result=null;
+@@ -298,11 +338,10 @@
+   entry.routeCount=routeCount;
+   entry.pending=true;
+   const candidates=routeRows.filter(r=>r.t>=goal.t-1e-6&&r.t<=entry.arrival&&r.points?.length>1
+-   &&Math.hypot(r.points[0][0]-entry.start[0],r.points[0][1]-entry.start[1])<=.15
+-   &&Math.hypot(r.points.at(-1)[0]-goal.xy[0],r.points.at(-1)[1]-goal.xy[1])<=.15);
++   &&near(r.points[0],comparisonStart,.15)&&near(r.points.at(-1),goal.xy,.15));
+   const length=points=>points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
+-  candidates.sort((a,b)=>length([entry.start,...a.points,goal.xy])-length([entry.start,...b.points,goal.xy]));
+-  entry.candidate=candidates.length?[entry.start,...candidates[0].points,goal.xy]:null;
++  candidates.sort((a,b)=>length([comparisonStart,...a.points,goal.xy])-length([comparisonStart,...b.points,goal.xy]));
++  entry.candidate=candidates.length?[comparisonStart,...candidates[0].points,goal.xy]:null;
+   entry.candidateLength=entry.candidate?length(entry.candidate):null;
+   const source=`self.onmessage=e=>{try{self.postMessage((${referenceRoute.toString()})(e.data))}catch(error){self.postMessage({error:String(error)})}}`;
+   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+@@ -310,7 +349,7 @@
+    const worker=new Worker(url);URL.revokeObjectURL(url);
+    const finish=result=>{worker.terminate();if(routeComparisonCache.get(key)!==entry)return;entry.result=result;entry.pending=false;render();};
+    worker.onmessage=e=>finish(e.data);worker.onerror=()=>finish({error:'Không chạy được bộ tính đường chuẩn'});
+-   worker.postMessage({map:scene.evaluation_map,start:entry.start,goal:goal.xy,candidate:entry.candidate});
++   worker.postMessage({map:scene.evaluation_map,start:comparisonStart,goal:goal.xy,candidate:entry.candidate,reference:shared?fixedPoints:null});
+   }catch(error){URL.revokeObjectURL(url);entry.result={error:String(error)};entry.pending=false;}
+  }
+  panel.replaceChildren();
+@@ -320,7 +359,7 @@
+  if(travelled)add(`Đường thực tế leader đã đi tới lúc tới goal: ${travelled.length.toFixed(2)} m${travelled.gaps?' · có đoạn thiếu dữ liệu':''}.`);
+  if(entry.pending){add('Đang tính đường chuẩn trên map…');return;}
+  const result=entry.result;if(!result)return;
+- if(result.error)add(result.error);else add(`Đường chuẩn trên map + vùng đặt sẵn: ${result.length_m.toFixed(2)} m.`);
++ if(result.error)add(result.error);else add(`Đường chuẩn ${shared?'chung của benchmark':'trên map + vùng đặt sẵn'} dài ${result.length_m.toFixed(2)} m.`);
+  if(entry.candidate){
+   add(`Đường ngắn nhất xe đã xuất cùng đầu–goal: ${entry.candidateLength.toFixed(2)} m${result.candidate_valid?'':' · đi qua vùng cấm chuẩn'}.`);
+   if(!result.error&&result.candidate_valid)add(`Chênh lệch: ${(entry.candidateLength-result.length_m).toFixed(2)} m.`);
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -34,18 +34,19 @@
+   shift 2
+ fi
+ if [[ "${1:-}" == "--escape-experiment" ]]; then
+-  if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 4 ||
+-        ( "$#" -ge 3 && "$3" != "--auto-goal" ) ]]; then
+-    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal [goal|goal1|goal2]]' >&2
++  if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 5 ||
++        ( "$#" -ge 3 && "$3" != "--auto-goal" && "$3" != "--fixed-route" ) ]]; then
++    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal|--fixed-route [goal|goal1|goal2] [dynamic|static|walkers|conversations]]' >&2
+     exit 2
+   fi
+   escape_mode="$2"
+   goal_preset="${4:-goal}"
+-  escape_method="$(/usr/bin/python3 - "$escape_mode" "$goal_preset" <<'PYTHON'
+-import sys
+-from social_navigation_planner.escape_methods import BENCHMARK_GOALS, METHODS
+-if sys.argv[2] not in BENCHMARK_GOALS:
+-    raise SystemExit('Select goal, goal1 or goal2, or omit the name for goal.')
++  benchmark_world="${5:-dynamic}"
++  escape_method="$(/usr/bin/python3 - "$escape_mode" "$goal_preset" "$benchmark_world" <<'PYTHON'
++import sys
++from social_navigation_planner.escape_methods import BENCHMARK_WORLD_GOALS, METHODS
++if sys.argv[2] not in BENCHMARK_WORLD_GOALS.get(sys.argv[3], {}):
++    raise SystemExit('Select goal, goal1 or goal2 on dynamic/static; select goal on walkers/conversations.')
+ try:
+     print(METHODS[sys.argv[1]])
+ except KeyError:
+@@ -53,16 +54,29 @@
+ PYTHON
+ )"
+   goal_options=(start_on_goal:=true)
+-  if [[ "${3:-}" == "--auto-goal" ]]; then
+-    profile=dynamic
+-    launch_file=social_dynamic.launch.py
+-    default_scene=dynamic
++  observation_options=(social_observation:=true social_auto_observe:=true)
++  if [[ "${3:-}" == "--auto-goal" || "${3:-}" == "--fixed-route" ]]; then
++    profile="$benchmark_world"
++    default_scene="$benchmark_world"
+     goal_options=(escape_benchmark_goal:=true auto_goal_preset:="$goal_preset")
+-  fi
+-  set -- --diagnose-stop "recordings/${escape_mode}_${default_scene}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
+-    escape_planner:="$escape_method" escape_random_seed:=0 "${goal_options[@]}" \
++    if [[ "$3" == "--fixed-route" ]]; then
++      goal_options+=(fixed_escape_route:="$benchmark_world/$goal_preset")
++      observation_options=(social_observation:=false social_auto_observe:=false)
++    fi
++    if [[ "$benchmark_world" == dynamic ]]; then
++      launch_file=social_dynamic.launch.py
++    else
++      launch_file=social_navigation.launch.py
++      if [[ "$benchmark_world" == static ]]; then
++        goal_options+=(social_scene:=static)
++      fi
++    fi
++  fi
++  escape_args=(--diagnose-stop "recordings/${escape_mode}_${default_scene}_$(date +%Y%m%d_%H%M%S_%N)_$$"
++    escape_planner:="$escape_method" escape_random_seed:=0 "${goal_options[@]}")
++  set -- "${escape_args[@]}" \
+     leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
+-    social_avoidance:=true social_observation:=true social_auto_observe:=true
++    social_avoidance:=true "${observation_options[@]}"
+ fi
+ comparison_method=""
+ if [[ "${1:-}" == "--comparison" ]]; then
+@@ -169,7 +183,9 @@
+ scene['perception_replay'] = {'stream':'perception.jsonl','camera':'raw JPEG max10Hz, detection max2Hz; timestamped MP4 prepared after stop','social':'published social marker snapshots'}
+ scene['leader'] = next((arg.split(':=', 1)[1] for arg in reversed(args) if arg.startswith('leader_robot:=')), 'robot3')
+ if scene['navigation_backend'] == 'baseline':
+-    from social_navigation_planner.escape_methods import BENCHMARK_GOALS, BENCHMARK_GOAL_TIME, ESCAPE_PLANNERS, METHODS
++    from social_navigation_planner.escape_methods import (
++        BENCHMARK_GOAL_TIME, BENCHMARK_WORLD_GOALS, ESCAPE_PLANNERS, METHODS, benchmark_reference_route,
++    )
+     scene['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_planner:=')), 'astar')
+     if scene['escape_planner'] not in ESCAPE_PLANNERS:
+         raise SystemExit('Unknown escape_planner')
+@@ -182,11 +198,19 @@
+     if benchmark:
+         preset = next((a.split(':=', 1)[1] for a in reversed(args)
+                        if a.startswith('auto_goal_preset:=')), 'goal')
+-        if preset not in BENCHMARK_GOALS:
++        if preset not in BENCHMARK_WORLD_GOALS.get(world, {}):
+             raise SystemExit(f'Unknown auto goal preset: {preset}')
+-        x, y = BENCHMARK_GOALS[preset]
++        x, y = BENCHMARK_WORLD_GOALS[world][preset]
+         scene['benchmark_goal'] = dict(preset=preset, x=x, y=y, yaw=0.,
+                                        simulation_seconds=BENCHMARK_GOAL_TIME, frame='map')
++        if scene['leader'] == 'robot3':
++            scene['benchmark_reference_route'] = benchmark_reference_route(world, preset)
++    fixed_route = next((a.split(':=', 1)[1] for a in reversed(args)
++                        if a.startswith('fixed_escape_route:=')), 'off')
++    if fixed_route != 'off':
++        if not benchmark or fixed_route != f'{world}/{preset}' or 'benchmark_reference_route' not in scene:
++            raise SystemExit('Fixed route requires the robot3 benchmark with a matching map and auto goal')
++        scene['fixed_escape_route'] = fixed_route
+     if manual_start:
+         scene['start_on_goal'] = True
+ 
+@@ -210,6 +234,10 @@
+          'escape_methods', 'escape_experiments', 'social_benchmark.orca']
+ if 'escape_benchmark_goal:=true' in sys.argv[4:]:
+     names += ['escape_benchmark_goal']
++if any(a.startswith('fixed_escape_route:=') and a != 'fixed_escape_route:=off' for a in sys.argv[4:]):
++    names += ['fixed_route_progress']
++if 'escape_benchmark_goal' in names:
++    names += ['escape_reference_routes']
+ if 'start_on_goal:=true' in sys.argv[4:]:
+     names += ['simulation_goal_start']
+ if sys.argv[2]:
+@@ -276,6 +304,8 @@
+         config['escape_mode'] = scene['escape_mode']
+     if 'benchmark_goal' in scene:
+         config['benchmark_goal'] = scene['benchmark_goal']
++    if 'fixed_escape_route' in scene:
++        config['fixed_escape_route'] = scene['fixed_escape_route']
+     if 'start_on_goal' in scene:
+         config['start_on_goal'] = scene['start_on_goal']
+ 
+--- a/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
++++ b/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
+@@ -36,6 +36,7 @@
+ from .grid_clearance import GridClearance
+ from .leader_follower import ClearanceRecovery
+ from .independent_goal_progress import IndependentGoalProgress
++from .fixed_route_progress import FixedRouteProgress
+ from .turnaround import TurnaroundPlanner, leader_route_blockers
+ from .peer_safety import minimum_team_distance, peer_motion_free
+ from .separation_recovery import SeparationRecoveryPlanner
+@@ -44,6 +45,7 @@
+ from .local_escape import plan_escape
+ from .space_time_rrt_star import plan_escape_rrt_star
+ from .escape_methods import ESCAPE_PLANNERS
++from .escape_reference_routes import FIXED_ESCAPE_ROUTES
+ from .escape_experiments import PeerForecast, Scene as EscapeScene, experimental_escape
+ from .social_benchmark.orca import Agent
+ from .stop_diagnostics import StopDiagnostics
+@@ -291,6 +293,7 @@
+         self.declare_parameter('inflation_radius', 0.18)
+         self.declare_parameter('robot_radius', 0.15)
+         self.declare_parameter('goal_progress_without_formation', True)
++        self.declare_parameter('fixed_escape_route', 'off')
+         self.goal_progress_without_formation = bool(self.get_parameter('goal_progress_without_formation').value)
+         self.formation_disrupted = False
+         self.goal_progress = None
+@@ -330,6 +333,11 @@
+         self.inflation_radius = float(self.get_parameter('inflation_radius').value)
+         self.robot_radius = float(self.get_parameter('robot_radius').value)
+         self.leader_index = self.robot_names.index(str(self.get_parameter('leader_robot').value))
++        self.fixed_escape_route = self.get_parameter('fixed_escape_route').value
++        if self.fixed_escape_route != 'off':
++            points = FIXED_ESCAPE_ROUTES.get(self.fixed_escape_route)
++            if points is None or tuple(self.spawn_poses[self.leader_index][:2]) != points[0]:
++                raise ValueError('Fixed escape routes require a valid map/goal and the matching robot3 spawn')
+         followers = sorted((i for i in range(3) if i != self.leader_index),
+                            key=lambda i: (round(math.dist(self.spawn_poses[i][:2],
+                                                          self.spawn_poses[self.leader_index][:2]), 6), -i))
+@@ -843,6 +851,10 @@
+ 
+     def set_goal(self, x, y):
+         if not math.isfinite(x) or not math.isfinite(y):
++            return
++        preset = getattr(self, 'fixed_escape_route', 'off')
++        if preset != 'off' and (x, y) != FIXED_ESCAPE_ROUTES[preset][-1]:
++            self.get_logger().warning(f'Fixed route benchmark uses only the {preset} goal.')
+             return
+         self.goal_xy = (x, y)
+         self.formation_disrupted = False
+@@ -1215,6 +1227,30 @@
+         self.get_logger().info('Leader proceeds to goal; followers join independently without reassembly.')
+         return True
+ 
++    def fixed_route_segment_free(self, start, end):
++        if self.collision_grid.segment_free(start, end):
++            return True
++        clearance = self.collision_grid.clearance(start, self.inflation_radius)
++        # A return from avoidance may start inside the extra planning margin.
++        # Allow a step out only while preserving the current map clearance.
++        return (self.robot_radius + .01 <= clearance < self.inflation_radius
++                and self.collision_grid.clearance(end, self.inflation_radius) > clearance + 1e-6
++                and self.collision_grid.segment_clearance(start, end, clearance) >= clearance - 1e-9)
++
++    def start_fixed_escape_route(self, preset):
++        if not isinstance(self.goal_progress, FixedRouteProgress):
++            points = FIXED_ESCAPE_ROUTES[preset]
++            self.goal_progress = FixedRouteProgress(
++                points, self.spawn_poses, self.convoy_order, self.fixed_route_segment_free,
++                gap=self.follow_gap, speed=float(self.get_parameter('formation_speed').value),
++                follower_speed=self.follower_speed, radius=self.robot_radius)
++            headings, _ = self.path_geometry(points)
++            self.publish_global_path(points, headings)
++            self.publish_formation_paths()
++            self.get_logger().info(f'Fixed avoidance benchmark route: {preset}')
++        self.goal_route_status = 'fixed_escape_route'
++        self.replan_required = False
++
+     def plan(self):
+         self.last_plan_attempt = self.now_seconds()
+         self.assembly_route_cache = {}
+@@ -1223,6 +1259,10 @@
+         if not self.poses_ready():
+             self.get_logger().warning('Waiting for fresh measured poses of all three robots.',
+                                       throttle_duration_sec=3.0)
++            return
++        preset = getattr(self, 'fixed_escape_route', 'off')
++        if preset != 'off':
++            self.start_fixed_escape_route(preset)
+             return
+         actual = tuple(self.get_robot_pose(i)[:3] for i in range(3))
+         needs_independent = (getattr(self,'formation_disrupted',False)
+--- a/social_navigation_planner/social_navigation_planner/escape_benchmark_goal.py
++++ b/social_navigation_planner/social_navigation_planner/escape_benchmark_goal.py
+@@ -7,16 +7,18 @@
+ from rclpy.qos import qos_profile_sensor_data
+ from rosgraph_msgs.msg import Clock
+ 
+-from .escape_methods import BENCHMARK_GOALS, BENCHMARK_GOAL_TIME
++from .escape_methods import BENCHMARK_GOAL_TIME, BENCHMARK_WORLD_GOALS
+ 
+ 
+ class BenchmarkGoal(Node):
+     def __init__(self):
+         super().__init__('escape_benchmark_goal')
+         self.preset = self.declare_parameter('auto_goal_preset', 'goal').value
+-        if self.preset not in BENCHMARK_GOALS:
+-            raise ValueError(f'Unknown auto goal preset: {self.preset}')
+-        self.x, self.y = BENCHMARK_GOALS[self.preset]
++        world = self.declare_parameter('benchmark_world', 'dynamic').value
++        goals = BENCHMARK_WORLD_GOALS.get(world, {})
++        if self.preset not in goals:
++            raise ValueError(f'Unknown auto goal: {world}/{self.preset}')
++        self.x, self.y = goals[self.preset]
+         self.sent = False
+         self.publisher = self.create_publisher(PoseStamped, '/goal_pose', 10)
+         self.create_subscription(Clock, '/clock', self.on_clock, qos_profile_sensor_data)
+--- a/social_navigation_planner/social_navigation_planner/escape_methods.py
++++ b/social_navigation_planner/social_navigation_planner/escape_methods.py
+@@ -1,4 +1,5 @@
+ """Names shared by the numbered runner, ROS launch arguments and replay metadata."""
++import math
+ 
+ METHODS = {
+     'ne1': 'astar',
+@@ -21,3 +22,20 @@
+     'goal1': (-5.72, -2.99),     # Upper-left dot on the RViz image.
+     'goal2': (0.09, 4.93),       # Right-hand dot on the RViz image.
+ }
++
++BENCHMARK_WORLD_GOALS = {
++    'dynamic': BENCHMARK_GOALS,
++    'static': BENCHMARK_GOALS,
++    'conversations': {'goal': (-4.0, 7.5)},
++    'walkers': {'goal': (0.0, 7.5)},
++}
++BENCHMARK_SPAWN_POSES = ((4.0, -2.9, 1.57), (3.0, -2.9, 1.57), (3.5, -2.2, 1.57))
++
++
++def benchmark_reference_route(world, preset):
++    from .escape_reference_routes import FIXED_ESCAPE_ROUTES
++
++    points = FIXED_ESCAPE_ROUTES[f'{world}/{preset}']
++    return dict(preset=preset, frame='map', points=points,
++                length_m=sum(math.dist(a, b) for a, b in zip(points, points[1:])),
++                source='shortest 8-connected grid path with swept 0.18 m clearance on the authored map')
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/escape_reference_routes.py
+@@ -0,0 +1,137 @@
++"""Fixed benchmark routes. Regenerate with scripts/generate_escape_reference_routes.py."""
++
++FIXED_ESCAPE_ROUTES = {
++    'dynamic/goal': (
++        (3.5, -2.2), (2.325, -1.025), (2.225, -1.025), (2.175, -0.975),
++        (2.125, -0.975), (0.925, 0.225), (0.925, 4.225), (0.875, 4.275),
++        (0.875, 4.325), (0.825, 4.375), (0.775, 4.375), (0.725, 4.425),
++        (-2.875, 4.425), (-2.925, 4.375), (-3.025, 4.375), (-3.075, 4.325),
++        (-3.125, 4.325), (-3.175, 4.275), (-3.225, 4.275), (-3.275, 4.225),
++        (-3.325, 4.225), (-3.375, 4.175), (-3.425, 4.175), (-3.475, 4.125),
++        (-3.575, 4.125), (-3.625, 4.075), (-3.675, 4.075), (-3.725, 4.025),
++        (-3.775, 4.025), (-3.825, 3.975), (-3.875, 3.975), (-3.925, 3.925),
++        (-3.975, 3.925), (-4.025, 3.875), (-4.125, 3.875), (-4.175, 3.825),
++        (-4.225, 3.825), (-4.275, 3.775), (-4.325, 3.775), (-4.375, 3.725),
++        (-4.425, 3.725), (-4.475, 3.675), (-4.525, 3.675), (-4.575, 3.625),
++        (-4.675, 3.625), (-4.725, 3.575), (-4.775, 3.575), (-4.825, 3.525),
++        (-4.875, 3.525), (-4.925, 3.475), (-4.975, 3.475), (-5.025, 3.425),
++        (-5.075, 3.425), (-5.125, 3.375), (-5.225, 3.375), (-5.275, 3.325),
++        (-5.325, 3.325), (-5.375, 3.275), (-5.425, 3.275), (-5.475, 3.225),
++        (-5.525, 3.225), (-5.575, 3.175), (-5.625, 3.175), (-5.675, 3.125),
++        (-5.775, 3.125), (-5.825, 3.075), (-5.875, 3.075), (-5.925, 3.025),
++        (-5.975, 3.025), (-6.01, 2.993),
++    ),
++    'dynamic/goal1': (
++        (3.5, -2.2), (3.475, -2.225), (3.125, -2.225), (0.975, -4.375),
++        (0.925, -4.375), (0.875, -4.425), (0.575, -4.425), (0.525, -4.475),
++        (0.375, -4.475), (0.325, -4.525), (-2.375, -4.525), (-2.425, -4.475),
++        (-2.475, -4.475), (-2.525, -4.425), (-2.575, -4.425), (-2.625, -4.375),
++        (-2.725, -4.375), (-2.775, -4.325), (-2.825, -4.325), (-2.875, -4.275),
++        (-2.925, -4.275), (-2.975, -4.225), (-3.025, -4.225), (-3.075, -4.175),
++        (-3.125, -4.175), (-3.175, -4.125), (-3.275, -4.125), (-3.325, -4.075),
++        (-3.375, -4.075), (-3.425, -4.025), (-3.475, -4.025), (-3.525, -3.975),
++        (-3.575, -3.975), (-3.625, -3.925), (-3.675, -3.925), (-3.725, -3.875),
++        (-3.825, -3.875), (-3.875, -3.825), (-3.925, -3.825), (-3.975, -3.775),
++        (-4.025, -3.775), (-4.075, -3.725), (-4.125, -3.725), (-4.175, -3.675),
++        (-4.225, -3.675), (-4.275, -3.625), (-4.375, -3.625), (-4.425, -3.575),
++        (-4.475, -3.575), (-4.525, -3.525), (-4.575, -3.525), (-4.625, -3.475),
++        (-4.675, -3.475), (-4.725, -3.425), (-4.775, -3.425), (-4.825, -3.375),
++        (-4.925, -3.375), (-4.975, -3.325), (-5.025, -3.325), (-5.075, -3.275),
++        (-5.125, -3.275), (-5.175, -3.225), (-5.225, -3.225), (-5.275, -3.175),
++        (-5.325, -3.175), (-5.375, -3.125), (-5.475, -3.125), (-5.525, -3.075),
++        (-5.575, -3.075), (-5.625, -3.025), (-5.675, -3.025), (-5.72, -2.99),
++    ),
++    'dynamic/goal2': (
++        (3.5, -2.2), (2.325, -1.025), (2.225, -1.025), (2.175, -0.975),
++        (2.125, -0.975), (2.075, -0.925), (2.075, -0.875), (2.025, -0.825),
++        (2.025, 0.725), (1.975, 0.775), (1.975, 0.825), (1.925, 0.875),
++        (1.925, 0.925), (1.875, 0.975), (1.875, 1.025), (1.825, 1.075),
++        (1.825, 1.125), (1.775, 1.175), (1.775, 1.275), (1.725, 1.325),
++        (1.725, 1.375), (1.675, 1.425), (1.675, 1.475), (1.625, 1.525),
++        (1.625, 1.575), (1.575, 1.625), (1.575, 1.675), (1.525, 1.725),
++        (1.525, 1.825), (1.475, 1.875), (1.475, 1.925), (1.425, 1.975),
++        (1.425, 2.025), (1.375, 2.075), (1.375, 2.125), (1.325, 2.175),
++        (1.325, 2.225), (1.275, 2.275), (1.275, 2.375), (1.225, 2.425),
++        (1.225, 2.475), (1.175, 2.525), (1.175, 2.575), (1.125, 2.625),
++        (1.125, 2.675), (1.075, 2.725), (1.075, 2.775), (1.025, 2.825),
++        (1.025, 2.925), (0.975, 2.975), (0.975, 3.025), (0.925, 3.075),
++        (0.925, 4.225), (0.875, 4.275), (0.875, 4.325), (0.425, 4.775),
++        (0.375, 4.775), (0.325, 4.825), (0.275, 4.825), (0.225, 4.875),
++        (0.175, 4.875), (0.125, 4.925), (0.09, 4.93),
++    ),
++    'static/goal': (
++        (3.5, -2.2), (2.325, -1.025), (2.225, -1.025), (2.175, -0.975),
++        (2.125, -0.975), (1.625, -0.475), (1.575, -0.475), (1.525, -0.425),
++        (1.475, -0.425), (1.425, -0.375), (1.375, -0.375), (1.325, -0.325),
++        (1.275, -0.325), (1.225, -0.275), (1.125, -0.275), (1.075, -0.225),
++        (1.025, -0.225), (0.975, -0.175), (0.925, -0.175), (0.875, -0.125),
++        (0.825, -0.125), (0.775, -0.075), (0.725, -0.075), (0.675, -0.025),
++        (0.575, -0.025), (0.525, 0.025), (0.475, 0.025), (0.425, 0.075),
++        (0.375, 0.075), (0.325, 0.125), (0.275, 0.125), (0.225, 0.175),
++        (0.175, 0.175), (0.125, 0.225), (0.025, 0.225), (-0.025, 0.275),
++        (-0.075, 0.275), (-0.125, 0.325), (-0.175, 0.325), (-0.225, 0.375),
++        (-0.275, 0.375), (-0.325, 0.425), (-0.375, 0.425), (-0.425, 0.475),
++        (-0.525, 0.475), (-0.575, 0.525), (-3.825, 0.525), (-3.875, 0.575),
++        (-3.925, 0.575), (-5.775, 2.425), (-5.775, 2.525), (-5.825, 2.575),
++        (-5.825, 2.625), (-5.875, 2.675), (-5.875, 2.725), (-5.925, 2.775),
++        (-5.925, 2.825), (-5.975, 2.875), (-5.975, 2.925), (-6.01, 2.993),
++    ),
++    'static/goal1': (
++        (3.5, -2.2), (3.475, -2.225), (3.125, -2.225), (0.975, -4.375),
++        (0.925, -4.375), (0.875, -4.425), (0.575, -4.425), (0.525, -4.475),
++        (0.375, -4.475), (0.325, -4.525), (-2.375, -4.525), (-2.425, -4.475),
++        (-2.475, -4.475), (-2.525, -4.425), (-2.575, -4.425), (-2.625, -4.375),
++        (-2.725, -4.375), (-2.775, -4.325), (-2.825, -4.325), (-2.875, -4.275),
++        (-2.925, -4.275), (-2.975, -4.225), (-3.025, -4.225), (-3.075, -4.175),
++        (-3.125, -4.175), (-3.175, -4.125), (-3.275, -4.125), (-3.325, -4.075),
++        (-3.375, -4.075), (-3.425, -4.025), (-3.475, -4.025), (-3.525, -3.975),
++        (-3.575, -3.975), (-3.625, -3.925), (-3.675, -3.925), (-3.725, -3.875),
++        (-3.825, -3.875), (-3.875, -3.825), (-3.925, -3.825), (-3.975, -3.775),
++        (-4.025, -3.775), (-4.075, -3.725), (-4.125, -3.725), (-4.175, -3.675),
++        (-4.225, -3.675), (-4.275, -3.625), (-4.375, -3.625), (-4.425, -3.575),
++        (-4.475, -3.575), (-4.525, -3.525), (-4.575, -3.525), (-4.625, -3.475),
++        (-4.675, -3.475), (-4.725, -3.425), (-4.775, -3.425), (-4.825, -3.375),
++        (-4.925, -3.375), (-4.975, -3.325), (-5.025, -3.325), (-5.075, -3.275),
++        (-5.125, -3.275), (-5.175, -3.225), (-5.225, -3.225), (-5.275, -3.175),
++        (-5.325, -3.175), (-5.375, -3.125), (-5.475, -3.125), (-5.525, -3.075),
++        (-5.575, -3.075), (-5.625, -3.025), (-5.675, -3.025), (-5.72, -2.99),
++    ),
++    'static/goal2': (
++        (3.5, -2.2), (2.325, -1.025), (2.225, -1.025), (2.175, -0.975),
++        (2.125, -0.975), (2.075, -0.925), (2.075, -0.875), (2.025, -0.825),
++        (2.025, 0.725), (1.975, 0.775), (1.975, 0.825), (1.925, 0.875),
++        (1.925, 0.925), (1.875, 0.975), (1.875, 1.025), (1.825, 1.075),
++        (1.825, 1.125), (1.775, 1.175), (1.775, 1.275), (1.725, 1.325),
++        (1.725, 1.375), (1.675, 1.425), (1.675, 1.475), (1.625, 1.525),
++        (1.625, 1.575), (1.575, 1.625), (1.575, 1.675), (1.525, 1.725),
++        (1.525, 1.825), (1.475, 1.875), (1.475, 1.925), (1.425, 1.975),
++        (1.425, 2.025), (1.375, 2.075), (1.375, 2.125), (1.325, 2.175),
++        (1.325, 2.225), (1.275, 2.275), (1.275, 2.375), (1.225, 2.425),
++        (1.225, 2.475), (1.175, 2.525), (1.175, 2.575), (1.125, 2.625),
++        (1.125, 2.675), (1.075, 2.725), (1.075, 2.775), (1.025, 2.825),
++        (1.025, 2.925), (0.975, 2.975), (0.975, 3.025), (0.925, 3.075),
++        (0.925, 4.225), (0.875, 4.275), (0.875, 4.325), (0.425, 4.775),
++        (0.375, 4.775), (0.325, 4.825), (0.275, 4.825), (0.225, 4.875),
++        (0.175, 4.875), (0.125, 4.925), (0.09, 4.93),
++    ),
++    'conversations/goal': (
++        (3.5, -2.2), (3.475, -2.125), (2.175, -0.825), (2.175, 0.575),
++        (2.125, 0.625), (2.125, 0.675), (-0.225, 3.025), (-0.225, 5.175),
++        (-0.275, 5.225), (-0.275, 5.275), (-1.275, 6.275), (-1.325, 6.275),
++        (-1.375, 6.325), (-1.425, 6.325), (-1.475, 6.375), (-1.575, 6.375),
++        (-1.625, 6.425), (-1.675, 6.425), (-1.725, 6.475), (-1.775, 6.475),
++        (-1.825, 6.525), (-1.875, 6.525), (-1.925, 6.575), (-1.975, 6.575),
++        (-2.025, 6.625), (-2.125, 6.625), (-2.175, 6.675), (-2.225, 6.675),
++        (-2.275, 6.725), (-2.325, 6.725), (-2.375, 6.775), (-2.425, 6.775),
++        (-2.475, 6.825), (-2.525, 6.825), (-2.575, 6.875), (-2.675, 6.875),
++        (-2.725, 6.925), (-2.775, 6.925), (-2.825, 6.975), (-2.875, 6.975),
++        (-2.925, 7.025), (-2.975, 7.025), (-3.025, 7.075), (-3.075, 7.075),
++        (-3.125, 7.125), (-3.225, 7.125), (-3.275, 7.175), (-3.325, 7.175),
++        (-3.375, 7.225), (-3.425, 7.225), (-3.475, 7.275), (-3.525, 7.275),
++        (-3.575, 7.325), (-3.625, 7.325), (-3.675, 7.375), (-3.775, 7.375),
++        (-3.825, 7.425), (-3.875, 7.425), (-3.925, 7.475), (-4.0, 7.5),
++    ),
++    'walkers/goal': (
++        (3.5, -2.2), (0.0, 7.5),
++    ),
++}
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/fixed_route_progress.py
+@@ -0,0 +1,72 @@
++"""Shared fixed route references for the numbered avoidance experiments."""
++import math
++
++from .leader_follower import Polyline
++from .peer_safety import peer_motion_free
++
++
++class FixedRouteProgress:
++    """Follow a common centerline with fixed spawn connectors and convoy gaps."""
++
++    mode = 'fixed route / column'
++
++    def __init__(self, points, spawns, order, segment_free, gap, speed, follower_speed, radius):
++        self.order = order
++        self.leader = order[0]
++        self.routes = [Polyline(points if i == self.leader else (spawn[:2], *points))
++                       for i, spawn in enumerate(spawns)]
++        self.prefix = [0.0 if i == self.leader else math.dist(spawn[:2], points[0])
++                       for i, spawn in enumerate(spawns)]
++        self.progress = [None] * len(spawns)
++        self.segment_free = segment_free
++        self.gap, self.speed, self.follower_speed, self.radius = gap, speed, follower_speed, radius
++        self.follower_status = {}
++
++    def rows(self, actual, _dt, horizon, step):
++        for index, route in enumerate(self.routes):
++            previous = self.progress[index]
++            if previous is None:
++                self.progress[index], _ = route.project(actual[index], 0.0, ahead=route.length)
++            else:
++                self.progress[index], _ = route.project(actual[index], previous, behind=.8, ahead=.8)
++
++        limits = [route.length for route in self.routes]
++        for predecessor, index in zip(self.order, self.order[1:]):
++            limits[index] = min(limits[index], self.progress[predecessor] - self.prefix[predecessor]
++                                + self.prefix[index] - self.gap)
++
++        rows = [tuple(tuple(p[:3]) for p in actual)]
++        self.follower_status = {index: 'holding: fixed route gap' for index in self.order[1:]}
++        for k in range(1, horizon + 1):
++            before = rows[-1]
++            after = list(before)
++            for index in self.order:
++                is_leader = index == self.leader
++                progress = self.progress[index]
++                if limits[index] < progress:
++                    continue
++                speed = self.speed if is_leader else self.follower_speed
++                route = self.routes[index]
++                distance = min(limits[index], progress + k * step * speed)
++                x, y, _ = route.sample(distance)
++                a, b = route.sample(distance - .16), route.sample(distance + .16)
++                # Aim along the nearby route chord to suppress grid-step yaw oscillation.
++                target = (x, y, math.atan2(b[1] - a[1], b[0] - a[0]))
++                if not self.segment_free(before[index], target):
++                    if not is_leader and k == 1:
++                        self.follower_status[index] = 'holding: fixed route lacks map clearance'
++                    continue
++                if not all(peer_motion_free(before[index], target, before[j], after[j],
++                                            preferred=.32, physical=2 * self.radius + .02)
++                           for j in self.order if j != index):
++                    if not is_leader and k == 1:
++                        self.follower_status[index] = 'holding: fixed route peer clearance'
++                    continue
++                after[index] = target
++                if not is_leader and k == 1:
++                    self.follower_status[index] = 'tracking fixed route'
++            rows.append(tuple(after))
++        return rows
++
++    def display_paths(self):
++        return [route.points for route in self.routes]
+--- a/social_navigation_sim/launch/dstar_mpc.launch.py
++++ b/social_navigation_sim/launch/dstar_mpc.launch.py
+@@ -13,7 +13,8 @@
+ from launch.substitutions import LaunchConfiguration, PythonExpression
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
+-from social_navigation_planner.escape_methods import ESCAPE_PLANNERS
++from social_navigation_planner.escape_methods import BENCHMARK_SPAWN_POSES, ESCAPE_PLANNERS
++from social_navigation_planner.escape_reference_routes import FIXED_ESCAPE_ROUTES
+ 
+ 
+ _graphics = load_python_launch_file_as_module(
+@@ -104,12 +105,9 @@
+                 'use_sim_time': ParameterValue(LaunchConfiguration('simulation'), value_type=bool),
+                 'require_gazebo_pose': True,
+                 'robot_names': ['robot1', 'robot2', 'robot3'],
+-                'spawn_poses': [
+-                    4.0, -2.9, 1.57,
+-                    3.0, -2.9, 1.57,
+-                    3.5, -2.2, 1.57,
+-                ],
++                'spawn_poses': [value for pose in BENCHMARK_SPAWN_POSES for value in pose],
+                 'leader_robot': LaunchConfiguration('leader_robot'),
++                'fixed_escape_route': ParameterValue(LaunchConfiguration('fixed_escape_route'), value_type=str),
+                 'social_observation_enabled': ParameterValue(
+                     LaunchConfiguration('social_observation_enabled'), value_type=bool),
+                 'observation_angular_speed': ParameterValue(
+@@ -193,6 +191,7 @@
+             DeclareLaunchArgument('social_observation_enabled', default_value='false', choices=['true', 'false']),
+             DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+             DeclareLaunchArgument('escape_random_seed', default_value='0'),
++            DeclareLaunchArgument('fixed_escape_route', default_value='off', choices=['off', *FIXED_ESCAPE_ROUTES]),
+             DeclareLaunchArgument('observation_angular_speed', default_value='0.75'),
+             DeclareLaunchArgument('observation_dwell', default_value='0.8'),
+             DeclareLaunchArgument('observation_analysis_time', default_value='0.0'),
+@@ -278,9 +277,9 @@
+                     'camera_width': LaunchConfiguration('camera_width'),
+                     'camera_height': LaunchConfiguration('camera_height'),
+                     'camera_rate': LaunchConfiguration('camera_rate'),
+-                    'robot1_x': '4.0', 'robot1_y': '-2.9', 'robot1_yaw': '1.57',
+-                    'robot2_x': '3.0', 'robot2_y': '-2.9', 'robot2_yaw': '1.57',
+-                    'robot3_x': '3.5', 'robot3_y': '-2.2', 'robot3_yaw': '1.57',
++                    **{f'robot{i}_{axis}': str(value)
++                       for i, pose in enumerate(BENCHMARK_SPAWN_POSES, 1)
++                       for axis, value in zip(('x', 'y', 'yaw'), pose)},
+                 }.items(),
+             ),
+             map_server,
+--- a/social_navigation_sim/launch/social_dynamic.launch.py
++++ b/social_navigation_sim/launch/social_dynamic.launch.py
+@@ -10,7 +10,7 @@
+ 
+ def generate_launch_description():
+     defaults = dict(escape_planner='astar', escape_random_seed='0', escape_benchmark_goal='false',
+-                    auto_goal_preset='goal',
++                    auto_goal_preset='goal', fixed_escape_route='off',
+                     motion_enabled='true', simulation='true', scenario_annotations='true',
+                     gazebo_gui='true', leader_camera='false', person_detection='false', body_pose_enabled='false',
+                     social_avoidance='false', social_auto_observe='false', social_observation='false',
+--- a/social_navigation_sim/launch/social_navigation.launch.py
++++ b/social_navigation_sim/launch/social_navigation.launch.py
+@@ -40,6 +40,7 @@
+         DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
+         DeclareLaunchArgument('auto_goal_preset', default_value='goal', choices=list(BENCHMARK_GOALS)),
++        DeclareLaunchArgument('fixed_escape_route', default_value='off'),
+         Node(
+             package='social_navigation_planner', executable='escape_benchmark_goal',
+             condition=IfCondition(PythonExpression([
+@@ -47,7 +48,8 @@
+                 LaunchConfiguration('start_on_goal'), "' == 'false'",
+             ])),
+             parameters=[{'auto_goal_preset': ParameterValue(
+-                LaunchConfiguration('auto_goal_preset'), value_type=str)}],
++                LaunchConfiguration('auto_goal_preset'), value_type=str),
++                'benchmark_world': ParameterValue(LaunchConfiguration('social_scene'), value_type=str)}],
+             output='screen',
+         ),
+         DeclareLaunchArgument('leader_robot', default_value='robot3', choices=['robot1', 'robot2', 'robot3']),
+@@ -108,6 +110,7 @@
+                 'motion_enabled': LaunchConfiguration('motion_enabled'),
+                 'escape_planner': LaunchConfiguration('escape_planner'),
+                 'escape_random_seed': LaunchConfiguration('escape_random_seed'),
++                'fixed_escape_route': LaunchConfiguration('fixed_escape_route'),
+                 'leader_robot': LaunchConfiguration('leader_robot'),
+                 'leader_camera': LaunchConfiguration('leader_camera'),
+                 'observation_analysis_time': PythonExpression([

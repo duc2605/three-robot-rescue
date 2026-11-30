@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='long',
     maintainer_email='long@todo.todo',
-    description='Three-robot D* Lite/MPC formation navigation and comparative paper backends',
+    description='Three-robot D* Lite/MPC formation navigation and comparative route planners',
     license='LicenseRef-Not-Specified',
     extras_require={
         'test': [
@@ -24,10 +24,8 @@ setup(
     },
    entry_points={
     'console_scripts': [
-        'paper_experiment = social_navigation_planner.paper_experiment_node:main',
-        'comparison_robot_controller = social_navigation_planner.comparison_controller:main',
-        'paper1_controller = social_navigation_planner.paper1_gwo_woa_node:main',
-        'paper2_controller = social_navigation_planner.paper2_apf_mpc_node:main',
+        'escape_benchmark_goal = social_navigation_planner.escape_benchmark_goal:main',
+        'simulation_goal_start = social_navigation_planner.simulation_goal_start:main',
         'three_robot_dstar_mpc = social_navigation_planner.dstar_mpc_controller:main',
         'robot_distributed_mpc = social_navigation_planner.dstar_mpc_controller:robot_mpc_main',
     ],

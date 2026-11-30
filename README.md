@@ -1,5 +1,19 @@
 # Three Robot Rescue — D* Lite + MPC và điều hướng xã hội
 
+Bản ghi mới được đặt tên khi kết thúc theo **Tên + Ngày + Giờ bắt đầu thực tế + Thời lượng mô phỏng**.
+Ví dụ `Dynamic_RRT_16-11-2026_15h32m38s_120s`,
+`Dynamic_Astar_16-11-2026_15h32m38s_120s`,
+`Static_D1-DStarLite_Goal_30-11-2026_15h32m38s_90s` hoặc
+`Conversations_NE7-D3-ADStar_Goal2_30-11-2026_15h32m38s_180s`.
+Ngày và giờ bắt đầu lấy theo múi giờ Việt Nam, gồm giờ, phút, giây thực tế.
+Phần cuối là số giây mô phỏng đã ghi. Thời lượng lấy từ chênh lệch
+đồng hồ trong các frame đã ghi, cộng các lượt reset, làm tròn tới 0,001s.
+Tên trùng có hậu tố `_02`, `_03` để mỗi lượt có thư mục riêng.
+Trong lúc ghi, thư mục dùng tên tạm từ lệnh chạy. Sau khi dừng và hoàn
+tất video, bộ ghi đổi tên và in đường dẫn mới. Lệnh viewer với
+`--session "$recording_dir"` bên dưới vẫn mở được nhờ ánh xạ tên tạm.
+Chỉ mục `recordings/.recording_aliases/` lưu ánh xạ này và cần giữ cùng bản ghi.
+
 > NK174 khôi phục baseline theo lượt `dynamic_20261104_111606_125384942`.
 > Sáu SHA nguồn trong diagnostics_config.json khớp snapshot. LiDAR12m/5,5Hz theo NK177; camera chủ động xác nhận cụm gần đường trong3m.
 > Lượt cũ có ghi nhận robot2 chưa nối lại đội hình. Chưa build/chạy lại bản khôi phục.
@@ -9,18 +23,7 @@ Chỉ sao chép phần cần dùng. Máy cần ROS 2 Humble, Gazebo Fortress, co
 và các phụ thuộc khai báo trong hai package; các lệnh giả định dự án ở
 `~/three-robot-rescue`, thay đường dẫn nếu bạn clone ở nơi khác.
 
-Các chế độ còn giữ: **động, tĩnh; Paper1,2,3,4,5,6,7,8**. Các số paper
-được giữ để đối chiếu bản ghi cũ. Paper5 cần chuẩn bị thư viện HO-MPC theo
-khối lệnh riêng; Paper6/10 là chế độ từ repository dự án. Các bản chuyển
-đổi mới chưa được xác nhận chạy ổn qua Gazebo.
-
-Đánh số hiện hành: Paper5 = HO-MPC; Paper6 = Different Drivetrains;
-Paper7 = Robile; Paper8 = DEFORM. Từ NK123 dùng số mới trong lệnh chạy;
-bản ghi cũ phải đối chiếu tên thuật toán/repository, không chỉ số paper.
-
-Tra cứu nhanh: [bảng thống kê thuật toán](#bảng-thống-kê-công-trình-và-thuật-toán), [thuật toán và nguồn gốc](#6-thuật-toán-thực-sự-có-trong-dự-án-và-nguồn-gốc),
-[cây file nguồn](#7-cây-thư-mục-từ-workspace-tới-từng-file-nguồn),
-[danh mục minh chứng](docs/DANH_MUC_THU_MUC_VA_FILE.md).
+Các map gồm động, tĩnh, nhóm nói chuyện, người đi bộ và hành lang.
 
 Chỉ mở một phiên mô phỏng mỗi lượt. Trong RViz chọn **2D Goal Pose** để
 đặt đích; `Ctrl+C` ở terminal chạy để dừng trước khi chọn chế độ khác.
@@ -38,11 +41,77 @@ bị sau Ctrl+C; video cửa sổ đồng bộ gần đúng, không dùng để 
 contact thay JSONL. Bản cũ không có video Gazebo/RViz sẽ hiện thông báo.
 [Chi tiết video và giới hạn](docs/PHAT_LAI_MO_PHONG.md#video-và-bố-cục-thu-gọn--nk098).
 
-Chọn map để lấy trọn bộ lệnh của baseline và từng bài báo.
+Chọn map và bộ điều hướng.
 
+- [Tra cứu lệnh Né, D, map và goal](#tra-cứu-lệnh-né-d-map-và-goal)
 - [1. Map động](#1-map-động)
 - [2. Map tĩnh](#2-map-tĩnh)
-- [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
+- [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+- [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012)
+- [3A.5. Đối chứng tìm đường toàn cục D1–D11](#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11)
+
+## Tra cứu lệnh Né, D, map và goal
+
+### 1. Build một lần
+
+```bash
+cd ~/three-robot-rescue && \
+source /opt/ros/humble/setup.bash && \
+colcon build --symlink-install \
+  --base-paths social_navigation_planner social_navigation_sim \
+  --packages-select social_navigation_planner social_navigation_sim \
+  --cmake-args -DBUILD_TESTING=OFF && \
+source install/setup.bash
+```
+
+### 2. Chạy mô phỏng
+
+**Cú pháp 1 — Ghép Né và D**
+
+```bash
+bash scripts/run_simulation.sh nea-db-mapc-goald
+```
+
+**Cú pháp 2 — Né trên đường cho trước**
+
+```bash
+bash scripts/run_simulation.sh nea --fixed-route goald mapc
+```
+
+### 3. Cú pháp và bảng chú thích
+
+Thay `a`, `b`, `c`, `d` bằng số trong bảng.
+
+| Tham số | Chọn | Giá trị |
+|---|---|---|
+| `a` | Bộ né | 0–12 |
+| `b` | Bộ tìm đường | 1–11 |
+| `c` | Map | 1–4 |
+| `d` | Đích | 0, 1, 2 |
+
+| Mã map | Cảnh | `goal0` | `goal1` | `goal2` |
+|---|---|---|---|---|
+| `map1` | Động | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+| `map2` | Tĩnh | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+| `map3` | Nhóm nói chuyện | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
+| `map4` | Người đi bộ | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
+| `map5` | Hành lang | Chọn trong RViz | — | — |
+
+| Mã Né | Bộ né cục bộ | Mã D | Bộ tìm đường toàn cục |
+|---|---|---|---|
+| `ne0` | Gia tốc, nhiều kịch bản, ưu tiên nối lại tuyến | `d0` | Chờ kết quả đối chứng |
+| `ne1` | A* không gian–thời gian | `d1` | [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) |
+| `ne2` | RRT* không gian–thời gian | `d2` | [Theta*](https://arxiv.org/abs/1401.3843) |
+| `ne3` | Khoảng thời gian an toàn theo [SIPP-IP](https://arxiv.org/abs/2302.00776) | `d3` | [AD*](https://www.annualmeeting.aaai.org/Papers/ICAPS/2005/ICAPS05-027.pdf) |
+| `ne4` | Nối hai cây theo [ST-RRT*](https://doi.org/10.1109/ICRA46639.2022.9811814) | `d4` | Biến thể [Anya](https://pathfinding.ai/pdf/hgoa-oaapip-16.pdf) |
+| `ne5` | Chọn đường vòng theo [T-MPC](https://arxiv.org/abs/2401.06021) | `d5` | Biến thể [Field D*](https://doi.org/10.1002/rob.20109) |
+| `ne6` | Vận tốc theo [ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) | `d6` | Biến thể [Incremental Phi*](https://ijcai.org/proceedings/2009/303) |
+| `ne7` | Giới hạn gia tốc theo [AVO](https://gamma-web.iacs.umd.edu/AVO/) | `d7` | [Jump Point Search](https://ojs.aaai.org/index.php/AAAI/article/download/7994/7853) |
+| `ne8` | Dự báo nhóm theo [G-MPC](https://proceedings.mlr.press/v164/wang22e.html) | `d8` | [Multi-Heuristic A*](https://doi.org/10.1177/0278364915594029) |
+| `ne9` | Kiểm tra nhiều dự báo theo [Safe Horizon MPC](https://journals.sagepub.com/doi/10.1177/02783649251315203) | `d9` | [SIPP](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/sipp_icra11.pdf) trên snapshot tĩnh |
+| `ne10` | Hàm rào cản [CBF](https://authors.library.caltech.edu/records/tshzw-g4v69) | `d10` | Biến thể [RRTˣ](https://doi.org/10.1177/0278364915594679) |
+| `ne11` | Dịch thời gian né theo [CCBS](https://ijcai.org/proceedings/2019/6) | `d11` | Biến thể [GCS](https://doi.org/10.1126/scirobotics.adf7843) |
+| `ne12` | [Tách và nhập lại đội hình](https://repository.tudelft.nl/file/File_03a1a6c2-e884-41d4-8161-f41b8f5cd162) | — | — |
 
 ## 1. Map động
 
@@ -50,7 +119,14 @@ Mỗi khối lệnh chạy độc lập trong một terminal và lưu một bả
 Chọn goal bằng **2D Goal Pose** trong RViz. Sau Ctrl+C, lệnh viewer mở
 đúng lượt vừa ghi.
 
-### 1.0. Thuật toán của tôi — D* Lite + A* né + ba MPC
+### 1.0. Thuật toán của tôi — D* Lite + ba MPC
+
+Lệnh [build và chạy Né 0–12 trên cùng tuyến map động](#build-và-chạy-trên-tuyến-cố-định-map-động) nằm ở mục 3A.4.
+
+#### 1.0.1. Né bằng A* không gian–thời gian
+
+Bộ lập đường né mặc định là `astar`. Mỗi xe dùng MPC để kiểm tra và thực
+hiện lệnh sau khi có đường đề xuất.
 
 ```bash
 cd ~/three-robot-rescue
@@ -62,16 +138,40 @@ colcon build --symlink-install \
   --cmake-args -DBUILD_TESTING=OFF
 source install/setup.bash
 export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh dynamic --diagnose-stop "$recording_dir" \
+recording_dir="recordings/dynamic_astar_$(date +%Y%m%d_%H%M%S_%N)"
+bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir" \
+  escape_planner:=astar escape_random_seed:=0 \
   leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
 # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
 python3 scripts/view_replay.py --session "$recording_dir"
 ```
 
-### 1.1. Paper1 — GWO–WOA + DWA
+#### 1.0.2. Né bằng RRT* không gian–thời gian + MPC — thử nghiệm
 
-[Thuật toán, nguồn và giới hạn](README_PAPER1_GWO_WOA.md).
+Bản thử chọn `escape_planner:=space_time_rrt_star` cho cả ba xe. Cây tìm
+kiếm có trạng thái `(x,y,t)`, chọn cha có chi phí thấp và nối lại cây
+(rewiring). Đây là bản chuyển thể cục bộ do dự án triển khai theo ý tưởng
+RRT* trong không gian–thời gian. Công trình ST-RRT* dùng tìm kiếm hai chiều;
+bản thử hiện dùng cây tiến một chiều, giới hạn thời gian tính và số mẫu.
+Nguồn tham khảo là [RRT*](https://arxiv.org/abs/1105.1186) và
+[ST-RRT*](https://arxiv.org/abs/2203.02176).
+
+Hai lựa chọn dùng chung D* Lite, MPC, cảm biến, vùng xã hội, đội hình và
+kiểm tra va chạm. Cùng bán kính tìm 0,8m, horizon 3s, các đích né khoảng
+0,56/0,72m làm tròn trên lưới 8cm. RRT* lấy mẫu vị trí và thời gian liên tục,
+kiểm các đoạn tối đa 8cm/0,3s. Hàm chi phí cây là chiều dài đường cộng
+0,15 lần thời gian tới điểm. Cả hai thử connector thẳng trước khi tìm kiếm.
+Ngân sách tìm đường chung tối đa 15ms, gồm lượt planning map tối đa 8ms và
+lượt physical map dùng phần còn lại; mỗi lượt tối đa 160 bước mở rộng/lấy mẫu.
+Đây là giới hạn hợp tác tại các điểm kiểm thời gian, callback có thể vượt
+mốc khi đang thực thi.
+
+Đường né cung cấp hướng dẫn cho MPC, MPC kiểm lại quỹ đạo có giới hạn gia
+tốc với vật động và đồng đội. Các nhánh lệnh né dự phòng vẫn tham gia lựa
+chọn. Vì vậy, xem `selected_source` trong bản ghi để biết lệnh lấy từ đường
+planner (`planner`), điểm trú đang giữ (`refuge`) hay các hướng dự phòng
+(`sampled_rollout`). Thời gian tới điểm trong cây là dữ liệu chẩn đoán;
+MPC tự mô phỏng thời gian của quỹ đạo lệnh thực.
 
 ```bash
 cd ~/three-robot-rescue
@@ -83,157 +183,30 @@ colcon build --symlink-install \
   --cmake-args -DBUILD_TESTING=OFF
 source install/setup.bash
 export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper1_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper1 --diagnose-stop "$recording_dir" social_scene:=dynamic
+recording_dir="recordings/dynamic_space_time_rrt_star_$(date +%Y%m%d_%H%M%S_%N)"
+bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir" \
+  escape_planner:=space_time_rrt_star escape_random_seed:=0 \
+  leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
 # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
 python3 scripts/view_replay.py --session "$recording_dir"
 ```
 
-### 1.2. Paper2 — APF–MPC
+Để đối chiếu, chạy lần lượt mục 1.0.1 và 1.0.2 với cùng tọa độ goal và
+thời điểm gửi goal theo đồng hồ mô phỏng. So contact vật lý, thời gian tới
+goal, quãng đường, thời gian đứng chờ và thời gian tìm đường. Tên bộ né và
+seed được ghi trong `scene.json`/`diagnostics_config.json`; thống kê tìm cây
+và nguồn lệnh có trong `navigation.jsonl` và `stop_robot*.jsonl`.
+Seed gốc được cộng chỉ số xe để tách chuỗi mẫu. Giới hạn thời gian tính và
+lịch callback có thể làm hai lần cùng seed khác nhau. Cần nhiều lượt và
+nhiều seed để kết luận hiệu quả. Bản thử mới kiểm tĩnh, chưa chạy test số
+học hoặc Gazebo; các lỗi track LiDAR/đường nối đội hình còn cần kiểm chứng.
 
-[Thuật toán, nguồn và giới hạn](README_PAPER2_APF_MPC.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper2_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper2 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.3. Paper3 — Pure Pursuit + Velocity Obstacles
-
-[Thuật toán, nguồn và giới hạn](README_PAPER3_PURE_PURSUIT_VO.md).
+Kiểm thử số học riêng của bộ tìm đường, không mở mô phỏng.
 
 ```bash
 cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper3_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper3 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.4. Paper4 — Impedance / điều khiển trở kháng
-
-[Thuật toán, nguồn và giới hạn](README_PAPER4_IMPEDANCE.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper4_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper4 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.5. Paper5 — Hierarchical Optimization MPC
-
-[Thuật toán, nguồn và giới hạn](README_PAPER5_HO_MPC.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y git python3-venv python3-pip python3-numpy python3-scipy ffmpeg x11-utils
-export SOCIAL_HO_MPC_ROOT="$HOME/.cache/three-robot-rescue/paper5"
-python3 scripts/prepare_ho_mpc.py --directory "$SOCIAL_HO_MPC_ROOT"
-python3 -m venv --system-site-packages "$SOCIAL_HO_MPC_ROOT/venv"
-"$SOCIAL_HO_MPC_ROOT/venv/bin/python" -m pip install \
-  'numpy<2' 'casadi>=3.6,<4' 'qpsolvers>=4,<5' quadprog matplotlib
-paper5_site="$("$SOCIAL_HO_MPC_ROOT/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-export PYTHONPATH="$paper5_site:${PYTHONPATH:-}"
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper5_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper5 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.6. Paper6 — Formation Control with Different Drivetrains
-
-[Thuật toán, nguồn và giới hạn](README_PAPER6_DIFFERENT_DRIVETRAINS.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper6_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper6 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.7. Paper7 — Robile Multi-Robot Formation
-
-[Thuật toán, nguồn và giới hạn](README_PAPER7_ROBILE_FORMATION.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper7_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper7 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 1.8. Paper8 — DEFORM
-
-[Thuật toán, nguồn và giới hạn](README_PAPER8_DEFORM.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/dynamic_paper8_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper8 --diagnose-stop "$recording_dir" social_scene:=dynamic
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
+PYTHONPATH="$PWD/social_navigation_planner:$PYTHONPATH" python3 -m pytest \
+  social_navigation_planner/test/test_space_time_rrt_star.py -q -p no:cacheprovider
 ```
 
 ### 1.9. Chỉ thử né vật động bằng LiDAR
@@ -249,7 +222,7 @@ colcon build --symlink-install \
 source install/setup.bash
 export ROS_DOMAIN_ID=31
 recording_dir="recordings/dynamic_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh dynamic --diagnose-stop "$recording_dir"
+bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir"
 # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
 python3 scripts/view_replay.py --session "$recording_dir"
 ```
@@ -273,434 +246,52 @@ colcon build --symlink-install \
 source install/setup.bash
 export ROS_DOMAIN_ID=31
 recording_dir="recordings/static_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh static --diagnose-stop "$recording_dir" \
+bash scripts/run_simulation.sh map2 --diagnose-stop "$recording_dir" \
   leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
 # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
 python3 scripts/view_replay.py --session "$recording_dir"
 ```
 
-### 2.1. Paper1 — GWO–WOA + DWA
+## 3A. Ba map bổ sung
 
-[Thuật toán, nguồn và giới hạn](README_PAPER1_GWO_WOA.md).
+Dùng khối build ở [phần đầu README](#tra-cứu-lệnh-né-d-map-và-goal).
+[Bảng chú thích map, goal và thuật toán](#3-cú-pháp-và-bảng-chú-thích).
 
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper1_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper1 --diagnose-stop "$recording_dir" social_scene:=static
-# Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
+| Map | Chạy trong RViz |
+|---|---|
+| `map3` — nhóm nói chuyện | `bash scripts/run_simulation.sh map3` |
+| `map4` — người đi bộ | `bash scripts/run_simulation.sh map4` |
+| `map5` — hành lang | `bash scripts/run_simulation.sh map5` |
 
-### 2.2. Paper2 — APF–MPC
+Chọn **2D Goal Pose** trong RViz.
 
-[Thuật toán, nguồn và giới hạn](README_PAPER2_APF_MPC.md).
+### 3A.4. Đối chứng Né 0–12
 
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper2_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper2 --diagnose-stop "$recording_dir" social_scene:=static
-# Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
+#### Build và chạy trên tuyến cố định map động
 
-### 2.3. Paper3 — Pure Pursuit + Velocity Obstacles
+[Lệnh build và chạy mẫu](#tra-cứu-lệnh-né-d-map-và-goal). Dùng Cú pháp 2
+với cùng map và goal để so khả năng né. Với `map5`, chạy mã Né và chọn
+goal trong RViz.
 
-[Thuật toán, nguồn và giới hạn](README_PAPER3_PURE_PURSUIT_VO.md).
+### 3A.5. Đối chứng tìm đường toàn cục D1–D11
 
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper3_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper3 --diagnose-stop "$recording_dir" social_scene:=static
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
+Chạy từng mã D trên `map2` và `map3`, giữ cùng goal trong mỗi map.
+D10 và D11 cần `python3-scipy`.
 
-### 2.4. Paper4 — Impedance / điều khiển trở kháng
-
-[Thuật toán, nguồn và giới hạn](README_PAPER4_IMPEDANCE.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper4_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper4 --diagnose-stop "$recording_dir" social_scene:=static
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 2.5. Paper5 — Hierarchical Optimization MPC
-
-[Thuật toán, nguồn và giới hạn](README_PAPER5_HO_MPC.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y git python3-venv python3-pip python3-numpy python3-scipy ffmpeg x11-utils
-export SOCIAL_HO_MPC_ROOT="$HOME/.cache/three-robot-rescue/paper5"
-python3 scripts/prepare_ho_mpc.py --directory "$SOCIAL_HO_MPC_ROOT"
-python3 -m venv --system-site-packages "$SOCIAL_HO_MPC_ROOT/venv"
-"$SOCIAL_HO_MPC_ROOT/venv/bin/python" -m pip install \
-  'numpy<2' 'casadi>=3.6,<4' 'qpsolvers>=4,<5' quadprog matplotlib
-paper5_site="$("$SOCIAL_HO_MPC_ROOT/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-export PYTHONPATH="$paper5_site:${PYTHONPATH:-}"
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper5_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper5 --diagnose-stop "$recording_dir" social_scene:=static
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 2.6. Paper6 — Formation Control with Different Drivetrains
-
-[Thuật toán, nguồn và giới hạn](README_PAPER6_DIFFERENT_DRIVETRAINS.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper6_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper6 --diagnose-stop "$recording_dir" social_scene:=static
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 2.7. Paper7 — Robile Multi-Robot Formation
-
-[Thuật toán, nguồn và giới hạn](README_PAPER7_ROBILE_FORMATION.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper7_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper7 --diagnose-stop "$recording_dir" social_scene:=static
-# Chọn 2D Goal Pose trong RViz. Sau Ctrl+C, xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 2.8. Paper8 — DEFORM
-
-[Thuật toán, nguồn và giới hạn](README_PAPER8_DEFORM.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/static_paper8_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh paper8 --diagnose-stop "$recording_dir" social_scene:=static
-# Ctrl+C để dừng, rồi xem đúng lượt vừa chạy:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-## 3. Map ngã tư ngoài trời
-
-World `street_intersection` **80 × 80m**, đường rộng 12m, khoảng vỉa hè
-đến tòa nhà 7m. Có ô tô đi thẳng/rẽ trái/phải theo đèn; người đi bộ/chạy,
-người chuyển đi bộ → chạy, người chống gậy và chó. Đây là map thứ ba;
-world/map/kịch bản trong nhà giữ nguyên. Robot xuất phát ở vỉa hè đông nam:
-robot1(10,−12), robot2(11,−12), robot3(10.5,−11.2). Có thể chọn goal vỉa hè
-(-10.5,10.5), không tự phát goal.
-
-Cả9phương pháp dùng LiDAR và lớp quy tắc người đi bộ NK190. Robot lập đường
-trên vỉa hè và vạch qua đường, chờ đèn người đi bộ xanh trước khi vào phần
-đường xe chạy. Xe đã ở giữa vạch được đi hết, ôtô tiếp tục chờ giải phóng.
-Trạng thái đèn lấy từ kịch bản qua /street/traffic_state. Nhận diện đèn bằng
-camera và tự đổi sang chế độ xe cơ giới theo vị trí là phần phát triển tiếp.
-
-Đèn xe đặt trên cột phía đối diện, mặt đèn hướng về dòng xe đi tới. Tám đầu
-đèn người đi bộ ở hai đầu các vạch có hình đứng đỏ/đi bộ xanh và cột đỡ.
-Hai chiều đối diện cùng được xanh theo cặp Đông–Tây hoặc Bắc–Nam.
-Người đi bộ song song được xanh, hướng cắt ngang đỏ. Robot đọc đúng đèn
-của vạch sắp vào. Xe rẽ trái chờ xe ngược chiều đi thẳng/rẽ phải ở đầu hàng
-qua trước khi vào giao lộ. Xe rẽ nhường người/robot trên vạch ở nhánh ra. Người đã bắt đầu qua
-đường được hoàn tất, hướng xung đột tiếp tục đỏ trong thời gian giải phóng.
-Bốn cửa sổ 20s lần lượt phục vụ Đông–Tây, Bắc–Nam, Đông–Tây, Bắc–Nam.
-Chu kỳ danh nghĩa128s còn có pha đi bộ riêng80–128s. Thời gian chờ giải
-phóng có thể kéo dài chu kỳ. Ôtô dừng với đầu xe cách mép vạch khoảng15cm.
-Đây là giây mô phỏng, khác thời gian chờ trên đồng hồ thực khi RTF thấp.
-
-Camera RGB-D của leader robot3 bật mặc định ở cả baseline và Paper1–8,
-độ phân giải 480 × 360, tần số 6Hz. RViz bật sẵn khung **Leader RGB Camera**,
-hiển thị ảnh từ `/leader/camera/image_raw`. Nếu khung bị đóng hoặc đang
-dùng bố cục RViz cũ, tích **Leader RGB Camera** trong Displays.
-Các lệnh dưới ghi rõ `leader_camera:=true`; có thể đổi thành
-`leader_camera:=false` khi muốn tắt camera. Camera cung cấp ảnh RGB-D,
-nhận diện đèn giao thông bằng camera vẫn là phần phát triển tiếp.
-
-Mô hình người/xe/chó là mô hình thủ tục và chuyển động kinematic. NK191 mới kiểm tĩnh
-Python/XML/PGM/cấu hình, chưa compile plugin, build hoặc kiểm thử Gazebo.
-Để kiểm tra trên máy, chạy lại khối build/chạy tương ứng ở dưới sau khi dừng
-phiên cũ. Có thể xem lý do giữ xe trong replay ở “Quy tắc đường phố”.
-Trạng thái `/street/rules_status` ghi `missing_inputs` khi thiếu pose/lệnh/map,
-cùng tuổi pose/lệnh để phân biệt chờ dữ liệu và chờ đèn.
-Phần sửa pha hai chiều và đầu vào robot NK193 mới kiểm tĩnh, cần build và
-chạy phiên mới để xác nhận hành vi.
-
-### 3.0. Thuật toán của tôi — D* Lite + A* né + ba MPC
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_baseline_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=baseline leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.1. Paper1 — GWO–WOA + DWA
-
-[Nguồn, thuật toán và giới hạn](README_PAPER1_GWO_WOA.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper1_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper1 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.2. Paper2 — APF–MPC
-
-[Nguồn, thuật toán và giới hạn](README_PAPER2_APF_MPC.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper2_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper2 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.3. Paper3 — Pure Pursuit + Velocity Obstacles
-
-[Nguồn, thuật toán và giới hạn](README_PAPER3_PURE_PURSUIT_VO.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper3_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper3 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.4. Paper4 — Impedance / điều khiển trở kháng
-
-[Nguồn, thuật toán và giới hạn](README_PAPER4_IMPEDANCE.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper4_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper4 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.5. Paper5 — Hierarchical Optimization MPC
-
-[Nguồn, thuật toán và giới hạn](README_PAPER5_HO_MPC.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y git python3-venv python3-pip python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-export SOCIAL_HO_MPC_ROOT="$HOME/.cache/three-robot-rescue/paper5"
-python3 scripts/prepare_ho_mpc.py --directory "$SOCIAL_HO_MPC_ROOT"
-python3 -m venv --system-site-packages "$SOCIAL_HO_MPC_ROOT/venv"
-"$SOCIAL_HO_MPC_ROOT/venv/bin/python" -m pip install \
-  'numpy<2' 'casadi>=3.6,<4' 'qpsolvers>=4,<5' quadprog matplotlib
-paper5_site="$("$SOCIAL_HO_MPC_ROOT/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-export PYTHONPATH="$paper5_site:${PYTHONPATH:-}"
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper5_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper5 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.6. Paper6 — Formation Control with Different Drivetrains
-
-[Nguồn, thuật toán và giới hạn](README_PAPER6_DIFFERENT_DRIVETRAINS.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper6_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper6 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.7. Paper7 — Robile Multi-Robot Formation
-
-[Nguồn, thuật toán và giới hạn](README_PAPER7_ROBILE_FORMATION.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper7_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper7 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.8. Paper8 — DEFORM
-
-[Nguồn, thuật toán và giới hạn](README_PAPER8_DEFORM.md).
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_paper8_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper8 leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-### 3.9. Chỉ xem giao thông — robot chưa di chuyển
-
-```bash
-cd ~/three-robot-rescue
-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-recording_dir="recordings/street_baseline_view_only_$(date +%Y%m%d_%H%M%S_%N)"
-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=baseline motion_enabled:=false leader_camera:=true
-# Sau Ctrl+C, xem đúng lượt vừa ghi:
-python3 scripts/view_replay.py --session "$recording_dir"
-```
-
-Bản ghi ngã tư có thêm `traffic.jsonl`: pha đèn, vị trí/vận tốc, cờ
-`running` và `passing_side` (+1 trái/−1 phải theo hướng tới đích). Có dữ
-liệu kịch bản không đồng nghĩa robot đã nhận diện đối tượng đó. Viewer web
-chưa có ô pha đèn riêng; xem video Gazebo hoặc đọc `traffic.jsonl` để đối
-chiếu. Viền giao hình học vẫn là ước tính, contact vật lý xem JSONL recorder.
-
+Đối chiếu an toàn, tỷ lệ tới goal, chiều dài tuyến, quãng đường xe đi và
+thời gian lập lại đường. Xem `global_plan` và `route` trong
+`navigation.jsonl`, pose và tiếp xúc trong `world_frames.jsonl`.
+Dừng bằng `Ctrl+C` và dùng lệnh xem lại terminal in ra.
 
 ## 4. Test — không mở Gazebo
+
+Kiểm tra nguồn ba map mới và lịch xuất hiện người trong hành lang bằng
+lệnh độc lập sau.
+
+```bash
+cd ~/three-robot-rescue
+python3 -m pytest -q social_navigation_sim/test/test_isolated_social_worlds.py
+```
 
 ### 4.1. Test nhanh phần chọn điểm né và an toàn vật động
 
@@ -750,23 +341,57 @@ PYTHONPATH="$PWD/social_navigation_planner:$PYTHONPATH" /usr/bin/python3 -m pyte
 `BUILD_TESTING=OFF` trong các lệnh build chỉ bỏ tìm ament lint khi build;
 pytest bên trên vẫn chạy riêng. Test qua không chứng minh hết va chạm.
 
-### 4.3. Test các bản chuyển đổi paper độc lập
+### 4.4. Test vùng TV khi đổi người, xoay và đối xứng cảnh
 
-Các test này mới được bổ sung, chưa thực thi trong tác vụ tích hợp.
+Bộ test số học dùng các điểm RGB-D và hướng đã đo, đổi thứ tự hai người,
+xoay 0/37/90/180/270 độ, phản chiếu và dịch chuyển toàn bộ cảnh. Có ca
+người đứng sau màn hình, hướng đầu khác hướng thân, thiếu khớp, phân phối
+lượt suy luận cho người nhỏ trong ảnh và camera nhìn lại người thiếu hướng.
+Có thêm ca ưu tiên crop người đang xác minh, ghép bbox toàn thân với
+bbox đầu và giữ nhiệm vụ khi mới có hai mẫu hướng hợp lệ.
+Máy cần Python có numpy, OpenCV và pytest. Chạy trực tiếp nguồn bằng lệnh sau.
+
+```bash
+cd ~/three-robot-rescue
+PYTHONPATH="$PWD/social_navigation_planner:$PYTHONPATH" /usr/bin/python3 -m pytest -q -p no:cacheprovider \
+  social_navigation_sim/test/test_tv_geometry_invariance.py \
+  social_navigation_sim/test/test_tv_scene_memory.py \
+  social_navigation_sim/test/test_tv_attention.py::SeatedProfileTests \
+  social_navigation_planner/test/test_camera_observation_timing.py
+```
+
+Các ca mới chưa thực thi trong tác vụ sửa này. Cần kiểm chứng ảnh camera
+trên từng cảnh để đánh giá detector, che khuất và sai số depth/TF.
+
+### 4.5. Kiểm tra giữ vùngTV và đồng bộ scan–pose
+
+Các ca hồi quy dưới đây chạy trực tiếp nguồn Python, dùng ROS message
+types trên máy và các publisher giả trong test. Máy cần numpy, OpenCV,
+scipy và pytest. Bộ test này chưa thực thi trong tác vụ sửa mới.
 
 ```bash
 cd ~/three-robot-rescue
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install \
-  --base-paths social_navigation_planner social_navigation_sim \
-  --packages-select social_navigation_planner social_navigation_sim \
-  --cmake-args -DBUILD_TESTING=OFF
-source install/setup.bash
-export ROS_DOMAIN_ID=31
-PYTHONPATH="$PWD/social_navigation_planner:$PYTHONPATH" /usr/bin/python3 -m pytest \
-  social_navigation_planner/test/test_independent_papers.py \
-  social_navigation_planner/test/test_paper_replacements.py \
-  -q -p no:cacheprovider
+PYTHONPATH="$PWD/social_navigation_planner:$PWD/social_navigation_planner/test:$PYTHONPATH" \
+/usr/bin/python3 -m pytest -q -p no:cacheprovider \
+  social_navigation_sim/test/test_camera_viewer_departure.py \
+  social_navigation_sim/test/test_tv_scene_memory.py \
+  social_navigation_planner/test/test_scan_pose_history.py
+```
+
+Để dùng nguồn sửa trong mô phỏng, build và chạy trọn bộ lệnh ở mục1/2/3
+cho map/backend cần dùng. Các khối lệnh đó đã có lưu lượt chạy mới.
+
+### 4.6. Kiểm tra hình học nhóm và quy tắc người ở vùng TV
+
+Các test dùng hình học và dữ liệu camera giả, cần numpy, OpenCV và pytest.
+Các ca này chưa được thực thi trong tác vụ sửa nguồn.
+
+```bash
+cd ~/three-robot-rescue
+python3 -m pytest -q -p no:cacheprovider \
+  social_navigation_sim/test/test_conversation_regions.py \
+  social_navigation_sim/test/test_shared_social_geometry.py
 ```
 
 ## 5. Trạng thái và tài liệu
@@ -778,15 +403,9 @@ Các phương pháp dùng cùng mô hình xe omni và LiDAR có tầm quét vậ
 Track LiDAR được phân thành chuyển dịch có hướng, dao động tại chỗ và
 chưa đủ bằng chứng. Phân loại này tác động tới dự báo và kiểm tra an toàn.
 
-Paper1–8 dùng `paper_behavior.py` để chia sẻ scan, lọc vật động, giới hạn
-vận tốc và kiểm tra an toàn. Vận tốc tham chiếu của lớp chung là
-0,16m/s cho leader và 0,22m/s cho follower. Trần vận tốc cấu hình là
-0,28m/s, vận tốc góc tối đa 1rad/s. Khoảng cách tối thiểu giữa hai tâm xe
-là 32cm. Vận tốc thực phụ thuộc cấu hình chạy và bộ điều khiển từng bài.
 Lớp an toàn kiểm tra chuyển động qua map, vật cản và xe đồng đội.
 
-Điều khiển, hàm chi phí, bám quỹ đạo và duy trì đội hình dùng triển khai
-riêng của từng phương pháp. Baseline cho leader tiếp tục tiến về goal khi
+Baseline cho leader tiếp tục tiến về goal khi
 follower còn tìm đường nối lại vệt leader. Follower giữ vị trí khi chưa tìm
 được đường nối hợp lệ. Bộ chọn thứ tự nối đội hình xét độ dài đường khả thi.
 
@@ -796,15 +415,6 @@ follower còn tìm đường nối lại vệt leader. Follower giữ vị trí 
 hình trong từng khối lệnh chạy. Camera được yêu cầu xác nhận cụm gần tuyến
 trong phạm vi 3m. Quan sát dùng ảnh mới và có giới hạn thời gian chờ.
 Vùng xã hội nhận diện được tham gia lập đường và kiểm tra chuyển động.
-
-Ở map ngã tư, camera leader bật mặc định, ảnh RGB-D 480 × 360 ở 6Hz.
-RViz bật sẵn khung **Leader RGB Camera**. Launch ngã tư hiện tắt quan sát
-xã hội tự động và dùng lớp quy tắc đi bộ dựa trên trạng thái đèn kịch bản.
-Robot đi trên vỉa hè/vạch qua đường, chờ quyền xanh trước khi vào vạch.
-Hai chiều xe đối diện cùng được xanh theo trục, người đi bộ song song
-được xanh, xe rẽ nhường người và xe rẽ trái nhường dòng ngược chiều.
-Nhận diện đèn bằng camera và tự chọn chế độ người đi bộ/xe cơ giới theo
-vị trí vẫn là phần phát triển tiếp.
 
 ### Đọc và so sánh bản ghi
 
@@ -823,18 +433,9 @@ phân giải map và dữ liệu đường đã xuất. Bản ghi thiếu Path s
 
 ### Trạng thái kiểm chứng và vấn đề còn mở
 
-Các thay đổi gần đây về lớp an toàn chung, đường so sánh và quy tắc giao
-thông đã được kiểm tra cấu trúc/cú pháp theo phạm vi từng tác vụ.
+Các thay đổi về lớp an toàn và tuyến đối chứng đã được kiểm cú pháp theo từng tác vụ.
 Cần kiểm thử thực nghiệm để đánh giá khả năng né, hồi đội hình và về goal
 của từng phương pháp trong cùng điều kiện.
-
-Trong phiên ngã tư được kiểm tra gần nhất ngày 12/11/2026, leader nhiều
-lần dừng vì các bước MPC bị loại bởi kiểm tra vật cản. Lúc 22s mô phỏng,
-một track LiDAR cách tâm xe khoảng 23,2cm, bán kính khoảng 13,3cm làm vùng
-kiểm tra chồng với thân xe. Nguồn gốc track cần đối chiếu thêm. Hai follower
-báo `holding: no checked join`, có thêm các lần dừng do dữ liệu quá hạn.
-Lớp quy tắc đường phố đã nhận đủ đầu vào và cho phép tuyến di chuyển tại
-mốc đối chiếu. Chưa có kết quả xác nhận đã khắc phục các lỗi dừng này.
 
 ### Tài liệu để sử dụng và tiếp tục phát triển
 
@@ -844,32 +445,6 @@ mốc đối chiếu. Chưa có kết quả xác nhận đã khắc phục các 
 - Hướng dẫn mở bản ghi và đọc các lớp hiển thị. [Phát lại mô phỏng](docs/PHAT_LAI_MO_PHONG.md).
 
 ## 6. Thuật toán thực sự có trong dự án và nguồn gốc
-
-### Bảng thống kê công trình và thuật toán
-
-Gồm **9 phương án: dự án hiện tại và Paper1–8**. Tên công trình và tác giả
-thuộc nguồn tham khảo; cột thuật toán tóm tắt cách triển khai hiện có trong
-dự án. Nguồn gốc và các phần chuyển đổi được ghi tại README riêng từng
-paper, không coi bản chuyển đổi là mã nguyên bản của tác giả.
-
-| Phương án | Tên bài báo / dự án | Tác giả / nguồn | Thuật toán sử dụng |
-|---|---|---|---|
-| **Dự án của bạn** | Điều hướng xã hội và duy trì đội hình cho ba robot omni | Chủ dự án hiện tại ([duc2605/three-robot-rescue](https://github.com/duc2605/three-robot-rescue)); AI hỗ trợ triển khai, tích hợp | **D* Lite** lập đường; **MPC rời rạc** bám quỹ đạo; **leader–follower thích nghi tam giác/cột**; **A* không gian–thời gian** tìm đường né; dự báo vật động LiDAR và map vùng xã hội |
-| **Paper1** | [A Hybrid Path Planning and Formation Control Strategy of Multi-Robots in a Dynamic Environment (2022)](https://doi.org/10.20965/jaciii.2022.p0342) | **Meng Zhou, Zihao Wang, Jing Wang, Zhe Dong** | **GWO–WOA** tối ưu waypoint + spline; **DWA** điều khiển/né cục bộ; **leader–follower bám robot ảo**. [Bản triển khai](README_PAPER1_GWO_WOA.md) |
-| **Paper2** | [Optimized Model Predictive Control-Based Path Planning for Multiple Wheeled Mobile Robots in Uncertain Environments (2025)](https://doi.org/10.3390/drones9010039) | **Yang She, Chao Song, Zetian Sun, Bo Li** | **APF–MPC** cho leader; **Enhanced APF + leader–follower** cho đội hình; bản cài đặt tối ưu vận tốcXY bằng **SLSQP**. [Bản triển khai](README_PAPER2_APF_MPC.md) |
-| **Paper3** | [Leader-Follower Formation and Obstacle Avoidance for Nonholonomic Mobile Robots Using Velocity Obstacles (2025)](https://doi.org/10.12962/jaree.v9i1.433) | **Misbah Habib Putra, Trihastuti Agustinah, Mochammad Sahal** | **Pure Pursuit** bám mục tiêu; **Velocity Obstacles (VO)** chọn vận tốc né; **đội hình V leader–follower**. [Bản triển khai](README_PAPER3_PURE_PURSUIT_VO.md) |
-| **Paper4** | [Human Interaction Dynamics for Its Use in Mobile Robotics: Impedance Control for Leader-follower Formation (2017)](https://doi.org/10.1109/JAS.2017.7510631) | **Daniel Herrera, Flavio Roberti, Marcos Toibero, Ricardo Carelli** | **Impedance Control** kết hợp lực tương tác xã hội; **leader–follower**. Bản omni dùng **vòng trở kháng ngoài**, chưa tái lập đầy đủ động lực Pioneer. [Bản triển khai](README_PAPER4_IMPEDANCE.md) |
-| **Paper5** | [Managing Conflicting Tasks in Heterogeneous Multi-Robot Systems Through Hierarchical Optimization (2025)](https://doi.org/10.1109/LRA.2025.3559843) | **Davide De Benedittis, Manolo Garabini, Lucia Pallottino** | **Hierarchical Quadratic Programming + MPC (HO-MPC)**; ưu tiên các tác vụ; **ràng buộc khoảng cách giữa robot** để giữ đội hình. [Bản triển khai](README_PAPER5_HO_MPC.md) |
-| **Paper6** | [Formation Control of the Mobile Robot with Different Drivetrains — repository đồ án](https://github.com/Fangtnw/Formation-Control-of-the-Mobile-Robot-with-Different-Drivetrains) | **Fangtnw** — tài khoản chủ repository; chưa xác minh danh sách tác giả bài báo | **Hybrid A* + Pure Pursuit**; động học mecanum/omni; **leader–follower với feedforward và feedback sai số**. Nguồn gốc có ArUco; bản hiện tại thay bằng pose tương đối. [Bản triển khai](README_PAPER6_DIFFERENT_DRIVETRAINS.md) |
-| **Paper7** | [Robile Multi-Robot Formation Simulation Environment Using PyBullet and ROS2 — repository mô phỏng](https://github.com/SuneshSundarasami/Robile-Multi-Robot-Formation-Simulation-Environment-Using-Pybullet-And-ROS2) | **SuneshSundarasami** — tài khoản chủ repository; chưa xác minh bài báo/DOI | **Điều khiển động học omni**; **PID vector sai số vị trí + P góc yaw**; **slot đội hình quay theo leader**; bản Gazebo bổ sung bám goal cho leader. [Bản triển khai](README_PAPER7_ROBILE_FORMATION.md) |
-| **Paper8** | [DEFORM: Adaptive Formation Reconfiguration of Multi-Robot Systems in Confined Environments (2025)](https://doi.org/10.1109/LRA.2025.3552998) | **Jin Li, Yang Xu, Xiufang Shi, Liang Li** | **DEFORM**: đo bề rộng, đổi dạng đội hình; **Hungarian** gán slot/leader tạm; **consensus + MPC có ràng buộc**, kết hợp khoảng cách vật cản/APF; bản ba xe dùng SLSQP và cấu hình rút gọn. [Bản triển khai](README_PAPER8_DEFORM.md) |
-
-**Lưu ý:** “Paper” là số chế độ đối chiếu trong dự án; Paper6/7 hiện là
-repository dự án, chưa được xác minh là bài báo khoa học. D* Lite, A*, MPC
-và các phương pháp nền là thuật toán đã có; phần của dự án là cách triển
-khai/tích hợp và điều phối. Camera RGB-D, suy vùng xã hội và lớp kiểm tra
-an toàn được ghép vào các chế độ theo cấu hình, không tự gán cho bài gốc.
-Bảng thống kê này không phải bảng xếp hạng hiệu quả.
 
 ### 6.1. Phần nào tự viết, phần nào kế thừa hoặc lấy từ ngoài?
 
@@ -885,14 +460,11 @@ học của thuật toán, mã triển khai cụ thể, trọng số mạng họ
 | Điều khiển dự báo baseline | Cài đặt cục bộ: rollout, feedback bám tham chiếu và beam search có giới hạn | AI đã thay đổi cách lấy mẫu/tìm quỹ đạo, prediction, safety gate và recovery qua nhiều NK; không phải một bản Nav2 MPC hay solver NMPC bên ngoài được chép nguyên |
 | Đội hình, ưu tiên né, vùng xã hội, chuyển trạng thái | Các luật hình học/heuristic triển khai trong dự án, dựa trên ý tưởng leader–follower, cấu trúc ảo, dự báo và proxemics | AI đã xây/chỉnh luật, ngưỡng và cách phối hợp theo yêu cầu; chưa có chứng minh đây là một thuật toán mới hoặc tối ưu hơn công trình khác |
 | Nhận người/mặt/keypoint | Trọng số pretrained YOLOv4-tiny, YuNet, OpenPose MobileNet tải từ upstream | Dùng OpenCV để suy luận, ghép RGB-D, tracking và suy hình học; **không huấn luyện các mạng này trong dự án** |
-| Paper1 và paper2 | Tham khảo hai bài báo được dẫn tại mục6.4 | AI triển khai độc lập và điều chỉnh cho robot/sensor/map dự án; không phải mã tác giả được tải về rồi giữ nguyên |
-| Paper3/4/8 | Viết lại từ các phương trình nguồn đối chiếu tại NK120; xem README riêng | Bản chuyển đổi omni có giới hạn; A* waypoint/veto xã hội là harness riêng, chưa benchmark. Prototype hội thoại NK087 không còn đường chạy được hỗ trợ |
-| Paper5/6/7 | HO-MPC tác giả, Different Drivetrains và Robile ở revision cố định | Paper5 gọi thư viện upstream;6/7 tự viết bản chuyển đổi omni/Gazebo từ cấu trúc luật nguồn. Hai mục6/7 chưa xác minh bài báo/DOI. Chi tiết giới hạn trong README riêng |
 
 Không có hồ sơ đủ để gán tác giả hoặc URL upstream cho **từng dòng** của
 planner kế thừa. Không được suy rằng toàn bộ repository do AI viết từ đầu,
 cũng không được gán mã cục bộ cho tác giả bài báo khi chưa có bằng chứng.
-`LICENSES.md`, `models/*/sources.json`, README từng paper và lịch sử NK là
+`LICENSES.md`, `models/*/sources.json` và lịch sử NK là
 các căn cứ truy nguồn hiện có; tên maintainer không chứng minh tác giả thuật toán.
 
 ### 6.2. Baseline đang tính gì khi xe đi và né người?
@@ -904,6 +476,7 @@ các căn cứ truy nguồn hiện có; tên maintainer không chứng minh tác
 | **Điều khiển dự báo theo chân trời trượt** | Tham chiếu + pose/vận tốc/map/vật động → dự báo nhiều bước và chọn lệnh thân `(vx,vy,w)` đầu tiên | `dstar_mpc_controller.py`: `DistributedRobotMPC`, `checked_tracking_rollout`, `bounded_tracking_beam` | Feedback trước, beam search khi cần, giới hạn gia tốc và thời gian tính; đây là bộ điều khiển dự báo xấp xỉ bằng tìm kiếm rời rạc, **không phải QP/NMPC solver chuẩn có chứng nhận tối ưu** |
 | **Tracking vật động và Time to Collision (TTC)** | Cụm scan theo thời gian → ghép track, fit vận tốc, dự đoán khoảng cách/TTC | `moving_obstacles.py`, `scan_pose_history.py` | Chọn track local/peer, vận tốc hint đo được và dự trữ khi fit không chắc; không nhận diện danh tính người bằng LiDAR |
 | **A* cục bộ trong không gian–thời gian** | Pose + các callback kiểm an toàn → đường/điểm né tạm sau/trái/phải | `local_escape.py`: `plan_escape` | Lưới8cm, bin thời gian0.3s, tối đa3s/0.8m; thử connector thẳng trước; giới hạn expansions/thời gian. A* chỉ đề xuất, chưa phát lệnh |
+| **RRT* cục bộ trong không gian–thời gian, tùy chọn** | Pose + dự báo vật động → cây thời gian, chọn cha và rewiring, đường đề xuất cho MPC | `space_time_rrt_star.py`: `plan_escape_rrt_star` | Chuyển thể cây tiến một chiều, phạm vi 0,8m/3s; giới hạn mẫu/thời gian; tham khảo ST-RRT* hai chiều; chưa kiểm thử thực nghiệm |
 | **Rollout né có kiểm tra** | Đề xuất A*/hướng lấy mẫu + dự báo vật động → lệnh né nếu từng đoạn hợp lệ | `dstar_mpc_controller.py`: `yield_to_moving_obstacles` | Ưu tiên ngoài vùng xã hội rồi phía sau, commitment/refuge; nhánh3s và fallback0.6s NK093. Kết quả có thể vẫn dừng khi mọi phương án bị loại |
 | **Kiểm hình học liên tục và dự báo peer** | Footprint tròn + đoạn chuyển động → khoảng hở map/LiDAR/robot/vật động | `grid_clearance.py`, `peer_safety.py`, `adaptive_structure.py`, `robot_motion.py` | Swept separation, hộp ô lưới, dự báo trôi/phanh; là điều kiện chấp nhận quỹ đạo, không phải planner mới |
 | **Phục hồi goal và máy trạng thái quan sát** | Sau né/map đổi → giữ goal gốc, replan; gần goal → chuỗi góc camera | `dstar_mpc_controller.py`, `social_observation.py` | Khôi phục endpoint tiếp cận/quét20cm của NK094; NK116 bổ sung coordinator cho leader tiến goal khi follower chưa tái lập đội hình |
@@ -943,7 +516,7 @@ chứng camera; việc robot tránh TV/giường có sẵn trên map không ch�
 | Landmark khuôn mặt | YuNet pretrained; hướng đầu gần đúng từ5landmark và hình học | [OpenCV Zoo](https://github.com/opencv/opencv_zoo); manifest `models/head_pose/sources.json`; chưa là mạng hồi quy yaw/pitch/roll được huấn luyện riêng |
 | Khớp cơ thể | OpenPose MobileNet pretrained, khớp3D từ RGB-D, suy trục thân | [Nguồn graph đã dùng](https://github.com/quanhua92/human-pose-estimation-opencv); manifest `models/body_pose/sources.json`; không phải Part-HOE |
 | Track camera | Ghép gần nhất có cổng hình học, lịch sử và fit vận tốc | `camera_people_tracking.py`; code cục bộ, không DeepSORT hay re-identification bằng appearance |
-| Nhóm tương tác | Hướng chú ý giữa người gần nhau, graph thành phần liên thông và hull | `social_space_inference.py`, `color_attention.py`; heuristic hình học, chưa là một mô hình F-formation học được |
+| Nhóm tương tác | Ước lượng tâm tương tác chung từ vị trí và hướng đo, bao lồi các thành viên và tâm đó | Chuyển thể hình học F-formation trong social_space_inference.py và color_attention.py |
 | Hành lang xem TV | Ghép viewer–screen theo hướng nhìn, thời gian xác nhận, đoạn màn hình RGB-D và margin | `color_attention.py`; vùng hull giữa người và màn hình, nhớ theo timestamp/TTL; không phải chỉ vẽ vòng tròn quanh TV |
 | Mục tiêu nhiều màu | Ngưỡng/phân nhóm màu và định vị depth; hướng chú ý tương tự | `colorful_targets.py`; heuristic tạo đề xuất, không chứng minh đó là TV |
 | Người nằm / hoạt động | Hình học keypoint3D và lịch sử chuyển động khoảng10s | `human_posture.py`, `human_activity_analysis.py`; tư thế nằm không chứng minh ngủ, dừng cạnh nước không chứng minh uống |
@@ -954,63 +527,30 @@ Camera không trực tiếp quyết định `cmd_vel`. Nhánh tránh vật độ
 backend/profile có thể thay đổi việc dùng observations camera cho track.
 Phải đọc `avoidance_use_camera` và launch thực tế, không suy từ camera đang hiển thị.
 
-### 6.4. Hai backend tham khảo bài báo đã có trước
 
-**Paper1:** [A Hybrid Path Planning and Formation Control Strategy of
-Multi-Robots in a Dynamic Environment,2022](https://doi.org/10.20965/jaciii.2022.p0342).
-Mã cục bộ thực hiện tìm waypoint bằng kết hợp **Grey Wolf Optimizer (GWO)**
-và **Whale Optimization Algorithm (WOA)**, làm mượt spline; leader dùng
-**Dynamic Window Approach (DWA)**, follower dùng luật sai số leader–follower
-và DWA safety filter. Thay đổi gồm occupancy/scan thay hình tròn lý tưởng,
-robot omni bị ép `vy=0`, natural cubic spline, elite/seed gần đường thẳng,
-giảm population/iterations và giới hạn thời gian. Tìm kiếm một chiều theo
-trục start–goal không diễn tả mọi đường. Xem [chi tiết các điều chỉnh](README_PAPER1_GWO_WOA.md).
+Vùng nói chuyện dùng hình học F-formation. Với vị trí pᵢ và hướng đơn vị dᵢ,
+tâm tương tác được fit theo bình phương khoảng cách vuông góc tới các tia
+hướng người. Vùng lõi bao các vị trí thành viên và tâm chung phía trước họ.
+Các vòng0,15/0,30m dùng trước đây đã được bỏ, giới hạn đường kính nhóm2,5m
+được thay bằng kiểm tâm chung. Cổng khoảng cách2,5m vẫn dùng để tìm cặp
+ứng viên. Đây là chuyển thể hình học của khái niệm O-space/P-space, cần
+kiểm chứng dữ liệu thực và hiệu chỉnh. [F-formation của Setti và cộng sự](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0123783).
 
-**Paper2:** [Optimized Model Predictive Control-Based Path Planning for
-Multiple Wheeled Mobile Robots in Uncertain Environments,2025](https://doi.org/10.3390/drones9010039).
-Mã dùng **Artificial Potential Field (APF)** làm thành phần chi phí và
-**receding-horizon SLSQP** để tối ưu dãy vận tốc XY cho leader; follower dùng
-**enhanced APF** với hút vị trí/vận tốc và đẩy vật cản/xe. Thay đổi gồm đầu
-vào vận tốc XY thay mô hình bánh Mecanum gốc, yaw riêng, horizon giảm và
-swept safety gate thêm ngoài bộ tối ưu. Xem [mapping và giới hạn](README_PAPER2_APF_MPC.md).
+Theo quy tắc mới, vùng TV kích hoạt ngay khi có người RGB-D hợp lệ phía
+trước màn hình đã đo và khoảng cách người–TV trong0,4–4,5m. Hướng đầu
+được dùng cho nhóm nói chuyện, còn vùng TV của cấu hình dự án dùng chiếm
+chỗ. Đây là cách gán vùng hoạt động theo yêu cầu người dùng. Những người
+cùng TV tạo một vùng bao chung, bộ nhớ từng người vẫn theo từng track.
+Người đi ra ngoài khu phía trước được cập nhật theo vị trí mới. Màn hình
+và pháp tuyến phải có bằng chứng camera. Nhánh chuyển động LiDAR vẫn xử
+lý người đi tới xe.
 
-Hai chế độ này thay planner/controller baseline, dùng chung hạ tầng cảm biến
-và map. Không được kết luận chúng đang dùng D* Lite/MPC baseline chỉ vì topic
-hiển thị còn tên cũ. Có test/core và các lượt tích hợp lịch sử không đồng
-nghĩa đã tái lập kết quả công bố hoặc benchmark công bằng. DOI là nguồn
-tham khảo thuật toán; không chứng minh mã cục bộ giống mọi phương trình.
-
-### 6.5. Các phương pháp so sánh độc lập hiện hành
-
-Paper3/4/8 dùng các bản chuyển đổi NK120. NK121 thay ba mục bị bỏ qua
-bằng nguồn mới theo lựa chọn người dùng:
-
-- Paper5: HO-MPC của De Benedittis, DOI10.1109/LRA.2025.3559843; gọi solver tác giả ở revision cố định,3omni/horizon4.
-- Paper6: Different Drivetrains, Hybrid A*/Pure Pursuit và follower omni, chuyển từ2xe/pallet sang3xe; pose tương đối thay đầu vào ArUco.
-- Paper7: Robile formation, vectorPID và yawP, chuyển PyBullet/4follower sangGazebo/2follower, thêm goaltracking leader.
-
-Paper6/7 là repository dự án, chưa có DOI/bài báo xác minh. Số “Paper”
-chỉ định danh chế độ. Nguồn/commit và mọi chuyển đổi ở
-từng README Paper1–8 được liên kết trong các mục1,2,3 theo map. Các mục bị bỏ qua đã được xóa khỏi nguồn và lựa chọn chạy tại NK122.
-Các prototype cũ không còn đường chạy production được hỗ trợ.
-
-Các chế độ dùng node riêng, chung camera/map xã hội/lớp veto vật lý và
-LiDAR2m; Paper6 có HybridA* riêng, các chế độ khác dùng A*waypoint hạ tầng.
-Không dùng coordinator/nhánh né của baseline để gán kết quả cho paper.
-Chưa build/pytest/Gazebo, chưa có so sánh thành tích. Thuật toán baseline,
-Paper1/2 được bảo toàn bằng SHA với snapshot trước tác vụ.
-
-Lớp chặn chung kiểm quỹ đạo0.4s với map vật lý/xã hội, LiDAR và peer;
-vi phạm thì phanh, không thay bằng lệnh né baseline. Robot đang nằm trong
-vùng xã hội mới có thể bị giữ. Phanh không bảo đảm người không tiến vào xe.
-Tracker chỉ ghép cụm LiDAR qua thời gian, có thể nhầm/che khuất; pose người
-Gazebo không được dùng cho điều khiển, pose robot được dùng để định vị.
-
-Camera xã hội bật mặc định ở các chế độ so sánh, không có sweep chủ động
-của baseline. `decision.search` lưu target, lệnh trước/sau chặn, reason và
-nguồn/commit. Target này không phải đíchA*né; `terminal_safe=false` nghĩa
-chưa chứng minh an toàn dừng dài hạn. Bản ghi lịch sử giữ tên/số theo thời
-điểm, cần đối chiếu nguồn/commit khi so sánh trước/sau đổi số.
+Đệm ngoài mặc định ở launch là0,45m cho nhóm và0,40m cho TV, qua
+social_group_margin/social_attention_margin. Đây là tham số kỹ thuật cần
+hiệu chỉnh. Vùng lõi và đệm được áp dụng cùng hình học cho map và marker.
+TV được phát sớm sau YOLO và RGB-D/TF trong lúc ước lượng đầu/thân tiếp tục.
+Người vẫn cần kết quả định vị camera hợp lệ. Giới hạn góc nhìn, che khuất,
+chiều sâu và thời gian suy luận tiếp tục tác động tới thời gian nhận vùng.
 
 ### 6.6. Lịch sử trước khôi phục NK116 — không phải trạng thái đang chạy
 
@@ -1034,7 +574,7 @@ Báo cáo khoa học nên mô tả là **D* Lite + điều khiển dự báo r�
 hình leader–follower + né A* không gian–thời gian và các luật an toàn/vùng
 xã hội được điều chỉnh cho mô phỏng**. Chưa có căn cứ gọi toàn bộ là một
 thuật toán mới, một bản MPC tối ưu toàn cục, hoặc một bản tái lập nguyên vẹn
-các paper. Phần đóng góp có thể báo cáo là thiết kế/tích hợp/chỉnh các luật
+công trình tham khảo. Phần đóng góp có thể báo cáo là thiết kế/tích hợp/chỉnh các luật
 và kết quả đã đo, kèm baseline và giới hạn kiểm chứng.
 
 ## 7. Cây thư mục từ workspace tới từng file nguồn
@@ -1079,43 +619,17 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 │   ├── replay_data.py  # Đọc/chuyển dữ liệu replay, scene, quỹ đạo và contact cho viewer.
 │   ├── replay_viewer.html  # Giao diện bản ghi: thời gian, quỹ đạo, camera, LiDAR, vùng xã hội và goal.
 │   ├── run_bedside_tv_demo.py  # Kịch bản vận hành demo cạnh giường/TV; không phải thuật toán nhận diện.
-│   ├── run_comparison.sh  # Chọn method01–06 rồi gọi runner chung.
 │   ├── run_dynamic.sh  # Source môi trường, chọn profile/launch, tạo recording và chẩn đoán mặc định.
 │   ├── run_dynamic_with_logs.sh  # Wrapper tương thích để chạy động kèm log.
-│   ├── run_simulation.sh  # Điểm chạy chung dynamic/static/paper1–12; gọi runner có ghi bản chạy.
+│   ├── run_simulation.sh  # Điểm chạy chung map1–map5, Né và D; gọi runner có ghi bản chạy.
 │   └── view_replay.py  # HTTP server chọn bản ghi, export và mở trang replay.
 ├── social_navigation_planner/  # Package ROS2 Python: điều phối, điều khiển, né và backend đối chiếu.
 │   ├── resource/  # Marker để ament tìm package.
 │   │   └── social_navigation_planner  # Resource marker cho ament tìm package planner.
 │   ├── social_navigation_planner/  # Mã Python importable; đây là nơi chứa phần lớn thuật toán điều hướng.
-│   │   ├── paper_experiment_node.py  # ROS độc lập của Paper3/4/5/6/7/8.
-│   │   ├── paper_models/  # catalog,kinematic,deform,ho_mpc,drivetrains,robile,environment,upstream_sources.
-│   │   ├── comparison_methods/  # Prototype lịch sử; không còn được launch paper sử dụng.
-│   │   │   ├── method_01_pure_pursuit_vo/  # Prototype method01; các stage bên dưới mô tả đúng phần mã hiện có.
-│   │   │   │   ├── __init__.py  # Đánh dấu Python package/export; không là thuật toán độc lập.
-│   │   │   │   ├── control.py  # giới hạn gia tốc vận tốc.
-│   │   │   │   ├── formation.py  # điều chỉnh vị trí chữV và đẩy peer gần; chưa có giải VO đầy đủ.
-│   │   │   │   ├── pipeline.py  # Ghép formation→trajectory→control của method01; kiểm số hữu hạn/đầu vào.
-│   │   │   │   └── trajectory.py  # hướng tới điểm lookahead theo phong cách Pure Pursuit.
-│   │   │   ├── method_02_impedance/  # Prototype method02; các stage bên dưới mô tả đúng phần mã hiện có.
-│   │   │   │   ├── __init__.py  # Đánh dấu Python package/export; không là thuật toán độc lập.
-│   │   │   │   ├── control.py  # bù kiểu spring/damping trong không gian vận tốc.
-│   │   │   │   ├── formation.py  # khoảng cách/góc tới leader và lực đẩy mũ giữa xe.
-│   │   │   │   ├── pipeline.py  # Ghép formation→trajectory→control của method02; kiểm số hữu hạn/đầu vào.
-│   │   │   │   └── trajectory.py  # feedback vị trí + vận tốc tham chiếu.
-│   │   │   ├── method_05_deform/  # Prototype method05; các stage bên dưới mô tả đúng phần mã hiện có.
-│   │   │   │   ├── __init__.py  # Đánh dấu Python package/export; không là thuật toán độc lập.
-│   │   │   │   ├── control.py  # giới hạn tốc độ thay đổi; không mã DEFORM chính thức.
-│   │   │   │   ├── formation.py  # consensus + lực đẩy peer; leader cố định.
-│   │   │   │   ├── pipeline.py  # Ghép formation→trajectory→control của method05; kiểm số hữu hạn/đầu vào.
-│   │   │   │   └── trajectory.py  # lấy mẫu4mức×20hướng, phạt bám tuyến và khoảng cách peer.
-│   │   │   ├── __init__.py  # Đánh dấu Python package/export; không là thuật toán độc lập.
-│   │   │   ├── common.py  # Kiểu dữ liệu, bộ nhớ điều khiển, clamp và biến đổi dùng chung cho 10 prototype.
-│   │   │   └── registry.py  # Registry prototype lịch sử còn lại; không dùng cho các paper hiện hành.
 │   │   ├── __init__.py  # Đánh dấu Python package/export; không là thuật toán độc lập.
 │   │   ├── adaptive_leader.py  # Hình học leader-first, chọn đội hình mở/hẹp, kiểm tra chuyển đội hình.
 │   │   ├── adaptive_structure.py  # Cấu trúc ảo có tham số thời gian và swept separation; tiện ích nội suy dùng chung.
-│   │   ├── comparison_controller.py  # Adapter lịch sử đã chặn khởi động; dùng paper_experiment_node.py.
 │   │   ├── dstar_mpc_controller.py  # Lõi baseline: DStarLiteGrid; ThreeRobotDStarMPC điều phối; DistributedRobotMPC điều khiển/né từng xe.
 │   │   ├── formation_motion.py  # Kiểm chuyển động cả đội, cổng chờ pose đo và ghép follower vào đội hình.
 │   │   ├── goal_history.py  # Ghi goal được người dùng chọn, sequence và epoch đồng hồ cho replay.
@@ -1123,12 +637,10 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 │   │   ├── independent_goal_progress.py  # NK116: leader tiến goal, follower nối vệt độc lập; không chờ ráp đội hình.
 │   │   ├── leader_follower.py  # Polyline, bám vệt leader và phục hồi khoảng hở; tiến triển bị ràng buộc bởi pose đo.
 │   │   ├── local_escape.py  # A* không gian–thời gian giới hạn để đề xuất điểm né sau/trái/phải; chưa trực tiếp phát cmd_vel.
+│   │   ├── space_time_rrt_star.py  # RRT* không gian–thời gian cục bộ tùy chọn, chọn cha/rewiring và kiểm quỹ đạo cho MPC.
 │   │   ├── moving_formation.py  # MovingAdaptiveFormation: tham chiếu đội hình di chuyển, follower catch-up và chuyển tam giác/hàng dọc.
+│   │   ├── orca.py  # Kiểm vận tốc ORCA cho Né 6.
 │   │   ├── moving_obstacles.py  # Gom cụm LiDAR, ghép track, ước lượng vận tốc, TTC, hợp nhất và giả thuyết vật động.
-│   │   ├── paper1_gwo_woa_core.py  # Tìm đường GWO–WOA + spline, DWA và luật follower; bản triển khai có điều chỉnh.
-│   │   ├── paper1_gwo_woa_node.py  # Node ROS backend paper1: nối sensor/map/goal vào core, điều khiển ba xe.
-│   │   ├── paper2_apf_mpc_core.py  # Hàm thế APF, tối ưu SLSQP receding horizon và follower enhanced APF.
-│   │   ├── paper2_apf_mpc_node.py  # Node ROS backend paper2 và cổng an toàn; không chạy baseline MPC song song.
 │   │   ├── peer_safety.py  # Khoảng cách robot–robot và điều kiện không làm xấu khoảng cách khi thoát vùng đệm.
 │   │   ├── robot_motion.py  # Dự báo trôi/phanh từ vận tốc robot đo được; dự trữ kỹ thuật, chưa là bảo đảm cơ cấu.
 │   │   ├── scan_pose_history.py  # Lưu pose theo timestamp để đưa scan về map đúng thời điểm đo.
@@ -1140,8 +652,6 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 │   │   ├── fixtures/  # Dữ liệu cố định dùng cho test, không phải map runtime.
 │   │   │   ├── README.md  # Giải thích nguồn, cách dùng và giới hạn của thành phần/thử nghiệm trong thư mục này.
 │   │   │   └── my_maze.pgm  # Ảnh occupancy fixture test; không phải vùng camera nhận diện.
-│   │   ├── test_comparison_adapter.py  # Kiểm thử nối pipeline vào ROS adapter và shared safety; có file test chưa có nghĩa đã chạy/đã qua.
-│   │   ├── test_comparison_methods.py  # Kiểm thử 10 pipeline số học; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_copyright.py  # Kiểm thử header giấy phép; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_escape_and_observation.py  # Kiểm thử điểm né và ngắt camera để ưu tiên tránh người; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_fast_formation_switch.py  # Kiểm thử chuyển tam giác/hàng dọc; có file test chưa có nghĩa đã chạy/đã qua.
@@ -1155,8 +665,6 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 │   │   ├── test_motion_uncertainty_corridor.py  # Kiểm thử bất định vận tốc và tránh cắt trước luồng vật động; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_moving_obstacle_safety.py  # Kiểm thử vật động đi vào robot đang đứng; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_mpc_formation_motion.py  # Kiểm thử MPC/đội hình và NK107 phục hồi clearance khi thiếu reference; có file test chưa có nghĩa đã chạy/đã qua.
-│   │   ├── test_paper1_gwo_woa.py  # Kiểm thử core GWO–WOA/DWA; có file test chưa có nghĩa đã chạy/đã qua.
-│   │   ├── test_paper2_apf_mpc.py  # Kiểm thử core APF–MPC; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_pep257.py  # Kiểm thử quy tắc docstring; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_rear_escape_preference.py  # Kiểm thử ưu tiên né phía sau và tiến triển thoát hành lang người; có file test chưa có nghĩa đã chạy/đã qua.
 │   │   ├── test_resume_tracking_after_escape.py  # Kiểm thử phục hồi tracking sau né; có file test chưa có nghĩa đã chạy/đã qua.
@@ -1180,15 +688,8 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 │   │   ├── social_dynamic_scene.json  # Thông tin bố trí/kịch bản động cho generator/marker/replay.
 │   │   └── social_static_scene.json  # Thông tin bố trí cảnh tĩnh; ground truth đặt sẵn.
 │   ├── launch/  # Chọn/nối node và tham số; không chứa bản thân thuật toán lõi.
-│   │   ├── _comparison_backend.py  # Hàm dựng launch cho wrapper paper3–12.
 │   │   ├── _graphics_backend.py  # Chọn thiết lập đồ họa phù hợp cho Gazebo/RViz.
-│   │   ├── comparison.launch.py  # Chọn method01/02/03/04/05/06; các mục thiếu căn cứ bị chặn.
 │   │   ├── dstar_mpc.launch.py  # Khởi chạy coordinator và local controller theo backend chọn; nối map/TF/topic.
-│   │   ├── paper1_gwo_woa.launch.py  # Chọn backend GWO–WOA/DWA; tắt các local MPC baseline.
-│   │   ├── paper2_apf_mpc.launch.py  # Chọn backend APF–MPC; tắt các local MPC baseline.
-│   │   ├── paper3_pure_pursuit_vo.launch.py  # Wrapper chọn paper (catalog kiểm trạng thái) 3 qua backend comparison.
-│   │   ├── paper4_impedance.launch.py  # Wrapper chọn paper (catalog kiểm trạng thái) 4 qua backend comparison.
-│   │   ├── paper8_deform.launch.py  # Wrapper chọn paper (catalog kiểm trạng thái) 7 qua backend comparison.
 │   │   ├── social_dynamic.launch.py  # Profile môi trường động; không thay bằng một thuật toán khác.
 │   │   ├── social_navigation.launch.py  # Ghép cảnh, perception, costmap và điều hướng; khai báo tham số xã hội.
 │   │   ├── social_static.launch.py  # Profile môi trường tĩnh.
@@ -1319,11 +820,6 @@ three-robot-rescue/  # Workspace; hai ROS package và công cụ vận hành.
 ├── README.md  # Hướng dẫn chạy độc lập từng chế độ; kiến trúc, thuật toán và cây nguồn.
 ├── README_BAO_CAO_TIEN_DO.md  # So sánh kỹ thuật, kết quả kiểm chứng và giới hạn để báo cáo.
 ├── README_NHAT_KY_DU_AN.md  # Bàn giao hiện hành và lịch sử thay đổi NK; đọc đầu file khi đổi AI.
-├── README_PAPER1_GWO_WOA.md  # Hướng dẫn, nguồn tham khảo và khác biệt của backend đối chiếu tương ứng; không mã thực thi.
-├── README_PAPER2_APF_MPC.md  # Hướng dẫn, nguồn tham khảo và khác biệt của backend đối chiếu tương ứng; không mã thực thi.
-├── README_PAPER3_PURE_PURSUIT_VO.md  # Hướng dẫn, nguồn tham khảo và khác biệt của backend đối chiếu tương ứng; không mã thực thi.
-├── README_PAPER4_IMPEDANCE.md  # Hướng dẫn, nguồn tham khảo và khác biệt của backend đối chiếu tương ứng; không mã thực thi.
-├── README_PAPER8_DEFORM.md  # Hướng dẫn, nguồn tham khảo và khác biệt của backend đối chiếu tương ứng; không mã thực thi.
 ```
 
 </details>
@@ -1372,7 +868,7 @@ nhóm thay đổi, không có dịch vụ nền tự duy trì cây này.
 | Leader quay quanh goal | `maybe_start_goal_scan`, `finish_observation` và `ObservationSweep` |
 | Vùng TV/nhóm biến mất | `ColorAttention.observe_people`, `contradicted`, `prune`, `regions`; `social_costmap.tick`, `zone_memory` |
 | Người đi sai hướng/hoạt ảnh | `social_scenario_motion.cpp`, generator world, model animation; không chỉnh detector để sửa kịch bản |
-| Đổi thuật toán đối chiếu | Core/node paper1/2 hoặc paper_models/; paper_experiment_node.py và launch ánh xạ số hiện hành |
+| Đổi thuật toán đối chiếu | `escape_methods.py` và `global_route_methods.py` |
 | Chỉ đổi giao diện bản ghi | `scripts/replay_viewer.html`, `view_replay.py`, `replay_data.py` |
 
 Danh mục chi tiết minh chứng: [DANH_MUC_THU_MUC_VA_FILE.md](docs/DANH_MUC_THU_MUC_VA_FILE.md).
@@ -1383,3 +879,94 @@ qua `social_inspect_obstacles:=true` (mặc định). Cần bật `leader_camera
 `person_detection`, `social_observation` và `social_auto_observe` để pipeline
 quan sát hoạt động. Đây là thay đổi nguồn chưa kiểm thử Gazebo; tầm cảm biến
 không đồng nghĩa mọi lớp điều hướng dùng toàn bộ12m.
+
+Nhận diện TV hiện lưu màn hình qua các lần camera quay đi, đo phần nhìn
+thấy khi cắt mép và xét nón hướng đầu/thân. Bản ghi có attention_debug
+với lý do thiếu màn hình, thiếu hướng hoặc người phía sau. Nguồn mới đã
+kiểm cú pháp, chưa kiểm chứng Gazebo. Phần tái thiết nhận diện còn tiếp tục.
+
+Ước lượng người hiện ưu tiên hướng đầu đạt kiểm tra chất lượng. Khi thiếu
+hướng đầu, cần cả trục vai và hông phù hợp mới dùng hướng thân. Khi chỉ
+thấy một bên mặt, bộ ước lượng khớp mũi–mắt–tai RGB-D với mô hình mặt
+3D gần đúng. Kết quả cần đủ hạng hình học, scale0,6–1,6, sai số RMS<=2,5cm
+và trục đầu lệch phương đứng tối đa45độ. Khi đủ hai
+vai RGB-D, vị trí người lấy trung điểm vai và ghi nguồn `shoulder_midpoint`.
+Các ảnh thiếu vai dùng số đo bề mặt với nhãn `visible_surface`.
+Ngân sách suy luận body được luân phiên qua các người trong ảnh để người
+ngồi nhỏ phía xa có lượt xử lý. Việc chuyển nguồn đầu/thân bắt đầu lại
+chuỗi ổn định của bộ theo dõi hướng.
+
+Quan hệ người–TV dùng vị trí tương đối, mặt trước và đoạn màn hình đo
+được, cùng hướng người trong hệ `map`. Tên người, thứ tự trái/phải và tọa
+độ của map mẫu không tham gia quyết định. Ngưỡng hướng đầu/thân hiện là
+12/20 độ, nhánh profile fit dùng20độ, chất lượng tối thiểu0,65.
+Các giá trị này cần hiệu chỉnh bằng
+kiểm thử ảnh. Người mới được đo ở phía trước TV trong tầm camera chủ động
+3m mà thiếu hướng hoặc hướng thân lệch màn hình được yêu cầu nhìn lại.
+Nhiệm vụ tìm màn hình chỉ kết thúc khi có bằng chứng xem màn hình.
+
+Nhiệm vụ xác minh hướng người đang chạy được giữ đến khi hoàn tất hoặc
+hết hạn. Camera giữ góc nhìn người tối thiểu1,8giây mô phỏng để tích lũy
+nhiều capture. Watchdog ảnh dùng tuổi mô phỏng<1s khi bắt đầu, <2s khi
+quan sát và cửa sổ wall-time thích nghi theo nhịp capture, tối đa15s.
+Các ca kiểm watchdog và profile fit nằm trong bộ lệnh test mục4.4.
+
+Khi xác minh người xem TV, yêu cầu có `require_evidence=true`. Camera giữ
+góc nhìn tới khi nhận lệnh hoàn tất từ bằng chứng hoặc hết deadline8giây
+mô phỏng. Detector dành một slot pose cho người được yêu cầu, ghép bằng
+RGB-D/TF tới điểm mục tiêu trong0,75m và ưu tiên bbox toàn thân chứa bbox
+đầu trùng. Các slot còn lại luân phiên qua người khác. Bản ghi body có
+`pose_focus` và `body_priority` để tra crop đã được ưu tiên. Nguồn mới
+chưa kiểm chứng Gazebo, chất lượng landmark vẫn cần đủ ba capture hợp lệ.
+
+Tracker người giữ cả điểm RGB-D gốc và điểm tham chiếu chuyển động.
+Khi độ cao điểm đo đổi hơn0,20m, hệ tạo hoặc dùng lại tham chiếu có offset
+XY, giới hạn4tham chiếu mỗi track. Tham chiếu mới được hiệu chỉnh theo
+vị trí/vận tốc trước đó rồi bắt đầu lại cửa sổ ước lượng vận tốc. Các
+tham chiếu đã hiệu chỉnh dùng chung lịch khi ảnh đổi qua lại thân/đầu.
+Vùng vật cản camera dùng điểm đo gốc. Bộ nhớ tương tác dùng điểm tham
+chiếu đã chuẩn hóa để hạn chế nhảy vị trí khi crop đổi giữa thân và đầu.
+
+Người xem đã xác nhận cần được theo dõi rời anchor ít nhất0,40m qua
+3capture khác nhau, kéo dài tối thiểu0,60s trước khi retire do dịch chuyển.
+Sau hiệu chỉnh tham chiếu mới,0,80s đầu giữ trạng thái chờ xác minh. Đây là ngưỡng
+xác minh người rời chỗ, cần hiệu chỉnh bằng lượt chạy mới. Người đi ngang
+được xử lý theo track riêng. Debug có motion/departure và viewer_departures
+để tra vận tốc, điểm gốc/tham chiếu và lý do xóa theo capture.
+
+Coordinator phát mảng pose khi có định vị mới, giới hạn25Hz theo nguồn.
+Các pose được nội suy về cùng timestamp. MPC giữ hàng đợi pose10mẫu,
+retry scan đã chờ khi pose đến và loại timestamp pose lặp/cũ. Điều kiện
+scan/state được dùng cho lệnh MPC yêu cầu tuổi tối đa0,300001s. Nguồn
+đã kiểm cú pháp, chưa build, chạy test hoặc kiểm chứng Gazebo sau sửa.
+
+Bản ghi mới bổ sung `body_observations` và `screen_observations` trong
+`perception.jsonl`, chứa pixel khớp, depth, độ phân tán depth, tọa độ 3D,
+nguồn vị trí/hướng và intrinsics/TF tại capture. `attention_debug` phát thêm
+khi tập vùng TV thay đổi để tra đúng lần xác nhận. Nguồn đã kiểm cú pháp,
+chưa build hoặc chạy Gazebo cho thay đổi này. Đổi map vẫn cần camera RGB-D
+và TF tại thời điểm chụp hợp lệ, ảnh đủ thấy mặt màn hình và người xem.
+
+Vùng TV đã xác nhận được giữ khi mới gặp một mẫu hướng mâu thuẫn.
+Cơ chế xác minh yêu cầu ít nhất 3 ảnh mới trong tối thiểu 0,6s trước khi
+xóa vùng do hướng nhìn. Một mẫu phù hợp sẽ xóa bộ đếm. Khoảng trống giữa
+hai mẫu lớn hơn 1,5s bắt đầu lại chuỗi, số đo cũ từ 2s không xác nhận xóa.
+Bản ghi `attention_debug` có `verification_state`, `contradiction_hits`,
+`contradiction_span_s`, `screen_front` và `screen_segment`.
+Nguồn đã kiểm cú pháp, cần build và chạy phiên mới để kiểm chứng hành vi.
+
+Khi hướng thân mâu thuẫn với vùng TV đã xác nhận, camera được yêu cầu
+kiểm tra lại hướng đầu. Vùng được giữ khi số đo người mới dưới1s vẫn
+nằm trong20cm quanh vị trí xác nhận. Việc xóa do hướng nhìn cần bằng
+chứng đầu qua nhiều ảnh, người rời vị trí được xử lý theo track riêng.
+Nguồn mới đã kiểm cú pháp, cần build và kiểm chứng trên lượt chạy mới.
+
+Vùng nói chuyện dùng các cặp có ít nhất một hướng đo được hướng về
+người kia trong45độ, hướng mới dưới5s, vị trí hai người mới dưới10s và
+ít nhất3ảnh trong0,6s. Mất hướng tạm thời giữ vùng đến thời hạn bộ nhớ. Các tương tác đã xác nhận được gom thành nhóm có đường kính tối đa2,5m.
+Vùng bao quanh các người và khoảng tương tác giữa nhóm, có viền đệm.
+Các quan hệ nối dài qua người ở xa được xử lý thành nhóm riêng. Nguồn mới cần build và kiểm chứng.
+
+Biên nhóm nói chuyện bao quanh các đĩa vị trí người bán kính0,15m và
+khoảng tương tác trung tâm bán kính0,30m, sau đó cộng group_margin.
+Đây là tham số kỹ thuật ban đầu cần kiểm chứng hình dạng trong mô phỏng.

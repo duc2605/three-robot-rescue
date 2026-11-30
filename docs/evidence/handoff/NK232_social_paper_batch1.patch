@@ -1,0 +1,1376 @@
+--- a/README.md
++++ b/README.md
+@@ -58,6 +58,7 @@
+ - [1. Map động](#1-map-động)
+ - [2. Map tĩnh](#2-map-tĩnh)
+ - [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
++- [3B. Lô 1 controller nghiên cứu vùng xã hội](#3b-lô-1--năm-controller-nghiên-cứu-vùng-xã-hội)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ 
+ ## 1. Map động
+@@ -905,6 +906,69 @@
+ Plugin chuyển động hỗ trợ độ trễ xuất hiện từng người. Bộ ghi lưu pose,
+ contact vật lý, cảm biến và camera qua wrapper như các map trước.
+ Nguồn đã được kiểm cấu trúc, chạy Gazebo và đánh giá né còn chờ thực hiện.
++
++## 3B. Lô 1 — Năm controller nghiên cứu vùng xã hội
++
++Năm chế độ thử dùng chung robot omni, LiDAR, camera, map xã hội và hệ thống
++ghi replay. Các vùng nói chuyện được lấy từ lớp keepout của perception.
++Các ví dụ dùng cùng map `conversations` để so sánh. Có thể đổi
++`social_scene:=` thành `walkers`, `corridor`, `dynamic` hoặc `static`.
++
++| Chế độ | Bản chuyển thể trong dự án |
++|---|---|
++| `sp01` | A* có chi phí Gaussian đối xứng. Dùng ORCA giữa robot và thêm điểm Social Momentum khi người đã nhận diện ở trong 2,5 m. [Nguồn Micromachines](https://www.mdpi.com/2072-666X/12/2/193) |
++| `sp02` | A* quanh vùng nói chuyện và chọn chung ba lệnh vận tốc theo chân trời 1,2 s, loại tổ hợp giao nhau. Nguồn chính là luận án EPFL 2018, DOI `10.5075/epfl-thesis-9175`. Tối ưu chung trên tập lệnh rời rạc là lựa chọn của dự án. [Nguồn EPFL](https://www.epfl.ch/labs/disal/testpage_chiara/) |
++| `sp04` | A* và lệnh cục bộ có chi phí kernel bất đối xứng. Chi phí trải dài phía trước theo hướng và tốc độ người đo lặp từ camera. Người gần đứng yên dùng Gaussian đối xứng. Bài gốc dùng skew-normal cho chi phí proxemics và KDE cho vị trí tương tác. Tham số kernel trong dự án được chọn bằng tay. [Nguồn Electronics](https://www.mdpi.com/2079-9292/14/18/3704) |
++| `sp07` | ORCA nửa mặt phẳng cho vận tốc XY, chia trách nhiệm giữa robot và tự chịu phần tránh người. [Nguồn ORCA](https://doi.org/10.1007/978-3-642-19457-3_1) |
++| `sp08` | Tổng lực kéo về mục tiêu, lực tương tác robot và lực đẩy người/vật cản. Dùng luồng track LiDAR đã lọc và nén theo 24 sector. [Bản thảo và DOI tạp chí](https://arxiv.org/abs/2409.10049) |
++
++Mỗi lần chỉ chạy một dòng `run_simulation.sh` và chờ kết thúc bằng Ctrl+C
++trước khi chạy dòng kế tiếp. Chọn goal bằng `2D Goal Pose` trong RViz. Lệnh
++sẽ in thư mục bản ghi và lệnh xem lại.
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++
++bash scripts/run_simulation.sh sp01 social_scene:=conversations
++bash scripts/run_simulation.sh sp02 social_scene:=conversations
++bash scripts/run_simulation.sh sp04 social_scene:=conversations
++bash scripts/run_simulation.sh sp07 social_scene:=conversations
++bash scripts/run_simulation.sh sp08 social_scene:=conversations
++```
++
++Khi chọn goal, controller bố trí hai đích follower gần goal và giữ đích
++leader theo điểm chọn. Bộ lọc dùng biên map vật lý, vùng xã hội, LiDAR và
++khoảng cách liên robot. Ngưỡng cá nhân trong controller là 0,8 m giữa tâm
++robot và tâm người camera định vị. Phép đo offline có ngưỡng riêng, mặc định
++1,2 m. Vùng chưa nhận diện và hành lang thiếu chỗ có thể làm robot dừng.
++Các bài #3, #5, #10 và #30 là tài liệu tổng quan hoặc đánh giá. Dùng bộ đo
++#30 trực tiếp từ bản ghi có sẵn.
++
++```bash
++cd ~/three-robot-rescue
++PYTHONPATH="$PWD/social_navigation_planner${PYTHONPATH:+:$PYTHONPATH}" \
++  python3 scripts/analyze_social_recording.py \
++  --session recordings/TEN_BAN_GHI --conversation-source authored
++```
++
++Các test số học chạy trực tiếp trên nguồn.
++
++```bash
++cd ~/three-robot-rescue
++python3 -m pytest -q -p no:cacheprovider \
++  scripts/tests/test_social_paper_controllers.py scripts/tests/test_social_benchmark.py
++```
++
++Trạng thái hiện tại là đã tích hợp mã và kiểm thử số học. Cần xác nhận
++Gazebo, thời gian tính khi chạy thật và kết quả benchmark lặp.
++[Danh mục 30 nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
+ 
+ ## 4. Test — không mở Gazebo
+ 
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8767,3 +8767,20 @@
+ và fixture bản ghi đạt 6/6. Chưa chấm bản ghi thật hoặc benchmark. Các vùng
+ là xấp xỉ dùng để đánh giá. Khoảng cách nhỏ nhất lấy giữa tâm tại mẫu,
+ còn tỷ lệ goal đo việc vào vùng dung sai theo pose leader đã ghi.
++
++## Lô 1 controller điều hướng xã hội cho ba robot omni — 29/11/2026
++
++Danh mục và bộ đo ở bước trước giúp định nghĩa cách đối chiếu. Bước này
++thêm năm policy có thể chọn qua runner. sp01 dùng A* có chi phí proxemics
++và đổi cách chọn vận tốc theo quan sát người. sp02 chọn chung ba vận tốc
++khả thi quanh biên vùng nhóm do perception tạo. sp04 đưa kernel bất đối
++xứng theo chuyển động người vào chi phí. sp07 cài ORCA với phân bổ trách
++nhiệm theo loại tác tử. sp08 dùng tổng lực SFM và nén cụm LiDAR theo góc.
++Danh mục ghi phương trình và lựa chọn đã chuyển thể cho xe omni.
++
++Cả năm sử dụng cùng map xã hội và ghi dữ liệu tương thích với bộ đo #30.
++Có 21 ca pytest đạt, gồm tránh hướng cắt nhau trong ca số học, kiểm biên
++nhóm/vùng cá nhân, chi phí hướng, ghi tên bản và thước đo offline. Chưa xác
++nhận khi chạy Gazebo, chưa có số liệu so hiệu quả giữa controller. Chân trời
++hữu hạn, dữ liệu thiếu, biên vùng camera và giả thiết vận tốc không đổi
++giới hạn điều có thể suy từ các ca hiện tại.
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -7,6 +7,16 @@
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++### Mới nhất NK232 — năm controller sp cho ba robot omni
++
++Các mã `sp01`, `sp02`, `sp04`, `sp07`, `sp08` đã có policy độc lập trong
++`social_benchmark/controllers.py`. Adapter `social_paper_node.py` dùng
++pose xe, LiDAR, người đã định vị trên map và map xã hội. Lệnh chạy và chấm
++#30 ở README mục 3B. Runner nhận năm map xã hội và lưu backend, goal, pose,
++cảm biến, trạng thái quyết định vào luồng replay hiện có. Kết quả hiện tại
++là 21 ca pytest đạt. Cần kiểm chứng launch, chuyển động và thời gian chạy
++trong Gazebo. [Bàn giao](docs/evidence/handoff/LATEST.md).
+ 
+ ### Mới nhất NK231 — danh mục 30 nghiên cứu và bộ đo offline
+ 
+@@ -11364,3 +11374,26 @@
+ benchmark. Chưa triển khai controller `sp` hoặc xác minh khả năng chạy
+ của policy học. Thay đổi trong lượt này tập trung vào catalog, phân tích
+ và tài liệu. Patch và báo cáo ở `docs/evidence/handoff/`.
++
++### NK232 — 29/11/2026 — Tích hợp năm bản chuyển thể omni lô 1
++
++Người dùng yêu cầu năm controller mới và lệnh tự chạy ROS 2/Gazebo. Đã dùng
++danh sách 30 mục và bộ đo NK231. Thêm ORCA nửa mặt phẳng, A* có chi phí
++proxemics, Social Momentum, phối hợp ba vận tốc theo chân trời 1,2 s và SFM
++có nén cụm LiDAR. Chỉ năm mã lô 1 có cờ runtime. Nguồn đúng tên của sp02 là
++luận án Talebpour, EPFL 2018, DOI 10.5075/epfl-thesis-9175. sp04 dùng kernel
++bất đối xứng chọn tại dự án. Nguồn gốc fit skew-normal cho chi phí và dùng
++KDE khi chọn vị trí tương tác.
++
++Adapter sp dùng chung kết nối ROS của `paper_experiment_node.py` và lớp
++`PaperBehavior` cho map, pose, scan và giới hạn lệnh. Các nhánh policy
++Paper1–8 giữ hành vi cũ. Entry point mới là `social_paper_experiment`.
++`run_simulation.sh` dẫn tới launch mới và wrapper ghi hiện có. Metadata
++bản ghi có mã sp, goal sử dụng `GoalHistory`, tên khi hoàn tất mang mã SP.
++README 3B có lệnh build/source, năm ví dụ chạy và bộ đo #30.
++
++Backup `backups/20261129_115422_952072_nk232_social_paper_batch1` đã verify
++1225 file. Hai file pytest lô 1 và metrics có 21 ca đạt. Kiểm syntax shell,
++AST và patch từ snapshot. Chưa thực thi build, ROS/Gazebo hoặc benchmark.
++Bản chuyển thể dùng perception đang có và các ngưỡng cục bộ. Các tình
++huống thiếu khoảng hở hoặc dữ liệu có thể khiến robot dừng.
+--- a/docs/references/SOCIAL_PAPER_CATALOG.md
++++ b/docs/references/SOCIAL_PAPER_CATALOG.md
+@@ -6,14 +6,14 @@
+ 
+ | Mã | Phân loại ban đầu | Kiểm chứng và điều cần làm | Nguồn chính / mã nguồn |
+ |---|---|---|---|
+-| sp01 | `math_candidate` | Có nguồn. Publisher describes symmetric Gaussian proxemics, ORCA and Social Momentum with A*. Equations/parameters not yet ported. | [Nguồn 1](https://www.mdpi.com/2072-666X/12/2/193) |
+-| sp02 | `math_candidate` | Có nguồn. Primary EPFL title includes Navigation and Coordination ... in Social Environments. Confirm proceedings/year and equations before implementation. | [Nguồn 1](https://graphsearch.epfl.ch/en/publication/8adde826-c112-4dd4-ad1d-1d6c47039d26) |
++| sp01 | `math_candidate` | Đã cài bản chuyển thể omni. Gaussian đối xứng + A* có trọng số. Nhánh gần người dùng điểm Social Momentum theo hướng chuyển động tương đối. Ngưỡng chuyển chế độ và tham số vận tốc được chọn cho xe omni. | [Micromachines](https://www.mdpi.com/2072-666X/12/2/193) |
++| sp02 | `math_candidate` | Đã cài bản chuyển thể omni. Nguồn đúng tên là luận án EPFL 2018, DOI `10.5075/epfl-thesis-9175`. Bản chuyển thể phối hợp vận tốc chân trời trượt quanh O-space do camera suy ra. Phương trình chọn lệnh chung là triển khai cục bộ. | [EPFL](https://www.epfl.ch/labs/disal/testpage_chiara/) |
+ | sp03 | `survey_or_metric` | Có nguồn. Publisher record identifies the 2013 survey. No controller implementation planned. | [Nguồn 1](https://www.sciencedirect.com/science/article/abs/pii/S0921889013001048) |
+-| sp04 | `math_candidate` | Có nguồn. Correction: publisher learns skew-normal proxemic models from experimental data. KDE is not a verified replacement for that model. Dataset/fit parameters required. | [Nguồn 1](https://www.mdpi.com/2079-9292/14/18/3704), [Repo](https://github.com/Q-Y-Yang/human-robot-proxemics-models) |
++| sp04 | `math_candidate` | Đã cài bản chuyển thể omni. Bài gốc fit skew-normal cho chi phí proxemics và dùng KDE cho vị trí tương tác. Bản chuyển thể dùng kernel Gaussian bất đối xứng theo vận tốc đo, với thông số chọn tại dự án. | [Electronics](https://www.mdpi.com/2079-9292/14/18/3704), [Repo tác giả](https://github.com/Q-Y-Yang/human-robot-proxemics-models) |
+ | sp05 | `survey_or_metric` | Có nguồn. Publisher review of socially aware navigation. Use as a reference for model selection and evaluation. | [Nguồn 1](https://www.mdpi.com/2079-9292/12/7/1570) |
+ | sp06 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2306.10477) |
+-| sp07 | `math_candidate` | Có nguồn. ORCA author page identifies reciprocal half-responsibility and linear programming. Omni conversion and human reciprocity assumptions require review. | [Nguồn 1](https://gamma-web.iacs.umd.edu/ORCA/) |
+-| sp08 | `math_candidate` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2409.10049) |
++| sp07 | `math_candidate` | Đã cài bản chuyển thể omni. Nửa mặt phẳng ORCA với chiếu tối ưu vào đĩa vận tốc. Robot chia trách nhiệm 50/50. Robot tự chịu phần tránh người và vật cản. DOI `10.1007/978-3-642-19457-3_1`. | [ORCA](https://gamma-web.iacs.umd.edu/ORCA/), [Chương STAR](https://doi.org/10.1007/978-3-642-19457-3_1) |
++| sp08 | `math_candidate` | Đã cài bản chuyển thể omni. Lực kéo mục tiêu, lực tương tác và lực đẩy vật cản. Dùng track LiDAR của dự án và giữ cụm gần nhất mỗi sector 15°. Bản thảo 2024 dẫn DOI tạp chí `10.1109/TASE.2025.3604178`. | [arXiv](https://arxiv.org/abs/2409.10049) |
+ | sp09 | `math_candidate` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://www.iri.upc.edu/groups/lrobots/robot_companion/iros2013.php) |
+ | sp10 | `survey_or_metric` | Có nguồn. Taxonomy paper found. No controller implementation planned. | [Nguồn 1](https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2026.1800762/full) |
+ | sp11 | `learning_needs_upstream` | Có nguồn. Purdue SAMARL project page found. Exact source repository, checkpoint and license remain unresolved. | [Nguồn 1](https://sites.google.com/view/samarl) |
+@@ -43,7 +43,7 @@
+ 
+ | Lô | Mã dự kiến | Cách làm và điều kiện đánh giá |
+ |---|---|---|
+-| 1. Hình học, SFM, ORCA | `sp07`, `sp01`, `sp08`, `sp09`, sau đó `sp02`, `sp04` | Port ORCA làm mốc, rồi ghép proxemic cost và lực xã hội từng phương án. Kiểm tra nửa mặt phẳng vận tốc, lực tổng, giới hạn omni và đường cắt giữa nhóm bằng test số học. `sp02` cần trích phương trình điều phối từ bài. `sp04` cần xác nhận dữ liệu hoặc tham số skew-normal công bố. |
++| 1. Hình học, SFM, ORCA | `sp01`, `sp02`, `sp04`, `sp07`, `sp08` | Đã nối runner và có test số học. Chờ xác nhận end-to-end và thiết lập benchmark cùng điều kiện. `sp09` là ứng viên mở rộng tiếp. |
+ | 2. MPC, CBF, NOD, Safe Zone | `sp23`, `sp25`, `sp28`, `sp29` | Tách policy cụ thể trong mini-game thành cấu hình có nguồn. Đối chiếu ràng buộc MPC/CBF và luật quyết định ở hành lang. Đọc kỹ mô hình phối hợp trong môi trường chăm sóc của `sp28`. Tạm treo `sp29` đến khi có nguồn đúng và định nghĩa dùng được cho robot mặt đất. |
+ | 3 trở lên. Các policy học | `sp06`, `sp11`–`sp22`, `sp24`, `sp26`, `sp27` | Ưu tiên kiểm tra repo của `sp14`, `sp16`, `sp17`, `sp18`. Ghim revision, giấy phép, môi trường phụ thuộc, cấu hình vào/ra, link checkpoint policy và SHA-256. Chạy inference offline trên fixture khi được phép. Khi có trọng số tương thích, tạo adapter riêng và đo suy luận trên cùng máy. Bài chỉ có bài báo hoặc chỉ có weights bộ dự báo giữ trạng thái nghiên cứu. |
+ | Tài liệu đánh giá | `sp03`, `sp05`, `sp10`, `sp30` | Dùng cho lựa chọn tình huống, định nghĩa số đo và giải thích giới hạn. |
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -68,6 +68,8 @@
+         algorithm = 'Paper' + str(int(scene['comparison_method']) + 2)
+     elif backend.startswith('paper'):
+         algorithm = 'Paper' + str(int(backend[5:]))
++    elif len(backend) == 4 and backend.startswith('sp') and backend[2:].isascii() and backend[2:].isdigit():
++        algorithm = backend.upper()
+     else:
+         algorithm = 'RRT' if scene.get('escape_planner') == 'space_time_rrt_star' else 'Astar'
+     duration = round(simulation_duration(folder / 'world_frames.jsonl'), 3)
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -16,6 +16,7 @@
+ profile="dynamic"
+ launch_file="social_dynamic.launch.py"
+ default_scene="dynamic"
++social_paper=""
+ if [[ "${1:-}" == "--profile" ]]; then
+   profile="${2:-}"
+   case "$profile" in
+@@ -25,7 +26,10 @@
+       launch_file="social_navigation.launch.py"; default_scene="$profile" ;;
+     paper1) launch_file="paper1_gwo_woa.launch.py"; default_scene="dynamic" ;;
+     paper2) launch_file="paper2_apf_mpc.launch.py"; default_scene="dynamic" ;;
+-    *) echo 'Profile must be dynamic, static, walkers, conversations, corridor, paper1 or paper2' >&2; exit 2 ;;
++    sp01|sp02|sp04|sp07|sp08)
++      social_paper="$profile"
++      launch_file="social_paper.launch.py" ;;
++    *) echo 'Unknown runner profile' >&2; exit 2 ;;
+   esac
+   shift 2
+ fi
+@@ -60,6 +64,20 @@
+         exit 2 ;;
+     esac
+   done
++fi
++if [[ -n "$social_paper" ]]; then
++  for argument in "$@"; do
++    case "$argument" in
++      social_paper:=*|navigation_backend:=*|navigation_enabled:=*)
++        echo 'Select the social paper with the runner mode.' >&2
++        exit 2 ;;
++    esac
++  done
++  /usr/bin/python3 - "$social_paper" <<'CHECK_SOCIAL_PAPER'
++import sys
++from social_navigation_planner.social_benchmark.catalog import require_controller
++require_controller(sys.argv[1])
++CHECK_SOCIAL_PAPER
+ fi
+ # Default path is unique, visible to the user, and never overwrites old data.
+ if [[ "${1:-}" != "--record-replay" && "${1:-}" != "--diagnose-stop" ]]; then
+@@ -90,6 +108,10 @@
+ scene = make_scene(Path.cwd(), 'social_' + world)
+ scene['run_profile'] = sys.argv[3]
+ scene['navigation_backend'] = sys.argv[3] if sys.argv[3] in ('paper1', 'paper2') else 'baseline'
++if sys.argv[3].startswith('sp'):
++    from social_navigation_planner.social_benchmark.catalog import require_controller
++    scene['navigation_backend'] = sys.argv[3]
++    scene['social_paper'] = require_controller(sys.argv[3])
+ if sys.argv[2]:
+     scene['comparison_method'] = int(sys.argv[2])
+     scene['navigation_backend'] = 'compare' + sys.argv[2]
+@@ -127,6 +149,10 @@
+     extra={3:'ho_mpc',4:'drivetrains',5:'robile'}.get(int(sys.argv[2]))
+     if extra:
+         names += ['paper_models.'+extra,'paper_models.upstream_sources']
++if sys.argv[3].startswith('sp'):
++    names = ['social_paper_node', 'paper_experiment_node', 'paper_behavior', 'grid_clearance',
++             'social_benchmark.catalog', 'social_benchmark.controllers',
++             'social_benchmark.orca', 'social_benchmark.planning']
+ if sys.argv[3] == 'paper1':
+     names += ['paper1_gwo_woa_node', 'paper1_gwo_woa_core']
+ elif sys.argv[3] == 'paper2':
+@@ -145,6 +171,9 @@
+           'raw_lidar_replay_stream': 'navigation.jsonl'}
+ config['run_profile'] = sys.argv[3]
+ config['navigation_backend'] = sys.argv[3] if sys.argv[3] in ('paper1', 'paper2') else 'baseline'
++if sys.argv[3].startswith('sp'):
++    config['navigation_backend'] = sys.argv[3]
++    config['controller_family'] = 'social_paper_omni_adaptation'
+ if not sys.argv[2] and config['navigation_backend'] == 'baseline':
+     config['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_planner:=')), 'astar')
+     config['escape_random_seed'] = int(next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_random_seed:=')), '0'))
+@@ -176,6 +205,10 @@
+     method:="$comparison_method" social_scene:=dynamic \
+     rviz_rendering:=intel gazebo_rendering:=intel "$@"
+ fi
++if [[ -n "$social_paper" ]]; then
++  run_launch ros2 launch social_navigation_sim "$launch_file" \
++    social_paper:="$social_paper" rviz_rendering:=intel gazebo_rendering:=intel "$@"
++fi
+ if [[ "$profile" == "dynamic" ]]; then
+   run_launch ros2 launch social_navigation_sim "$launch_file" \
+     rviz_rendering:=intel gazebo_rendering:=intel leader_camera:=false "$@"
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,11 +2,11 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|paper1|paper2|paper3|paper4|paper5|paper6|paper7|paper8|compare01|compare02|compare03|compare04|compare05|compare06 [launch arguments]}"
++mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|paper1|paper2|paper3|paper4|paper5|paper6|paper7|paper8|sp01|sp02|sp04|sp07|sp08|compare01|compare02|compare03|compare04|compare05|compare06 [launch arguments]}"
+ shift
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+-  dynamic|static|walkers|conversations|corridor|paper1|paper2)
++  dynamic|static|walkers|conversations|corridor|paper1|paper2|sp01|sp02|sp04|sp07|sp08)
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$mode" "$@" ;;
+   compare01|compare02|compare03|compare04|compare05|compare06)
+     exec bash "$project_dir/scripts/run_comparison.sh" "${mode#compare}" "$@" ;;
+@@ -14,5 +14,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, paper1..paper8; compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, paper1..paper8, sp01, sp02, sp04, sp07, sp08; compare01..compare06' >&2; exit 2 ;;
+ esac
+--- a/scripts/tests/test_social_benchmark.py
++++ b/scripts/tests/test_social_benchmark.py
+@@ -95,6 +95,8 @@
+     assert [entry['number'] for entry in entries if entry['category'] == 'survey_or_metric'] == [3, 5, 10, 30]
+     assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 16
+     assert get_paper('sp29')['primary_sources'] == []
+-    assert all(not entry['runtime_enabled'] for entry in entries)
++    assert {entry['id'] for entry in entries if entry['runtime_enabled']} == {
++        'sp01', 'sp02', 'sp04', 'sp07', 'sp08'}
++    assert require_controller('sp07')['implementation_status'] == 'implemented_omni_adaptation'
+     with pytest.raises(RuntimeError, match='not implemented'):
+-        require_controller('sp07')
++        require_controller('sp30')
+--- /dev/null
++++ b/scripts/tests/test_social_paper_controllers.py
+@@ -0,0 +1,160 @@
++"""Numerical scenarios for all five omni adaptations."""
++from pathlib import Path
++import math
++import sys
++
++import numpy as np
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++sys.path[:0] = [str(ROOT / 'social_navigation_planner'), str(ROOT / 'scripts')]
++from recording_names import finish_recording_name, resolve_recording
++from social_navigation_planner.grid_clearance import GridClearance
++from social_navigation_planner.paper_models.environment import separated
++from social_navigation_planner.social_benchmark.controllers import (
++    CONTROLLERS, State, advance, compress_obstacles, sp01, sp02, sp07, sp08)
++from social_navigation_planner.social_benchmark.orca import Agent, orca_plane, project_velocity
++from social_navigation_planner.social_benchmark.planning import (
++    PEER_DISTANCE, PERSONAL_DISTANCE, astar_route, person_clear, proxemic_cost)
++
++
++def grid(with_group=False):
++    width = height = 60
++    occupied = [False] * (width * height)
++    if with_group:
++        for y in range(26, 34):
++            for x in range(26, 34):
++                occupied[y * width + x] = True
++    return GridClearance(width, height, .1, (-3., -3., 0.), occupied, .18)
++
++
++def test_orca_projection_hits_speed_circle_and_reports_infeasibility():
++    planes = [(np.array([1., 0.]), .18)]
++    assert project_velocity((0., .4), .3, planes) == pytest.approx((.18, .24))
++    assert project_velocity((0., .1), .3, [(np.array([1., 0.]), .31)]) is None
++
++
++def test_orca_reciprocal_head_on_and_full_human_responsibility():
++    positions = [(-.50, 0.), (.50, 0.), (0., 2.)]
++    preferred = [(.25, 0.), (-.25, 0.), (0., 0.)]
++    state = State(positions, preferred, preferred, [.28] * 3, [], [[], [], []], grid())
++    result, modes = sp07(state)
++    ends = [advance(p, v, 3.) for p, v in zip(positions, result)]
++    assert modes == ['sp07_orca'] * 3
++    assert separated(positions[0], ends[0], positions[1], ends[1], PEER_DISTANCE - 1e-8)
++    assert math.dist(result[0], preferred[0]) > .01
++    robot = Agent((0., 0.), (.15, 0.), .18)
++    person = Agent((1.1, 0.), (-.1, 0.), .62)
++    normal, full = orca_plane(robot, person, 1.)
++    _, half = orca_plane(robot, person, .5)
++    full_change = full - normal @ robot.velocity
++    assert full_change > 0
++    assert full_change == pytest.approx(2. * (half - normal @ robot.velocity))
++
++
++def test_orca_cutoff_circle_reduces_speed_towards_stationary_human():
++    robot = Agent((0., 0.), (0., 0.), .18)
++    person = Agent((1.4, 0.), (0., 0.), .62)
++    plane = orca_plane(robot, person, 1.)
++    velocity = project_velocity((.25, 0.), .28, [plane])
++    assert velocity == pytest.approx((.2, 0.))
++    assert separated(robot.position, advance(robot.position, velocity, 3.),
++                     person.position, person.position, .8 - 1e-8)
++
++
++def test_sp01_switches_each_robot_between_peer_and_human_modes():
++    positions = [(-2., 0.), (0., 0.), (2.5, 1.)]
++    preferred = [(0., .2)] * 3
++    state = State(positions, [(0., 0.)] * 3, preferred, [.25] * 3,
++                  [(-2., -1., 0., .1)], [[], [], []], grid())
++    commands, modes = sp01(state)
++    assert modes == ['sp01_human_social_momentum', 'sp01_human_social_momentum', 'sp01_robot_orca']
++    assert commands[2] == pytest.approx(preferred[2])
++
++
++def test_sp02_joint_rollouts_cannot_cross_peers():
++    positions = [(-.40, 0.), (.40, 0.), (0., 2.)]
++    preferred = [(.25, 0.), (-.25, 0.), (0., 0.)]
++    state = State(positions, [(0., 0.)] * 3, preferred, [.25] * 3, [], [[], [], []], grid())
++    commands, modes = sp02(state)
++    ends = [advance(p, v, 1.2) for p, v in zip(positions, commands)]
++    assert modes == ['sp02_cooperative_rollout'] * 3
++    assert separated(positions[0], ends[0], positions[1], ends[1], PEER_DISTANCE)
++    assert commands != preferred
++
++
++def test_sp04_directional_kernel_and_weighted_astar():
++    field = proxemic_cost([(0., 0., .7, 0.)], asymmetric=True)
++    assert 0. < field((-1., 0.)) < field((1., 0.)) < 1.
++    assert field((0., 1.)) == pytest.approx(field((0., -1.)))
++    symmetric = proxemic_cost([(0., 0., .7, 0.)], asymmetric=False)
++    assert symmetric((-1., 0.)) == pytest.approx(symmetric((1., 0.)))
++    world = grid()
++    start, target = (-2., .91), (2., .91)
++    route = astar_route(world, start, target, [(0., 0., .7, 0.)], field, budget_s=.7)
++    assert route[0] == start and route[-1] == target
++    assert max(p[1] for p in route) > 1.2
++    assert all(person_clear(a, b, [(0., 0., .7, 0.)], 0.) for a, b in zip(route, route[1:]))
++
++
++def test_sp08_repulsion_changes_velocity_and_compacts_lidar_observations():
++    positions = [(-1., 0.), (0., 2.), (1.3, 2.)]
++    preferred = [(.2, 0.)] * 3
++    base = State(positions, [(0., 0.)] * 3, preferred, [.25] * 3, [], [[], [], []], grid())
++    human = State(positions, base.velocities, preferred, base.limits,
++                  [(0., 0., 0., 0.)], base.obstacles, base.grid)
++    free, _ = sp08(base)
++    adjusted, _ = sp08(human)
++    assert adjusted[0][0] < free[0][0]
++    near, far = (.5, 0., 0., 0., .08), (.8, 0., 0., 0., .08)
++    assert compress_obstacles((0., 0.), [far, near]) == [near]
++
++
++@pytest.mark.parametrize('identifier', CONTROLLERS)
++def test_every_policy_moves_on_clear_map_and_respects_human_and_group(identifier):
++    world = grid(with_group=True)
++    positions = [(-.65, -.6), (-.65, 0.), (-.65, .7)]
++    preferred = [(.25, 0.)] * 3
++    # The center robot would brush the group. The top robot faces a moving person.
++    people = [(.18, .93, -.16, -.10)]
++    state = State(positions, [(0., 0.)] * 3, preferred, [.25] * 3, people, [[], [], []], world)
++    commands, _ = CONTROLLERS[identifier](state)
++    for i, velocity in enumerate(commands):
++        end = advance(positions[i], velocity, .5)
++        assert math.hypot(*velocity) <= .25 + 1e-8
++        assert world.segment_free(positions[i], end)
++        assert person_clear(positions[i], end, people, .5)
++
++    clear = State([(-2., -2.), (-2., 0.), (-2., 2.)], state.velocities,
++                  preferred, state.limits, [], state.obstacles, grid())
++    free, _ = CONTROLLERS[identifier](clear)
++    assert all(v[0] > 0. for v in free)
++
++
++def test_astar_routes_around_group_and_rejects_goal_in_group():
++    world = grid(with_group=True)
++    path = astar_route(world, (-2., 0.), (2., 0.), budget_s=.6)
++    assert path[-1] == (2., 0.)
++    assert any(abs(point[1]) >= .58 for point in path)
++    assert all(world.segment_free(a, b) for a, b in zip(path, path[1:]))
++    assert astar_route(world, (-2., 0.), (0., 0.)) == []
++
++
++def test_personal_buffer_allows_only_retreat_from_existing_intrusion():
++    people = [(0., 0., 0., 0.)]
++    assert person_clear((.7, 0.), (.75, 0.), people, .5)
++    assert not person_clear((.7, 0.), (.65, 0.), people, .5)
++    assert not person_clear((.9, 0.), (.7, 0.), people, .5)
++
++
++def test_social_paper_recordings_keep_backend_label(tmp_path):
++    from json import dumps
++    session = tmp_path / 'sp07_original'
++    session.mkdir()
++    (session / 'scene.json').write_text(dumps({
++        'recording_started_local': '2026-11-29T12:00:00+07:00',
++        'world': 'social_corridor', 'navigation_backend': 'sp07'}))
++    (session / 'world_frames.jsonl').write_text('{"t":0.0}\n{"t":3.0}\n')
++    renamed = finish_recording_name(session)
++    assert renamed.name == 'Corridor_SP07_29-11-2026_12h00m00s_3s'
++    assert resolve_recording(session) == renamed
+--- a/social_navigation_planner/setup.py
++++ b/social_navigation_planner/setup.py
+@@ -25,6 +25,7 @@
+    entry_points={
+     'console_scripts': [
+         'paper_experiment = social_navigation_planner.paper_experiment_node:main',
++        'social_paper_experiment = social_navigation_planner.social_paper_node:main',
+         'comparison_robot_controller = social_navigation_planner.comparison_controller:main',
+         'paper1_controller = social_navigation_planner.paper1_gwo_woa_node:main',
+         'paper2_controller = social_navigation_planner.paper2_apf_mpc_node:main',
+--- a/social_navigation_planner/social_navigation_planner/paper_experiment_node.py
++++ b/social_navigation_planner/social_navigation_planner/paper_experiment_node.py
+@@ -32,14 +32,12 @@
+ 
+ 
+ class PaperExperiment(Node):
+-    def __init__(self):
+-        super().__init__('paper_experiment')
+-        self.declare_parameter('paper',3)
++    def __init__(self, node_name='paper_experiment'):
++        super().__init__(node_name)
+         self.declare_parameter('leader_robot','robot3')
+         self.declare_parameter('motion_enabled',True)
+         self.declare_parameter('planning_map_topic','/social_navigation/map')
+-        self.paper=int(self.get_parameter('paper').value)
+-        self.info=require_paper(self.paper)
++        self.configure_paper()
+         self.names=['robot1','robot2','robot3']
+         self.leader=self.names.index(self.get_parameter('leader_robot').value)
+         self.enabled=bool(self.get_parameter('motion_enabled').value)
+@@ -70,7 +68,18 @@
+             self.create_subscription(Odometry,f'/{name}/odom',lambda m,i=i:self.odom(m,i),qos_profile_sensor_data)
+             self.create_subscription(LaserScan,f'/{name}/scan',lambda m,i=i:self.scan(m,i),qos_profile_sensor_data)
+         self.create_timer(.1,self.tick)
+-        self.get_logger().info(f'Paper{self.paper}: independent adapted controller; {self.info[0]}; no baseline emergency fallback')
++        self.get_logger().info(f'{self.paper_label()}: independent adapted controller; {self.info[0]}; no baseline emergency fallback')
++
++    def configure_paper(self):
++        self.declare_parameter('paper', 3)
++        self.paper = int(self.get_parameter('paper').value)
++        self.info = require_paper(self.paper)
++
++    def paper_label(self):
++        return f'Paper{self.paper}'
++
++    def describe_decision(self, payload):
++        return payload
+ 
+     def make_policy(self):
+         if self.paper==5:
+@@ -180,7 +189,7 @@
+                 'raw_command_world':payload['raw_command_world'],'command_body':payload['command_body'],
+                 'baseline_escape':False,'reason':reasons[i]}
+             if 'upstream' in payload:payload['search']['upstream']=payload['upstream']
+-            audit=String();audit.data=json.dumps(payload,allow_nan=False)
++            audit=String();audit.data=json.dumps(self.describe_decision(payload),allow_nan=False)
+             self.decisions[i].publish(audit);self.status[i].publish(audit)
+             if self.poses[i] is None:continue
+             p=Pose();p.position.x,p.position.y=self.poses[i][:2]
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
+@@ -17,25 +17,26 @@
+   'doi': '10.3390/mi12020193',
+   'upstream_repository': None,
+   'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Publisher describes symmetric Gaussian proxemics, ORCA and Social Momentum with A*. '
+-           'Equations/parameters not yet ported.'},
++  'runtime_enabled': True,
++  'implementation_status': 'implemented_omni_adaptation',
++  'checked_on': '2026-11-29',
++  'notes': 'Symmetric Gaussian cost in A*, ORCA for peers, and Social Momentum-inspired scoring near people. Switching thresholds and omni kinematics are project adaptations.'},
+  {'id': 'sp02',
+   'number': 2,
+   'user_entry': 'A Framework for Cooperative Human-Aware Navigation and Multi-Robot Systems (EPFL / '
+                 'IEEE ICRA) — điều phối đa robot tôn trọng O-space của F-formations.',
+   'category': 'math_candidate',
+   'verification': 'primary_source_found',
+-  'primary_sources': ['https://graphsearch.epfl.ch/en/publication/8adde826-c112-4dd4-ad1d-1d6c47039d26'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary EPFL title includes Navigation and Coordination ... in Social Environments. Confirm '
+-           'proceedings/year and equations before implementation.'},
++  'primary_sources': ['https://graphsearch.epfl.ch/en/publication/8adde826-c112-4dd4-ad1d-1d6c47039d26',
++                      'https://www.epfl.ch/labs/disal/testpage_chiara/'],
++  'authors': ['Zeynab Talebpour'],
++  'doi': '10.5075/epfl-thesis-9175',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': True,
++  'implementation_status': 'implemented_omni_adaptation',
++  'checked_on': '2026-11-29',
++  'notes': 'Talebpour, EPFL doctoral thesis (2018). EPFL lists the thesis DOI. The related ICRA work is a different publication. Joint receding-horizon velocity selection around camera-derived O-space adapts its cooperative human-aware theme.'},
+  {'id': 'sp03',
+   'number': 3,
+   'user_entry': 'Human-Aware Robot Navigation: A Survey (Robotics and Autonomous Systems).',
+@@ -60,10 +61,10 @@
+   'doi': '10.3390/electronics14183704',
+   'upstream_repository': 'https://github.com/Q-Y-Yang/human-robot-proxemics-models',
+   'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Correction: publisher learns skew-normal proxemic models from experimental data. KDE is not '
+-           'a verified replacement for that model. Dataset/fit parameters required.'},
++  'runtime_enabled': True,
++  'implementation_status': 'implemented_omni_adaptation',
++  'checked_on': '2026-11-29',
++  'notes': 'The paper fits skew-normal proxemic costs and uses KDE for interaction positions. The runnable adaptation uses a hand-tuned directional Gaussian kernel for A* and local costs, with scale dependent on observed speed.'},
+  {'id': 'sp05',
+   'number': 5,
+   'user_entry': 'Evolution of Socially-Aware Robot Navigation (Electronics MDPI, 2023) — Survey '
+@@ -105,13 +106,13 @@
+   'verification': 'primary_source_found',
+   'primary_sources': ['https://gamma-web.iacs.umd.edu/ORCA/'],
+   'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'ORCA author page identifies reciprocal half-responsibility and linear programming. Omni '
+-           'conversion and human reciprocity assumptions require review.'},
++  'doi': '10.1007/978-3-642-19457-3_1',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': True,
++  'implementation_status': 'implemented_omni_adaptation',
++  'checked_on': '2026-11-29',
++  'notes': 'ORCA velocity-obstacle half-planes with half responsibility for robots and full responsibility against noncooperative pedestrians. Uses the project occupancy and LiDAR veto.'},
+  {'id': 'sp08',
+   'number': 8,
+   'user_entry': 'A Social Force Model for Multi-Agent Systems With Application to Robots Traversal in '
+@@ -120,13 +121,13 @@
+   'verification': 'primary_source_found',
+   'primary_sources': ['https://arxiv.org/abs/2409.10049'],
+   'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
+-           'need verification before installation.'},
++  'doi': '10.1109/TASE.2025.3604178',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': True,
++  'implementation_status': 'implemented_omni_adaptation',
++  'checked_on': '2026-11-29',
++  'notes': 'Preprint arXiv:2409.10049 links the journal DOI. Driving, peer and obstacle forces with existing LiDAR tracking and nearest-surface sector compression adapted to three omni robots.'},
+  {'id': 'sp09',
+   'number': 9,
+   'user_entry': 'Robot Companion: A Social-Force Based Approach with Human Awareness-Navigation in '
+@@ -475,4 +476,6 @@
+ 
+ def require_controller(identifier):
+     entry = get_paper(identifier)
+-    raise RuntimeError(f"{identifier}: {entry['category']}; controller not implemented or enabled")
++    if not entry['runtime_enabled']:
++        raise RuntimeError(f"{identifier}: {entry['category']}; controller not implemented or enabled")
++    return entry
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/controllers.py
+@@ -0,0 +1,201 @@
++"""Five social-navigation adaptations on the project's planar omni interface."""
++from dataclasses import dataclass
++import itertools
++import math
++
++import numpy as np
++
++from ..paper_models.environment import separated
++from .orca import Agent, cross, orca_plane, project_velocity
++from .planning import (PEER_DISTANCE, PERSONAL_DISTANCE, ZERO, candidate_velocities,
++                       limit_velocity, person_clear, proxemic_cost)
++
++ROBOT_RADIUS = PEER_DISTANCE / 2
++COOPERATIVE_HORIZON = 1.2
++
++
++@dataclass(frozen=True)
++class State:
++    positions: list
++    velocities: list
++    preferred: list
++    limits: list
++    people: list
++    obstacles: list
++    grid: object
++    step: float = .1
++
++    def feasible(self, index, command, horizon=.5):
++        position = self.positions[index]
++        end = advance(position, command, horizon)
++        if not self.grid.segment_free(position, end):
++            return False
++        if not person_clear(position, end, self.people, horizon):
++            return False
++        return all(separated(position, end, (x, y), (x + vx * horizon, y + vy * horizon),
++                             ROBOT_RADIUS + radius)
++                   for x, y, vx, vy, radius in self.obstacles[index])
++
++
++def advance(position, velocity, horizon):
++    return (position[0] + velocity[0] * horizon, position[1] + velocity[1] * horizon)
++
++
++def peer_planes(state, index):
++    agent = Agent(state.positions[index], state.velocities[index], ROBOT_RADIUS)
++    planes = []
++    for other, position in enumerate(state.positions):
++        if index != other:
++            peer = Agent(position, state.velocities[other], ROBOT_RADIUS)
++            planes.append(orca_plane(agent, peer, .5, step=state.step,
++                                     tie=1 if index < other else -1))
++    return agent, planes
++
++
++def choose_orca(state, index, include_humans=True, momentum=False):
++    agent, planes = peer_planes(state, index)
++    people = sorted(state.people, key=lambda row: math.dist(row[:2], agent.position))[:8]
++    obstacles = sorted(state.obstacles[index], key=lambda row: math.dist(row[:2], agent.position))[:8]
++    for x, y, vx, vy, radius in obstacles:
++        if all(math.dist((x, y), p[:2]) > .4 for p in people):
++            planes.append(orca_plane(agent, Agent((x, y), (vx, vy), radius), 1., step=state.step))
++    if include_humans:
++        planes.extend(orca_plane(agent, Agent(p[:2], p[2:], PERSONAL_DISTANCE - ROBOT_RADIUS),
++                                 1., step=state.step) for p in people)
++    preferred, speed = state.preferred[index], state.limits[index]
++    optimum = project_velocity(preferred, speed, planes)
++    if optimum is None:
++        return ZERO
++    candidate_inputs = [optimum]
++    if momentum or not state.feasible(index, optimum):
++        candidate_inputs.extend(candidate_velocities(preferred, speed))
++    # Keep the projected velocities inside the ORCA feasible set.
++    candidates = []
++    for candidate in candidate_inputs:
++        velocity = optimum if candidate is optimum else project_velocity(candidate, speed, planes)
++        if velocity is not None and state.feasible(index, velocity):
++            candidates.append(velocity)
++    if not candidates:
++        return ZERO
++
++    def score(velocity):
++        loss = math.dist(velocity, preferred) ** 2
++        if momentum:
++            for person in people:
++                relative = np.subtract(person[:2], agent.position)
++                distance = max(np.linalg.norm(relative), .1)
++                previous = cross(relative, np.subtract(person[2:], agent.velocity)) / distance
++                now = cross(relative, np.subtract(person[2:], velocity)) / distance
++                # Prefer a coherent turn around the interaction midpoint.
++                if abs(previous) > .04:
++                    loss += .45 * max(0., .04 - math.copysign(1., previous) * now) ** 2
++                loss += .12 * (now - previous) ** 2
++        return loss
++
++    return min(candidates, key=score)
++
++
++def sp01(state):
++    commands, modes = [], []
++    for index, position in enumerate(state.positions):
++        human_mode = any(math.dist(position, p[:2]) <= 2.5 for p in state.people)
++        commands.append(choose_orca(state, index, include_humans=human_mode, momentum=human_mode))
++        modes.append('sp01_human_social_momentum' if human_mode else 'sp01_robot_orca')
++    return commands, modes
++
++
++def sp02(state):
++    """Choose a joint rollout with hard swept peer, human and grid constraints."""
++    choices = []
++    for index, preferred in enumerate(state.preferred):
++        options = candidate_velocities(preferred, state.limits[index])
++        options.sort(key=lambda v: math.dist(v, preferred))
++        viable = list(dict.fromkeys(v for v in options if state.feasible(index, v, COOPERATIVE_HORIZON)))
++        best = viable[:6]
++        if ZERO in viable and ZERO not in best:
++            best.append(ZERO)
++        choices.append(best)
++    best_cost = math.inf
++    best_team = None
++    for commands in itertools.product(*choices):
++        cost = sum(math.dist(v, preferred) ** 2 for v, preferred in zip(commands, state.preferred))
++        if cost >= best_cost:
++            continue
++        ends = [advance(p, v, COOPERATIVE_HORIZON) for p, v in zip(state.positions, commands)]
++        if all(separated(state.positions[i], ends[i], state.positions[j], ends[j], PEER_DISTANCE)
++               for i, j in itertools.combinations(range(len(ends)), 2)):
++            best_cost, best_team = cost, commands
++    if best_team is None:
++        return [ZERO] * len(state.positions), ['sp02_no_joint_rollout'] * len(state.positions)
++    return list(best_team), ['sp02_cooperative_rollout'] * len(state.positions)
++
++
++def sp04(state):
++    field = proxemic_cost(state.people, asymmetric=True)
++    commands = []
++    for index, preferred in enumerate(state.preferred):
++        if math.hypot(*preferred) < 1e-6 and state.feasible(index, ZERO):
++            commands.append(ZERO)
++            continue
++        position = state.positions[index]
++        candidates = candidate_velocities(preferred, state.limits[index])
++        commands.append(min(
++            (v for v in candidates if state.feasible(index, v)),
++            key=lambda v: math.dist(v, preferred) ** 2
++            + .35 * (field(advance(position, v, 1.)) - field(position)),
++            default=ZERO))
++    return commands, ['sp04_asymmetric_proxemics'] * len(state.positions)
++
++
++def sp07(state):
++    return [choose_orca(state, i) for i in range(len(state.positions))], ['sp07_orca'] * len(state.positions)
++
++
++def compress_obstacles(position, rows):
++    """Keep the nearest surface disk in each 15° sector."""
++    nearest = {}
++    for row in rows:
++        dx, dy = np.subtract(row[:2], position)
++        sector = math.floor((math.atan2(dy, dx) + math.pi) / (math.pi / 12)) % 24
++        distance = math.hypot(dx, dy) - row[-1]
++        if sector not in nearest or distance < nearest[sector][0]:
++            nearest[sector] = (distance, row)
++    return [row for _, row in nearest.values()]
++
++
++def repulsion(position, obstacle, clearance, gain, cutoff):
++    offset = np.subtract(position, obstacle)
++    distance = max(np.linalg.norm(offset), 1e-6)
++    surface = distance - clearance
++    if surface >= cutoff:
++        return np.zeros(2)
++    return gain * math.exp(-max(-.15, surface) / .28) * offset / distance
++
++
++def sp08(state):
++    commands = []
++    for i, position in enumerate(state.positions):
++        previous = np.asarray(state.velocities[i])
++        force = (np.asarray(state.preferred[i]) - previous) / .45
++        for j, peer in enumerate(state.positions):
++            if i != j:
++                force += repulsion(position, peer, PEER_DISTANCE, .28, .65)
++        for person in state.people:
++            force += repulsion(position, advance(person[:2], person[2:], .35),
++                               PERSONAL_DISTANCE, .5, .9)
++        filtered = compress_obstacles(position, state.obstacles[i])
++        for x, y, vx, vy, radius in filtered:
++            if all(math.dist((x, y), p[:2]) > .4 for p in state.people):
++                force += repulsion(position, advance((x, y), (vx, vy), .35),
++                                   ROBOT_RADIUS + radius, .20, .65)
++        velocity = limit_velocity(previous + state.step * force, state.limits[i])
++        if not state.feasible(i, velocity):
++            # Preserve the force-derived direction as much as the swept gate allows.
++            candidates = candidate_velocities(velocity, state.limits[i])
++            velocity = min((v for v in candidates if state.feasible(i, v)),
++                           key=lambda v: math.dist(v, velocity), default=ZERO)
++        commands.append(velocity)
++    return commands, ['sp08_social_force'] * len(state.positions)
++
++
++CONTROLLERS = {'sp01': sp01, 'sp02': sp02, 'sp04': sp04, 'sp07': sp07, 'sp08': sp08}
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/orca.py
+@@ -0,0 +1,84 @@
++"""Planar ORCA half-planes and exact projection onto the bounded feasible set."""
++from dataclasses import dataclass
++import math
++
++import numpy as np
++
++
++@dataclass(frozen=True)
++class Agent:
++    position: tuple
++    velocity: tuple
++    radius: float
++
++
++def cross(a, b):
++    return a[0] * b[1] - a[1] * b[0]
++
++
++def orca_plane(agent, other, responsibility, horizon=3.0, step=0.1, tie=1):
++    """Return (unit normal, bound) for n·v >= bound."""
++    relative = np.subtract(other.position, agent.position)
++    velocity = np.subtract(agent.velocity, other.velocity)
++    distance2 = float(relative @ relative)
++    radius = agent.radius + other.radius
++    if distance2 <= radius ** 2:
++        offset = velocity - relative / step
++        length = np.linalg.norm(offset)
++        if length > 1e-9:
++            normal = offset / length
++        elif distance2 > 1e-12:
++            normal = -relative / math.sqrt(distance2)
++        else:
++            normal = np.array([0., float(tie)])
++        correction = (radius / step - length) * normal
++    else:
++        offset = velocity - relative / horizon
++        dot = float(offset @ relative)
++        if dot < 0 and dot ** 2 > radius ** 2 * float(offset @ offset):
++            length = np.linalg.norm(offset)
++            normal = offset / length
++            correction = (radius / horizon - length) * normal
++        else:
++            leg = math.sqrt(distance2 - radius ** 2)
++            side = 1 if cross(relative, offset) > 0 else -1
++            perpendicular = np.array([-relative[1], relative[0]])
++            tangent = (leg * relative + side * radius * perpendicular) / distance2
++            # CCW leg has the feasible region on its left, CW on its right.
++            normal = side * np.array([-tangent[1], tangent[0]])
++            correction = float((tangent * (velocity @ tangent) - velocity) @ normal) * normal
++    return normal, float(normal @ (np.asarray(agent.velocity) + responsibility * correction))
++
++
++def project_velocity(preferred, speed, planes):
++    """Minimize squared velocity error over half-planes intersected with a disk.
++
++    In two dimensions the closest point lies at the preferred point, on
++    one active boundary, or at the intersection of two active boundaries.
++    Return None when the intersection is empty.
++    """
++    preferred = np.asarray(preferred, dtype=float)
++    norm = np.linalg.norm(preferred)
++    candidates = [preferred * min(1., speed / max(norm, 1e-12))]
++    for i, (normal, bound) in enumerate(planes):
++        tangent = np.array([-normal[1], normal[0]])
++        candidates.append(preferred + (bound - normal @ preferred) * normal)
++        if abs(bound) <= speed:
++            offset = math.sqrt(max(0., speed ** 2 - bound ** 2)) * tangent
++            candidates.extend((normal * bound + offset, normal * bound - offset))
++        for other, other_bound in planes[:i]:
++            determinant = cross(normal, other)
++            if abs(determinant) > 1e-9:
++                candidates.append(np.array([
++                    (bound * other[1] - normal[1] * other_bound) / determinant,
++                    (normal[0] * other_bound - bound * other[0]) / determinant,
++                ]))
++    coordinates = np.asarray(candidates)
++    valid = np.sum(coordinates ** 2, axis=1) <= speed ** 2 + 1e-9
++    if planes:
++        normals, bounds = zip(*planes)
++        valid &= np.all(coordinates @ np.asarray(normals).T >= np.asarray(bounds) - 1e-9, axis=1)
++    feasible = coordinates[valid]
++    if len(feasible):
++        return tuple(feasible[np.argmin(np.sum((feasible - preferred) ** 2, axis=1))])
++    return None
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/planning.py
+@@ -0,0 +1,138 @@
++"""Scalar path costs and bounded A* for the social benchmark controllers."""
++import heapq
++import math
++import time
++
++import numpy as np
++
++from ..paper_models.environment import separated
++
++
++PERSONAL_DISTANCE = .8
++PEER_DISTANCE = .36
++ZERO = (0., 0.)
++
++
++def person_geometry(person):
++    x, y, vx, vy = person
++    speed = math.hypot(vx, vy)
++    return x, y, vx / max(speed, 1e-9), vy / max(speed, 1e-9), speed
++
++
++def proxemic_cost(people, asymmetric):
++    """Aggregate bounded per-person Gaussian kernels using a pointwise maximum."""
++    geometry = [person_geometry(person) for person in people]
++
++    def cost(point):
++        value = 0.
++        for x, y, hx, hy, speed in geometry:
++            dx, dy = point[0] - x, point[1] - y
++            scaled = (dx * dx + dy * dy) / .7 ** 2
++            if asymmetric and speed >= .08:
++                ahead = dx * hx + dy * hy
++                side = dx * hy - dy * hx
++                longitudinal = .75 + .55 * min(speed, 1.5) if ahead > 0 else .55
++                scaled = (ahead / longitudinal) ** 2 + (side / .65) ** 2
++            value = max(value, math.exp(-.5 * scaled))
++        return value
++
++    return cost
++
++
++def velocity_toward(position, target, limit, gain=1.5):
++    delta = np.subtract(target, position)
++    return delta * min(gain, limit / max(np.linalg.norm(delta), 1e-9))
++
++
++def limit_velocity(velocity, limit):
++    return tuple(velocity * min(1., limit / max(np.linalg.norm(velocity), 1e-9)))
++
++
++def person_clear(start, end, people, horizon):
++    for x, y, vx, vy in people:
++        human_end = (x + vx * horizon, y + vy * horizon)
++        if separated(start, end, (x, y), human_end, PERSONAL_DISTANCE):
++            continue
++        # A robot already inside the buffer may only move away monotonically.
++        rx, ry = start[0] - x, start[1] - y
++        dx, dy = end[0] - human_end[0] - rx, end[1] - human_end[1] - ry
++        if math.hypot(rx, ry) >= PERSONAL_DISTANCE or rx*dx + ry*dy < 0:
++            return False
++        if math.hypot(rx + dx, ry + dy) <= math.hypot(rx, ry) + 1e-9:
++            return False
++    return True
++
++
++def segment_allowed(grid, a, b, people):
++    return grid.segment_free(a, b) and person_clear(a, b, people, 0.)
++
++
++def astar_route(grid, start, goal, people=(), cost=None, *, budget_s=.065, spacing=.18):
++    """Search map-feasible edges with an optional bounded proxemic cost."""
++    if not grid.point_free(goal) or not grid.point_free(start):
++        return []
++    if not person_clear(goal, goal, people, 0.):
++        return []
++    if cost is None and segment_allowed(grid, start, goal, people):
++        return [start, goal]
++    deadline = time.monotonic() + budget_s
++    cell_cost = {}
++    distance = {(0, 0): 0.}
++    parent = {}
++    queue = [(math.dist(start, goal), 0., (0, 0))]
++    directions = [(x, y) for x in (-1, 0, 1) for y in (-1, 0, 1) if x or y]
++
++    def point(cell):
++        return start[0] + cell[0] * spacing, start[1] + cell[1] * spacing
++
++    for _ in range(6000):
++        if not queue or time.monotonic() >= deadline:
++            break
++        _, previous_cost, cell = heapq.heappop(queue)
++        if previous_cost != distance[cell]:
++            continue
++        a = point(cell)
++        if math.dist(a, goal) <= spacing * 1.5 and segment_allowed(grid, a, goal, people):
++            route = [goal, a]
++            while cell in parent:
++                cell = parent[cell]
++                route.append(point(cell))
++            return route[::-1]
++        for dx, dy in directions:
++            neighbor = cell[0] + dx, cell[1] + dy
++            b = point(neighbor)
++            step_cost = spacing * math.hypot(dx, dy)
++            if cost is not None:
++                if neighbor not in cell_cost:
++                    cell_cost[neighbor] = cost(b)
++                step_cost *= 1. + 5. * cell_cost[neighbor]
++            total = previous_cost + step_cost
++            if total >= distance.get(neighbor, math.inf) or not segment_allowed(grid, a, b, people):
++                continue
++            parent[neighbor], distance[neighbor] = cell, total
++            heapq.heappush(queue, (total + math.dist(b, goal), total, neighbor))
++    return []
++
++
++def lookahead(route, position, grid, people, distance=.45):
++    if not route:
++        return position
++    nearest = min(range(len(route)), key=lambda index: math.dist(position, route[index]))
++    target = position
++    for candidate in route[nearest:]:
++        if not segment_allowed(grid, position, candidate, people):
++            break
++        target = candidate
++        if math.dist(position, candidate) >= distance:
++            break
++    return target
++
++
++def candidate_velocities(preferred, speed):
++    heading = math.atan2(preferred[1], preferred[0])
++    values = [tuple(preferred), ZERO]
++    for scale in (.45, 1.):
++        for turn in (0, 30, -30, 65, -65, 95, -95, 180):
++            angle = heading + math.radians(turn)
++            values.append((speed * scale * math.cos(angle), speed * scale * math.sin(angle)))
++    return values
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_paper_node.py
+@@ -0,0 +1,222 @@
++"""ROS adapter for sp01, sp02, sp04, sp07 and sp08."""
++import itertools
++import math
++import time
++
++import rclpy
++from geometry_msgs.msg import PoseArray, PoseStamped
++from nav_msgs.msg import Path
++from rclpy.executors import ExternalShutdownException
++
++from .goal_history import GoalHistory
++from .paper_experiment_node import PaperExperiment, seconds
++from .paper_models.environment import associate
++from .paper_models.kinematic import wrap
++from .social_benchmark.catalog import require_controller
++from .social_benchmark.controllers import CONTROLLERS, State
++from .social_benchmark.planning import (PEER_DISTANCE, ZERO, astar_route, lookahead,
++                                       person_clear, proxemic_cost, velocity_toward)
++
++
++class SocialPaperExperiment(PaperExperiment):
++    def __init__(self):
++        super().__init__('social_paper_experiment')
++        self.people = []
++        self.people_stamp = -math.inf
++        self.goal_history = GoalHistory.from_environment()
++        self.team_routes = [[], [], []]
++        self.destinations = None
++        self.create_subscription(PoseArray, '/leader/people/poses', self.on_people, 1)
++
++    def configure_paper(self):
++        self.declare_parameter('social_paper', 'sp07')
++        self.paper = self.get_parameter('social_paper').value
++        self.entry = require_controller(self.paper)
++        self.info = (self.entry['doi'] or '', self.entry['implementation_status'])
++
++    def paper_label(self):
++        return self.paper
++
++    def make_policy(self):
++        return CONTROLLERS[self.paper]
++
++    def describe_decision(self, payload):
++        payload['social_paper'] = payload.pop('project_paper')
++        payload['controller'] = 'social_paper_adapter'
++        payload['status'] = self.entry['implementation_status']
++        return payload
++
++    def on_people(self, msg):
++        stamp = seconds(msg.header.stamp)
++        if msg.header.frame_id != 'map' or not -.05 <= self.now() - stamp <= 1.:
++            return
++        dt = stamp - self.people_stamp
++        if dt <= 0.:
++            return
++        points = []
++        for detection in msg.poses:
++            point = (detection.position.x, detection.position.y)
++            if all(math.isfinite(v) for v in point) and all(math.dist(point, p[:2]) >= .25 for p in points):
++                points.append((*point, .30))
++        # The existing association works from XY and capture deltas.
++        rows = associate(points, self.people, dt)
++        self.people = [(x, y, vx, vy) for x, y, vx, vy, _ in rows]
++        self.people_stamp = stamp
++
++    def set_goal(self, msg):
++        if msg.header.frame_id.lstrip('/') not in ('', 'map'):
++            return
++        goal = (msg.pose.position.x, msg.pose.position.y)
++        if not all(math.isfinite(v) for v in goal):
++            return
++        super().set_goal(msg)
++        self.team_routes = [[], [], []]
++        self.destinations = None
++        if self.goal_history is not None:
++            self.goal_history.select(self.now(), goal)
++
++    def pick_destinations(self, positions):
++        if not self.social.point_free(self.goal):
++            return None
++        leader = positions[self.leader]
++        heading = math.atan2(self.goal[1] - leader[1], self.goal[0] - leader[0])
++        followers = [i for i in range(3) if i != self.leader]
++        # Try the arrival heading first, then column orientations in the same goal vicinity.
++        for rotation in (0., math.pi / 2, -math.pi / 2, math.pi):
++            axis = heading + rotation
++            forward = math.cos(axis), math.sin(axis)
++            for slots in (((.52, .45), (.52, -.45)), ((.50, 0.), (1.0, 0.))):
++                points = [(self.goal[0] - back*forward[0] - side*forward[1],
++                           self.goal[1] - back*forward[1] + side*forward[0]) for back, side in slots]
++                if all(self.social.point_free(p) for p in points):
++                    order = min(itertools.permutations(points), key=lambda pair:
++                                sum(math.dist(positions[i], p) for i, p in zip(followers, pair)))
++                    destinations = [self.goal] * 3
++                    for i, point in zip(followers, order):
++                        destinations[i] = point
++                    return destinations
++        return None
++
++    def publish_route(self):
++        message = Path()
++        message.header.frame_id = 'map'
++        message.header.stamp = self.get_clock().now().to_msg()
++        for point in self.team_routes[self.leader]:
++            pose = PoseStamped()
++            pose.header = message.header
++            pose.pose.position.x, pose.pose.position.y = map(float, point)
++            pose.pose.orientation.w = 1.
++            message.poses.append(pose)
++        self.leader_route.publish(message)
++
++    def refresh_routes(self, now, positions, people):
++        if now - self.route_time < .75:
++            return
++        if self.destinations is None or any(not self.social.point_free(p) for p in self.destinations):
++            self.destinations = self.pick_destinations(positions)
++        self.route_time = now
++        self.team_routes = [[], [], []]
++        if self.destinations is not None:
++            for index, position in enumerate(positions):
++                goal = self.destinations[index]
++                nearby = [p for p in people if math.dist(position, p[:2]) <= 3.
++                          or math.dist(goal, p[:2]) <= 3.]
++                cost = proxemic_cost(nearby, self.paper == 'sp04') if nearby and self.paper in ('sp01', 'sp04') else None
++                self.team_routes[index] = astar_route(self.social, position, goal, nearby, cost)
++        self.publish_route()
++
++    def wait_reason(self, now):
++        if not self.enabled:
++            return 'motion_disabled'
++        if self.goal is None:
++            return 'no_goal'
++        if self.physical is None or self.social is None or self.shared.physical is None:
++            return 'waiting_maps'
++        if any(p is None or not -.05 <= now-t <= .4 for p, t in zip(self.poses, self.pose_times)):
++            return 'stale_pose'
++        if any(not -.05 <= now-t <= .4 or time.monotonic()-w > 3.
++               for t, w in zip(self.scan_times, self.scan_wall)):
++            return 'stale_scan_or_missing_extrinsic'
++        return None
++
++    def tick(self):
++        now = self.now()
++        zero = [(0., 0., 0.)] * 3
++        if self.previous_time is not None and now < self.previous_time:
++            self.shared.clear()
++            self.history.clear()
++            self.poses = [None] * 3
++            self.pose_times = [-math.inf] * 3
++            self.scan_times = [-math.inf] * 3
++            self.scan_wall = [-math.inf] * 3
++            self.goal = self.destinations = None
++            self.team_routes = [[], [], []]
++            self.route_time = -math.inf
++            self.people, self.people_stamp = [], -math.inf
++            if self.goal_history is not None:
++                self.goal_history.goal = None
++        step = .1 if self.previous_time is None else max(.02, min(.2, now - self.previous_time))
++        self.previous_time = now
++        if self.goal_history is not None:
++            self.goal_history.update_clock(now)
++        reason = self.wait_reason(now)
++        if reason is not None:
++            self.emit(zero, [reason] * 3)
++            return
++
++        positions = [p[:2] for p in self.poses]
++        # Advance only recent measured positions. LiDAR remains independent of semantic labels.
++        elapsed = now - self.people_stamp
++        people = [(x + vx*elapsed, y + vy*elapsed, vx, vy) for x, y, vx, vy in self.people
++                  if 0 <= elapsed <= 1.]
++        obstacles = [self.shared.obstacles(i, now) for i in range(3)]
++        observation = self.shared.camera_commands(self.poses, now)
++        if observation is not None:
++            commands, reasons = self.shared.gate(self.poses, observation, obstacles, self.social)
++            self.emit(commands, ['camera_observation' if r == 'policy' else r for r in reasons])
++            return
++        try:
++            self.refresh_routes(now, positions, people)
++            targets = [lookahead(route, pos, self.social, people)
++                       for route, pos in zip(self.team_routes, positions)]
++            speeds = [self.shared.leader_speed if i == self.leader else self.shared.follower_speed
++                      for i in range(3)]
++            preferred = [velocity_toward(pos, target, speed)
++                         for pos, target, speed in zip(positions, targets, speeds)]
++            velocities = [self.history.velocity(i, now)[:2] for i in range(3)]
++            state = State(positions, velocities, preferred, speeds, people, obstacles, self.social, step)
++            planar, modes = self.policy(state)
++            # Reject any outgoing motion which would enter the measured personal buffer.
++            raw = []
++            for index, (position, velocity) in enumerate(zip(positions, planar)):
++                vx, vy = map(float, velocity)
++                if not person_clear(position, (position[0]+.4*vx, position[1]+.4*vy), people, .4):
++                    vx, vy = ZERO
++                heading = self.poses[index][2]
++                spin = wrap(math.atan2(vy, vx) - heading) if math.hypot(vx, vy) > .02 else 0.
++                raw.append((vx, vy, spin))
++            commands, reasons = self.shared.gate(self.poses, raw, obstacles, self.social)
++            for i, reason in enumerate(reasons):
++                if reason == 'policy':
++                    reasons[i] = modes[i] if raw[i] != zero[i] or self.team_routes[i] else 'no_feasible_route'
++            self.emit(commands, reasons, targets, raw)
++        except (ArithmeticError, RuntimeError, ValueError) as error:
++            self.emit(zero, ['policy_exception'] * 3)
++            self.get_logger().error(f'{self.paper} stopped: {type(error).__name__}: {error}')
++
++
++def main(args=None):
++    rclpy.init(args=args)
++    node = None
++    try:
++        node = SocialPaperExperiment()
++        rclpy.spin(node)
++    except (KeyboardInterrupt, ExternalShutdownException):
++        pass
++    finally:
++        if node is not None:
++            if rclpy.ok():
++                node.emit([(0., 0., 0.)] * 3, ['shutdown'] * 3)
++            node.destroy_node()
++        if rclpy.ok():
++            rclpy.shutdown()
+--- a/social_navigation_sim/launch/_comparison_backend.py
++++ b/social_navigation_sim/launch/_comparison_backend.py
+@@ -9,11 +9,22 @@
+ from launch_ros.parameter_descriptions import ParameterValue
+ 
+ 
+-def _start(context, fixed_method):
+-    from social_navigation_planner.paper_models.catalog import require_runtime
+-    method=fixed_method if fixed_method is not None else int(LaunchConfiguration('method').perform(context))
+-    paper=method+2
+-    info=require_runtime(paper)  # Fail BEFORE spawning Gazebo or legacy policies.
++def _start(context, fixed_method, social=False):
++    if social:
++        from social_navigation_planner.social_benchmark.catalog import require_controller
++        paper = LaunchConfiguration('social_paper').perform(context)
++        info = require_controller(paper)
++        message = f"{paper}: {info['implementation_status']}"
++        selector = {'social_paper': paper}
++        executable = 'social_paper_experiment'
++    else:
++        from social_navigation_planner.paper_models.catalog import require_runtime
++        method=fixed_method if fixed_method is not None else int(LaunchConfiguration('method').perform(context))
++        paper=method+2
++        info=require_runtime(paper)
++        message = f'Paper{paper}: {info[2]}; explicit omni adaptation, baseline coordinator/escape DISABLED'
++        selector = {'paper': paper}
++        executable = 'paper_experiment'
+     share=get_package_share_directory('social_navigation_sim')
+     keys=('social_scene','leader_robot','motion_enabled','simulation','gazebo_gui','leader_camera',
+           'person_detection','head_pose_enabled','body_pose_enabled','social_avoidance',
+@@ -22,11 +33,11 @@
+     args={k:LaunchConfiguration(k) for k in keys}
+     topic='/social_navigation/map' if LaunchConfiguration('social_avoidance').perform(context)=='true' else '/map'
+     return [
+-        LogInfo(msg=f'Paper{paper}: {info[2]}; explicit omni adaptation, baseline coordinator/escape DISABLED'),
++        LogInfo(msg=message),
+         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(share,'launch','social_navigation.launch.py')),
+                                  launch_arguments={**args,'navigation_backend':'baseline','navigation_enabled':'false'}.items()),
+-        Node(package='social_navigation_planner',executable='paper_experiment',name='paper_experiment',output='screen',
+-             parameters=[{'paper':paper,'leader_robot':LaunchConfiguration('leader_robot'),
++        Node(package='social_navigation_planner',executable=executable,name=executable,output='screen',
++             parameters=[{**selector,'leader_robot':LaunchConfiguration('leader_robot'),
+                           'motion_enabled':ParameterValue(LaunchConfiguration('motion_enabled'),value_type=bool),
+                           'use_sim_time':ParameterValue(LaunchConfiguration('simulation'),value_type=bool),
+                           'planning_map_topic':topic,
+@@ -34,11 +45,16 @@
+     ]
+ 
+ 
+-def comparison_launch(method=None):
++def comparison_launch(method=None, *, social=False):
+     defaults=dict(social_scene='dynamic',leader_robot='robot3',motion_enabled='true',simulation='true',
+                   gazebo_gui='true',leader_camera='true',person_detection='true',head_pose_enabled='true',
+                   body_pose_enabled='true',social_avoidance='true',social_observation='true',social_auto_observe='true',social_inspect_obstacles='true',
+                   camera_width='480',camera_height='360',camera_rate='8.0',rviz_rendering='auto',gazebo_rendering='auto')
+     declarations=[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()]
+-    if method is None:declarations.append(DeclareLaunchArgument('method',default_value='01',choices=['01','02','03','04','05','06']))
+-    return LaunchDescription([*declarations,OpaqueFunction(function=_start,args=[method])])
++    if social:
++        from social_navigation_planner.social_benchmark.catalog import papers
++        enabled = [entry['id'] for entry in papers() if entry['runtime_enabled']]
++        declarations.append(DeclareLaunchArgument('social_paper', default_value='sp07', choices=enabled))
++    elif method is None:
++        declarations.append(DeclareLaunchArgument('method', default_value='01', choices=['01','02','03','04','05','06']))
++    return LaunchDescription([*declarations, OpaqueFunction(function=_start, args=[method, social])])
+--- /dev/null
++++ b/social_navigation_sim/launch/social_paper.launch.py
+@@ -0,0 +1,9 @@
++"""Launch one sp controller with the shared Gazebo and perception stack."""
++import os
++from launch.launch_description_sources.python_launch_file_utilities import load_python_launch_file_as_module
++
++
++def generate_launch_description():
++    backend = load_python_launch_file_as_module(
++        os.path.join(os.path.dirname(__file__), '_comparison_backend.py'))
++    return backend.comparison_launch(social=True)

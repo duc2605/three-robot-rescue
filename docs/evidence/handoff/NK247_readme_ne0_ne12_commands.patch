@@ -1,0 +1,161 @@
+--- a/README.md
++++ b/README.md
+@@ -62,7 +62,7 @@
+ - [3C. Lô 2–4 controller nghiên cứu vùng xã hội](#3c-lô-2--điều-phối-và-ds-rnn)
+ - [3C.3. Lệnh chạy từng bài SP](#3c3-lệnh-chạy-từng-bài-sp-trong-một-terminal)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+-- [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012-trên-cùng-hành-lang)
++- [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012)
+ 
+ ## 1. Map động
+ 
+@@ -71,6 +71,8 @@
+ đúng lượt vừa ghi.
+ 
+ ### 1.0. Thuật toán của tôi — D* Lite + ba MPC
++
++Lệnh [build và chạy Né 0–12 trên cùng tuyến map động](#build-và-chạy-trên-tuyến-cố-định-map-động) nằm ở mục 3A.4.
+ 
+ #### 1.0.1. Né bằng A* không gian–thời gian
+ 
+@@ -910,28 +912,63 @@
+ contact vật lý, cảm biến và camera qua wrapper như các map trước.
+ Nguồn đã được kiểm cấu trúc, chạy Gazebo và đánh giá né còn chờ thực hiện.
+ 
+-### 3A.4. Đối chứng Né 0–12 trên cùng hành lang
++### 3A.4. Đối chứng Né 0–12
++
++#### Build và chạy trên tuyến cố định map động
++
++Dùng cùng map động, tuyến cố định và `goal` cũ tại **(−6,010 m, 2,993 m)**
++để so sánh các bộ né. Goal được gửi tự động ở giây mô phỏng thứ 1.
++
++Nếu máy chưa cài các gói phụ thuộc, chạy một lần.
++
++```bash
++sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
++```
++
++Dán nguyên khối vào một terminal để build và chạy Né 0.
++
++```bash
++cd ~/three-robot-rescue &&
++source /opt/ros/humble/setup.bash &&
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF &&
++source install/setup.bash &&
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
++```
++
++Bấm `Ctrl+C` để dừng và đợi terminal hoàn tất lưu bản ghi. Sau đó
++**chỉ dán một dòng** trong cùng terminal để chạy lượt tiếp theo. Dùng lại
++bản build khi mã nguồn chưa thay đổi. Terminal in lệnh mở đúng bản ghi
++của từng lượt.
++
++```bash
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne1 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne2 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne3 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne4 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne5 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne6 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne7 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne8 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne9 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne10 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne11 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne12 --fixed-route goal dynamic
++```
++
++#### Chọn goal trong RViz trên map hành lang
+ 
+ Khi chạy không kèm tùy chọn, cả 13 chế độ dùng map `corridor` với robot3
+ làm leader, cùng LiDAR, RGB-D, vùng xã hội, D* Lite, MPC và bộ bám đội hình.
+-Gazebo mở ở trạng
+-thái tạm dừng để bạn chọn đích. Trong RViz, dùng **2D Goal Pose**, bấm
+-và kéo mũi tên rồi thả. Goal đầu tiên hợp lệ bắt đầu đồng hồ Gazebo,
+-kịch bản người đi bộ và quá trình kích hoạt bộ điều khiển ba xe. Có thể
+-đổi đích trong RViz sau khi đã chạy. Khi đối chứng, chọn cùng tọa độ
+-**x=3,50 m, y=7,00 m** trong hệ `map` và kiểm tọa độ thực trong `goals.jsonl`.
+-
+-```bash
+-cd ~/three-robot-rescue
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-source /opt/ros/humble/setup.bash
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF &&
+-source install/setup.bash
+-export ROS_DOMAIN_ID=31
+-```
++Gazebo mở ở trạng thái tạm dừng để bạn chọn đích. Trong RViz, dùng
++**2D Goal Pose**, bấm và kéo mũi tên rồi thả. Goal đầu tiên hợp lệ bắt đầu
++đồng hồ Gazebo, kịch bản người đi bộ và quá trình kích hoạt bộ điều khiển
++ba xe. Có thể đổi đích trong RViz sau khi đã chạy. Khi đối chứng, chọn
++cùng tọa độ **x=3,50 m, y=7,00 m** trong hệ `map` và kiểm tọa độ thực
++trong `goals.jsonl`.
+ 
+ ```bash
+ bash scripts/run_simulation.sh ne0
+@@ -1022,8 +1059,8 @@
+ khoảng cách thoải mái phụ thuộc tình huống và người tham gia.
+ [Nghiên cứu khoảng cách khi robot đi qua](https://doi.org/10.1007/s12369-021-00805-6).
+ 
+-Sau khi chạy khối build và source ngay trên, chọn một lệnh cho mỗi lượt.
+-Đổi mã bộ né để so cùng map và đích.
++Sau khi build theo mục 3A.4, chọn một lệnh cho mỗi lượt trên các map dưới
++đây. Đổi mã bộ né để so cùng map và đích.
+ 
+ ```bash
+ bash scripts/run_simulation.sh ne1 --auto-goal goal static
+@@ -1031,8 +1068,6 @@
+ bash scripts/run_simulation.sh ne1 --auto-goal goal1 conversations
+ bash scripts/run_simulation.sh ne1 --auto-goal goal2 conversations
+ 
+-bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
+-bash scripts/run_simulation.sh ne1 --fixed-route goal dynamic
+ bash scripts/run_simulation.sh ne0 --fixed-route goal walkers
+ bash scripts/run_simulation.sh ne1 --fixed-route goal walkers
+ bash scripts/run_simulation.sh ne1 --fixed-route goal1 walkers
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,7 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK246 — Né 0 từ gia tốc, dự báo và nối lại tuyến
++### Né 0 — Triển khai NK246 và hướng dẫn chạy NK247
+ 
+ `ne0` sinh chuyển động theo giới hạn gia tốc của Né 7, lọc bằng năm
+ kịch bản chuyển động của Né 9 và ưu tiên điểm gần tuyến theo ý tưởng
+@@ -16,8 +16,11 @@
+ xem khoảng hở dự báo, khoảng cách điểm né đến tuyến và nguồn lệnh
+ MPC. Lệnh đối chứng trên map động là
+ `bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic`.
++NK247 bổ sung khối build và lệnh cho từng bộ Né trong
++[README mục 3A.4](README.md#build-và-chạy-trên-tuyến-cố-định-map-động).
+ Chưa build, chạy pytest hoặc Gazebo.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao triển khai](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md)
++· [Bàn giao mới nhất](docs/evidence/handoff/LATEST.md).
+ 
+ ### NK245 — cấu hình hình học và vùng bảo vệ phía giường
+ 
+@@ -11805,3 +11808,13 @@
+   đối chiếu patch với snapshot. Ca hồi quy đã viết. Build, pytest,
+   Gazebo và đo hiệu quả còn chờ lượt kiểm thử.
+   [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
++
++### NK247 — 29/11/2026 — Đưa lệnh chạy từng bộ Né vào README
++
++- README mục 3A.4 có khối build và chạy Né 0, cùng lệnh riêng của
++  13 chế độ trên tuyến cố định ở map động với `goal` cũ. Hướng dẫn
++  dừng, lưu và đổi chế độ trong một terminal.
++- Snapshot `backups/20261129_194948_074216_nk247_readme_ne0_ne12_commands`
++  đã xác minh SHA-256 cho 1288 tệp. Đã đối chiếu cú pháp các lệnh,
++  liên kết đề mục và patch. Chưa chạy build hoặc mô phỏng.
++  [Bàn giao](docs/evidence/handoff/NK247_readme_ne0_ne12_commands.md).

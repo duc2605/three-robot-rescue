@@ -92,12 +92,46 @@ class SocialSearch:
     def update(self, memory, tv_tracks, camera_tracks, regions, visible, leader, now,
                available=True, enabled=True):
         self.history = [entry for entry in self.history if now < entry['until']]
+        # Revisit a geometrically supported viewer whose heading is incomplete.
+        # A bounded per-person attempt history prevents repeated camera holds.
+        if enabled and available and self.current is None:
+            refresh = []
+            for ident, person in memory.people.items():
+                needs_head = any(ident in key[1:-1] and value.get('source') == 'body'
+                                 for key, value in getattr(memory, 'tv_contradictions', {}).items())
+                if (not .4 < np.linalg.norm(person['p']-leader) <= 3.
+                        or not 0 <= now-person['stamp'] < 1.5
+                        or self.attempted('inspect_person', person['p'], leader, now)):
+                    continue
+                incomplete = (needs_head or person.get('direction_hits', 0) < 3
+                              or now-person['direction_stamp'] > 3.)
+                for target in memory.objects.values():
+                    if (target.get('source') != 'tv' or not target.get('display_confirmed')
+                            or not visible(person['p'], target['p'])):
+                        continue
+                    angle = memory.viewing_angle(person, target)
+                    vector = person['p']-target['p']
+                    in_front = (target.get('front') is not None
+                                and vector @ target['front'] > .1
+                                and .4 < np.linalg.norm(vector) <= getattr(memory, 'target_distance', 4.5))
+                    uncertain = (person.get('d') is None or person.get('heading_source') != 'head')
+                    verify = needs_head or (in_front and uncertain and not math.isfinite(angle))
+                    if (math.isfinite(angle) and incomplete) or verify:
+                        refresh.append((np.linalg.norm(person['p']-leader), ident, person))
+            if refresh:
+                _, ident, person = min(refresh, key=lambda item: item[0])
+                point = person['p']
+                self.begin((0, 0, 'inspect_person', point, point, (), None), leader, now,
+                           verify_heading_person=ident)
+                return
+
         if self.current is not None:
             # Process positive evidence before choosing a different search.
             # Otherwise a resolved TV/viewer sweep can be replaced by another
             # request and keep the convoy stopped even though a keepout exists.
             self.progress(memory, camera_tracks, regions, visible, now)
             if (self.current is None or self.current['finish_requested']
+                    or self.current.get('verify_heading_person') is not None
                     or self.current['kind'] in ('find_screen', 'inspect_obstacle') or not enabled):
                 return
         if not enabled or (self.current is None and (not available or now < self.retry_after)):
@@ -138,7 +172,7 @@ class SocialSearch:
                            if key[0] in VIEWING_KINDS and key[-1] in memory.objects]
         for target in itertools.chain(memory.objects.values(), tv_tracks.values()):
             center = target['p']
-            if (now - target['stamp'] > 1.5 or target['hits'] < 2
+            if ((now - target['stamp'] > 1.5 and not target.get('display_confirmed')) or target['hits'] < 2
                     or target['stamp'] - target['since'] < 0.2
                     or not 0.5 < np.linalg.norm(center - leader) < 6.0
                     or any(np.linalg.norm(center - p) < 0.9 for p in matched_targets)
@@ -149,15 +183,17 @@ class SocialSearch:
             return
         self.begin(min(choices, key=lambda item: item[:2]), leader, now)
 
-    def begin(self, choice, leader, now, previous=None):
+    def begin(self, choice, leader, now, previous=None, verify_heading_person=None):
         _, _, kind, point, center, members, direction = choice
         self.serial += 1
         self.current = dict(id=f'{self.session}-{self.serial}', kind=kind, point=point.copy(),
                             center=center.copy(), members=members, direction=direction, origin=leader.copy(),
                             started=now, sent=now, active=False, focused=[], focus_pending=None, previous=previous,
-                            finish_requested=False, completion_sent=None)
+                            finish_requested=False, completion_sent=None,
+                            verify_heading_person=verify_heading_person)
         self.status = 'requesting ' + kind
-        self.send('start', now, kind=kind, point=point.tolist())
+        self.send('start', now, kind=kind, point=point.tolist(),
+                  require_evidence=verify_heading_person is not None)
 
     def inspect_person(self, point, leader, now):
         """Use the same completion feedback for the initial person glance."""
@@ -190,6 +226,8 @@ class SocialSearch:
                 continue
             if current['kind'] == 'inspect_obstacle':
                 continue
+            if current['kind'] == 'find_screen' and key[0] not in VIEWING_KINDS:
+                continue
             if current['kind'] in ('find_screen', 'inspect_person'):
                 ids = key[1:-1] if key[0] in VIEWING_KINDS else key[1:]
                 # A short track loss can change the camera identity. Match its
@@ -199,10 +237,25 @@ class SocialSearch:
                     for i in ids)
             elif key[0] in VIEWING_KINDS and key[-1] in memory.objects:
                 resolved |= np.linalg.norm(memory.objects[key[-1]]['p'] - current['center']) < 0.9
+        ident = current.get('verify_heading_person')
+        if ident is not None:
+            person = memory.people.get(ident, {})
+            fresh_relation = any(evidence.get('confirmed')
+                and current['started']+.6 <= evidence['last'] <= now
+                and now-evidence['last'] < 2.
+                and target in memory.objects and person.get('d') is not None
+                and math.isfinite(memory.viewing_angle(person, memory.objects[target]))
+                for (viewer, target), evidence in getattr(memory, 'viewing_evidence', {}).items()
+                if viewer == ident)
+            resolved = fresh_relation or (person.get('heading_source') == 'head'
+                        and person.get('direction_hits', 0) >= 3
+                        and person.get('direction_stamp', -math.inf)-current['started'] >= .6
+                        and 0 <= now-person.get('direction_stamp', -math.inf) < 2.)
         current['finish_requested'] |= resolved
         if not current['active']:
             if now - current['sent'] >= 2.0:
-                self.send('start', now, kind=current['kind'], point=current['point'].tolist())
+                self.send('start', now, kind=current['kind'], point=current['point'].tolist(),
+                          require_evidence=current.get('verify_heading_person') is not None)
             return
         if current['finish_requested']:
             if current['completion_sent'] is None or now - current['completion_sent'] >= 0.5:
@@ -224,7 +277,9 @@ class SocialSearch:
                     or np.linalg.norm(p - current['center']) > 6.0
                     or np.linalg.norm(track['velocity']) >= 0.2
                     or any(np.linalg.norm(p - prior) < 0.9 for prior in current['focused'])
-                    or any(prior['d'] is not None and np.linalg.norm(p - prior['p']) < 0.65
+                    or any(prior['d'] is not None and now-prior['direction_stamp'] < 3.
+                           and prior.get('direction_hits', 0) >= 3
+                           and np.linalg.norm(p - prior['p']) < 0.65
                            for prior in memory.people.values())):
                 continue
             current['focus_pending'] = p.copy()

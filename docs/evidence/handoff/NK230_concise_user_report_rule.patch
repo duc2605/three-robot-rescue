@@ -1,0 +1,54 @@
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -146,7 +146,12 @@
+    patch khớp riêng thay đổi từ snapshot. Các artifact bàn giao đang tạo
+    (`.patch`, báo cáo lượt này, `LATEST.md`) được liệt kê riêng trong báo
+    cáo để tránh tự tham chiếu khi sinh patch. Giữ các bàn giao cũ.
+-5. Cuối câu trả lời luôn có khối đường dẫn `LATEST.md` và patch của lượt
++5. Trong câu trả lời trực tiếp cho người dùng sau khi xong việc, luôn mở đầu
++   hoặc chốt bằng hai mục ngắn gọn, dễ hiểu: **Đã làm gì** (chỉ nêu thay đổi
++   và kiểm tra thực tế đã xong) và **Chưa làm gì** (những việc chưa làm,
++   test/build/Gazebo chưa chạy, thiếu dữ liệu hoặc lỗi còn mở), tránh dồn
++   thuật ngữ kỹ thuật dài dòng khi tóm tắt cho người dùng.
++6. Cuối câu trả lời luôn có khối đường dẫn `LATEST.md` và patch của lượt
+    vừa sửa để người dùng chuyển cho AI khác đọc ngay.
+ 
+ Đây là bước bàn giao bổ sung cho quy trình backup và hai README phía trên.
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -7,6 +7,14 @@
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++### Mới nhất NK230 — báo cáo ngắn gọn Đã làm gì / Chưa làm gì cho người dùng
++
++Đã bổ sung vào `AGENTS.md` quy tắc bắt buộc trong mỗi câu trả lời sau khi
++hoàn tất tác vụ: luôn nêu ngắn gọn, dễ hiểu hai mục **Đã làm gì** và
++**Chưa làm gì**, đồng thời giữ khối đường dẫn `LATEST.md` và patch ở cuối.
++Đây là cập nhật quy trình; báo cáo kỹ thuật `README_BAO_CAO_TIEN_DO.md`
++giữ nguyên. Các việc kỹ thuật còn mở của NK227 vẫn giữ nguyên.
+ 
+ ### Mới nhất NK228 — bàn giao và patch riêng mỗi lượt sửa
+ 
+@@ -11302,3 +11310,20 @@
+ Bàn giao `docs/evidence/handoff/NK227_diagnose_robot3_camera_pipeline.md`
+ và patch cùng tiền tố. Đây là bản xuất hồi cứu, mục NK229 này không thuộc
+ patchNK227. Telemetry độc lập và giới hạn chẩn đoánNK227 vẫn còn mở.
++
++### NK230 — 29/11/2026 — Bổ sung quy tắc báo cáo ngắn gọn Đã làm gì / Chưa làm gì
++
++Người dùng yêu cầu Codex khi làm xong phải báo cáo ngắn gọn cho người dùng
++hiểu đã làm gì và chưa làm gì. Đã bổ sung quy tắc vào `AGENTS.md` (mục
++bàn giao sau mỗi lượt sửa) yêu cầu câu trả lời trực tiếp cho người dùng luôn
++có hai mục ngắn gọn, dễ hiểu **Đã làm gì** và **Chưa làm gì**, trước khối
++đường dẫn `LATEST.md` và `.patch` ở cuối câu trả lời.
++
++Backup đầu tác vụ tại
++`backups/20261129_113900_220190_nk229_concise_user_report_rule` (tạo trước khi
++kiểm tra mục NK229 vừa được thêm, đã verify1214file thành công trước khi sửa).
++Đã cập nhật phần bàn giao đầu `README_NHAT_KY_DU_AN.md`, xuất bàn giao
++`docs/evidence/handoff/NK230_concise_user_report_rule.md`, patch cùng tiền tố
++và cập nhật `LATEST.md`. Chỉ sửa quy trình/tài liệu, không sửa code nguồn,
++không chạy build/pytest/Gazebo và không commit/push.
++`README_BAO_CAO_TIEN_DO.md` giữ nguyên nội dung kỹ thuật hiện có.

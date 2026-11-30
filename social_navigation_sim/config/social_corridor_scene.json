@@ -1,0 +1,233 @@
+{
+  "world": "social_corridor",
+  "frame_id": "map",
+  "bounds": [
+    -10.0,
+    -10.0,
+    10.0,
+    10.0
+  ],
+  "annotation_source": "authored_scenario_ground_truth_not_camera_detection",
+  "map_contains_people": false,
+  "map_contains_social_zones": false,
+  "people": [
+    {
+      "name": "corridor_walker_1",
+      "x": 3.15,
+      "y": -8.1,
+      "yaw": 1.5707963267948966,
+      "activity": "walking",
+      "group": "corridor_walker_1",
+      "radius": 0.32,
+      "posture": "standing",
+      "height": 1.78
+    },
+    {
+      "name": "corridor_walker_2",
+      "x": 3.85,
+      "y": 8.1,
+      "yaw": -1.5707963267948966,
+      "activity": "walking",
+      "group": "corridor_walker_2",
+      "radius": 0.32,
+      "posture": "standing",
+      "height": 1.78
+    },
+    {
+      "name": "corridor_walker_3",
+      "x": 3.15,
+      "y": -8.1,
+      "yaw": 1.5707963267948966,
+      "activity": "walking",
+      "group": "corridor_walker_3",
+      "radius": 0.32,
+      "posture": "standing",
+      "height": 1.78
+    },
+    {
+      "name": "corridor_walker_4",
+      "x": 3.85,
+      "y": 8.1,
+      "yaw": -1.5707963267948966,
+      "activity": "walking",
+      "group": "corridor_walker_4",
+      "radius": 0.32,
+      "posture": "standing",
+      "height": 1.78
+    }
+  ],
+  "obstacles": [
+    {
+      "name": "wall_left",
+      "xy": [
+        2.15,
+        0.0
+      ],
+      "height": 1.2,
+      "size": [
+        0.3,
+        18.0
+      ],
+      "yaw": 0
+    },
+    {
+      "name": "wall_right",
+      "xy": [
+        4.85,
+        0.0
+      ],
+      "height": 1.2,
+      "size": [
+        0.3,
+        18.0
+      ],
+      "yaw": 0
+    },
+    {
+      "name": "wall_south",
+      "xy": [
+        3.5,
+        -8.85
+      ],
+      "height": 1.2,
+      "size": [
+        2.4,
+        0.3
+      ],
+      "yaw": 0
+    },
+    {
+      "name": "wall_north",
+      "xy": [
+        3.5,
+        8.85
+      ],
+      "height": 1.2,
+      "size": [
+        2.4,
+        0.3
+      ],
+      "yaw": 0
+    }
+  ],
+  "zones": [],
+  "motions": [
+    {
+      "model": "corridor_walker_1",
+      "start": 0.0,
+      "end": 27.0,
+      "period": 40.0,
+      "delay": 0.0,
+      "speed_mps": 0.6,
+      "keyframes": [
+        [
+          0.0,
+          3.15,
+          -8.1,
+          0.0,
+          1.5707963267948966
+        ],
+        [
+          27.0,
+          3.15,
+          8.1,
+          0.0,
+          1.5707963267948966
+        ]
+      ]
+    },
+    {
+      "model": "corridor_walker_2",
+      "start": 0.0,
+      "end": 27.0,
+      "period": 40.0,
+      "delay": 10.0,
+      "speed_mps": 0.6,
+      "keyframes": [
+        [
+          0.0,
+          3.85,
+          8.1,
+          0.0,
+          -1.5707963267948966
+        ],
+        [
+          27.0,
+          3.85,
+          -8.1,
+          0.0,
+          -1.5707963267948966
+        ]
+      ]
+    },
+    {
+      "model": "corridor_walker_3",
+      "start": 0.0,
+      "end": 27.0,
+      "period": 40.0,
+      "delay": 20.0,
+      "speed_mps": 0.6,
+      "keyframes": [
+        [
+          0.0,
+          3.15,
+          -8.1,
+          0.0,
+          1.5707963267948966
+        ],
+        [
+          27.0,
+          3.15,
+          8.1,
+          0.0,
+          1.5707963267948966
+        ]
+      ]
+    },
+    {
+      "model": "corridor_walker_4",
+      "start": 0.0,
+      "end": 27.0,
+      "period": 40.0,
+      "delay": 30.0,
+      "speed_mps": 0.6,
+      "keyframes": [
+        [
+          0.0,
+          3.85,
+          8.1,
+          0.0,
+          -1.5707963267948966
+        ],
+        [
+          27.0,
+          3.85,
+          -8.1,
+          0.0,
+          -1.5707963267948966
+        ]
+      ]
+    }
+  ],
+  "spawn_poses": {
+    "robot1": [
+      3.5,
+      -3.8,
+      1.57
+    ],
+    "robot2": [
+      3.5,
+      -3.0,
+      1.57
+    ],
+    "robot3": [
+      3.5,
+      -2.2,
+      1.57
+    ]
+  },
+  "suggested_goal": [
+    3.5,
+    7.0
+  ]
+}

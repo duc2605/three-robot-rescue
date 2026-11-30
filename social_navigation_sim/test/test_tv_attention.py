@@ -68,9 +68,15 @@ class AttentionTests(unittest.TestCase):
 
     def test_looking_away_invalidates_region(self):
         memory = scene()
+        memory.objects['screen'].update(display_confirmed=True, front=np.array([0., -1.]))
         key = next(iter(confirm(memory)))
         memory.people[0]['d'] = np.array([0., -1.])
-        self.assertTrue(memory.contradicted(key, lambda a, b: True))
+        memory.people[0]['heading_source'] = 'head'
+        self.assertFalse(memory.contradicted(key, lambda a, b: True, 1.7))
+        for stamp in (2.1, 2.5):
+            memory.people[0].update(stamp=stamp, direction_stamp=stamp)
+            removed = memory.contradicted(key, lambda a, b: True, stamp)
+        self.assertTrue(removed)
         self.assertFalse(memory.regions(lambda a, b: True, .2))
 
     def test_fifty_degree_passerby_is_not_a_viewer(self):
@@ -205,12 +211,11 @@ class ScreenGeometryTests(unittest.TestCase):
 
 
 class SeatedProfileTests(unittest.TestCase):
-    def test_profile_landmarks_supply_direction_without_hips(self):
+    def test_single_sided_profile_requires_more_evidence(self):
         joints = {0: [0., .13, 1.2, .7], 14: [.02, .09, 1.2, .7], 16: [.06, 0., 1.2, .7]}
         angle, quality = torso_orientation(joints)
-        self.assertIsNotNone(angle)
-        self.assertGreater(math.sin(angle), .8)
-        self.assertGreaterEqual(quality, .65)
+        self.assertIsNone(angle)
+        self.assertLess(quality, .65)
 
     def test_unknown_face_does_not_invent_direction(self):
         joints = {2: [-.15, 0., 1., .8], 5: [.15, 0., 1., .8]}
@@ -223,6 +228,7 @@ class SeatedProfileTests(unittest.TestCase):
 
     def test_seated_shoulder_sign_can_be_checked_by_profile(self):
         joints = {0: [0., .13, 1.2, .7], 14: [.02, .09, 1.2, .7], 16: [.06, 0., 1.2, .7],
+                  15: [-.04, .09, 1.2, .7],
                   2: [-.15, 0., .95, .8], 5: [.15, 0., .95, .8]}
         angle, quality = torso_orientation(joints)
         self.assertGreater(math.sin(angle), .9)

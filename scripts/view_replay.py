@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 from replay_data import add_evaluation_map
+from recording_names import resolve_recording
 import threading
 import webbrowser
 
@@ -54,6 +55,7 @@ def export(folder, target):
 
 def available_recordings(folder):
     """Only expose replay directories, never arbitrary request paths."""
+    folder = resolve_recording(folder)
     result={'':folder.resolve()}
     root=(ROOT/'recordings').resolve()
     if root.is_dir():
@@ -155,7 +157,7 @@ if __name__=='__main__':
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--no-browser',action='store_true')
     parser.add_argument('--export',type=Path,help='Write a standalone HTML instead of running server')
-    args=parser.parse_args();folder=args.session.resolve()
+    args=parser.parse_args();folder=resolve_recording(args.session)
     if not (folder/'scene.json').exists():parser.error('This session has no scene.json; run a new simulation with replay recording.')
     try:
         if args.export:export(folder,args.export.resolve())

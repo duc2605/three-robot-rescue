@@ -1,0 +1,1493 @@
+--- a/README.md
++++ b/README.md
+@@ -63,6 +63,7 @@
+ - [3C.3. Lệnh chạy từng bài SP](#3c3-lệnh-chạy-từng-bài-sp-trong-một-terminal)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ - [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012)
++- [3A.5. Đối chứng tìm đường toàn cục D1–D11](#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11)
+ 
+ ## 1. Map động
+ 
+@@ -1123,6 +1124,117 @@
+   python3 -m pytest -q social_navigation_planner/test/test_escape_experiments.py \
+   social_navigation_planner/test/test_space_time_rrt_star.py scripts/tests/test_recording_names.py
+ ```
++
++### 3A.5. Đối chứng tìm đường toàn cục D1–D11
++
++Các lượt chạy dùng chung ba xe, cảm biến, vùng xã hội, đội hình, MPC và
++Né 0. Trong mỗi map, giữ cùng điểm đầu và cùng goal. Bộ thử lập đường
++toàn cục từ dữ liệu ở thời điểm chạy mô phỏng. Goal tự gửi ở giây mô
++phỏng thứ 1. Mỗi lượt tự ghi bản chạy và in lệnh mở trình phát lại sau
++`Ctrl+C`. Chờ ghi xong rồi dán lệnh kế tiếp.
++
++D10 và D11 dùng SciPy. Nếu máy chưa có, chạy
++`sudo apt install -y python3-scipy`.
++
++#### Map tĩnh
++
++Goal mặc định ở **(−6,010 m, 2,993 m)**. Build và chạy D1 trong một terminal.
++
++```bash
++cd ~/three-robot-rescue &&
++source /opt/ros/humble/setup.bash &&
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF &&
++source install/setup.bash &&
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 static goal
++```
++
++Chọn một dòng cho mỗi lượt tiếp theo trong cùng terminal.
++
++```bash
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 static goal
++```
++
++#### Map chỉ có nhóm nói chuyện
++
++Goal mặc định ở **(−4,0 m, 7,5 m)**. Khối dưới chạy độc lập từ terminal
++mới. Nếu đã build hai package ở mục trên, có thể dán riêng dòng cuối
++sau khi vào thư mục dự án.
++
++```bash
++cd ~/three-robot-rescue &&
++source /opt/ros/humble/setup.bash &&
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF &&
++source install/setup.bash &&
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 conversations goal
++```
++
++Chọn một dòng cho mỗi lượt tiếp theo.
++
++```bash
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 conversations goal
++```
++
++Có thể chọn `goal1` hoặc `goal2` ở tham số cuối. Khi so các bộ trên cùng
++map, dùng cùng một mã goal cho tất cả lượt.
++
++#### Thuật toán và phạm vi triển khai
++
++| Mã | Bộ tìm đường | Phạm vi trong dự án | Nguồn |
++|---|---|---|---|
++| D1 | D* Lite | Baseline gia tăng trên lưới 8 hướng. | [Koenig và Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) |
++| D2 | Theta* | Basic Theta* nối các ô qua đoạn nhìn thẳng an toàn. | [Daniel và cộng sự](https://arxiv.org/abs/1401.3843) |
++| D3 | AD* | Sửa chi phí gia tăng với OPEN, CLOSED và INCONS. Lần lượt giảm hệ số heuristic 2,5 → 1,5 → 1,0. | [Likhachev và cộng sự](https://www.annualmeeting.aaai.org/Papers/ICAPS/2005/ICAPS05-027.pdf) |
++| D4 | Biến thể theo Anya | Tách khoảng trống theo hàng và tìm đường qua các ứng viên gần góc vật cản. Bảo đảm đường ngắn nhất của Anya gốc chưa áp dụng cho tập ứng viên này. | [Harabor và cộng sự](https://pathfinding.ai/pdf/hgoa-oaapip-16.pdf) |
++| D5 | Biến thể theo Field D* | Lan truyền chi phí nội suy qua tam giác. Tính lại trường chi phí khi có truy vấn mới. | [Ferguson và Stentz](https://doi.org/10.1002/rob.20109) |
++| D6 | Biến thể theo Incremental Phi* | Giữ cây đoạn nhìn thẳng hướng về đích, loại nhánh bị chặn và tái mở tìm kiếm. Dùng Basic Theta* với quy tắc tái sử dụng cây riêng. | [Nash và cộng sự](https://ijcai.org/proceedings/2009/303) |
++| D7 | Jump Point Search | Nhảy qua ô trung gian với quy tắc cấm cắt góc và láng giềng bắt buộc. | [Harabor và Grastien](https://ojs.aaai.org/index.php/AAAI/article/download/7994/7853) |
++| D8 | Multi-Heuristic A* | Dùng octile làm heuristic neo, kết hợp thêm khoảng cách Euclid và độ thoáng. | [Aine và cộng sự](https://doi.org/10.1177/0278364915594029) |
++| D9 | SIPP | Tìm theo trạng thái ô và khoảng an toàn. Hai map dùng khoảng không giới hạn thời gian cho ô trống của snapshot. | [Phillips và Likhachev](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/sipp_icra11.pdf) |
++| D10 | Biến thể theo RRTˣ | Sửa chi phí trên đồ thị mẫu 2D giữ qua các lần lập lại đường. Số mẫu hữu hạn, seed 0. | [Otte và Frazzoli](https://doi.org/10.1177/0278364915594679) |
++| D11 | Biến thể theo GCS | Tách vùng lồi chữ nhật, thử tối đa bốn hành lang và tối ưu vị trí qua biên chung. | [Marcucci và cộng sự](https://doi.org/10.1126/scirobotics.adf7843) |
++
++D9 trên hai map đo chi phí của mô hình khoảng an toàn trên bản đồ tĩnh.
++Né 0 tiếp tục xử lý vật tiến vào tuyến khi xe chạy.
++
++Ngân sách tìm đường là 750 ms theo đồng hồ thực. Cả 11 chế độ cùng qua
++bước nối điểm đầu–đích, rút gọn và kiểm khoảng hở trước khi đưa tuyến
++vào bộ bám. Các phép thành lập đội hình, nối slot và phục hồi dùng logic
++chung. Kết quả tìm đường có thể hết ngân sách hoặc bị bộ kiểm từ chối.
++
++Trong bản ghi, `scene.json` lưu mã bộ tìm đường. Các dòng
++`kind=global_plan` trong `navigation.jsonl` lưu trạng thái, thời gian
++tìm đường, thời gian ra tuyến đầu và chiều dài trước/sau kiểm tra.
++Dữ liệu khoảng hở `planning_clearance_m` đo từ tâm xe trên tuyến tới ô
++cấm trong planning map, giới hạn giá trị ghi ở 0,60 m.
++Dùng `scope=leader` để đo lượt tìm chính và thống kê riêng
++`scope=peer_detour`. Dòng `kind=route` cho biết tuyến được phát sau
++các bước điều phối. Dùng `world_frames.jsonl` để đo thời gian tới goal,
++quãng đường xe thực đi và tiếp xúc. **D0** sẽ được xây dựng sau khi đối
++chiếu các số đo từ cả hai map với D1.
+ 
+ ## 3B. Lô 1 — Năm controller nghiên cứu vùng xã hội
+ 
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8961,3 +8961,24 @@
+ tế để nhập lại tuyến hay số lần va chạm. Có thể đối chiếu các chỉ số
+ này qua cùng tuyến cố định, cùng goal và nguồn lệnh `planner` trong
+ bản ghi. [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
++
++### Đối chứng bộ lập đường toàn cục trên hai map tĩnh
++
++Các lượt đối chứng né trước đây giữ nguyên D* Lite. Bản mới cho phép
++chọn bộ lập đường của leader từ D1 đến D11. Phép thử giữ cùng bộ bám
++MPC, đội hình, Né 0, cảm biến và quy tắc tạo vùng xã hội. Tuyến đi qua
++kiểm bước nối điểm đầu–đích, rút gọn và khoảng hở chung.
++
++D1 là D* Lite. D2–D11 bao gồm tìm theo góc tự do, lập lại đường gia
++tăng, nhảy điểm trên lưới, khoảng an toàn, đồ thị lấy mẫu và tối ưu
++điểm qua biên vùng lồi. Các biến thể 2D có phạm vi ghi từng dòng ở
++README mục 3A.5. Nhật ký ghi thời gian ra tuyến đầu, thời gian tìm,
++chiều dài trước và sau khi kiểm khoảng hở, cùng khoảng hở tối thiểu
++trên planning map. Số liệu nguồn lệnh, tiếp xúc và đường xe thực đi
++được đọc từ bản ghi của từng lượt.
++
++Đã kiểm cú pháp, cấu hình nối launch và patch. Còn cần chạy cùng goal
++trên map tĩnh và map nhóm nói chuyện, đối chiếu thời gian tạo/sửa
++tuyến, chiều dài, khoảng hở và thời gian tới goal. Kết quả hai map sẽ
++làm cơ sở để chọn các ưu điểm cho D0.
++[Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -1,12 +1,23 @@
+ # Nhật ký và bàn giao kỹ thuật cho AI — Three Robot Rescue
+ 
+-**Cập nhật** 29/11/2026, múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
++**Cập nhật** 30/11/2026, múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+ Nguồn điều hướng xuất phát từ lần khôi phục NK202 về NK196 vừa có RRT*.
+ Perception đã có các sửa NK203–213 và NK215–219 bên dưới. Nguồn NK219 mới
+ kiểm cú pháp, chưa build, chạy test hoặc Gazebo. Báo cáo kỹ thuật nằm tại
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++### D1–D11 — Đối chứng bộ tìm đường toàn cục
++
++`global_route_mode` chọn bộ lập tuyến của leader ở hai map `static` và
++`conversations`. D1 là D* Lite. D2–D11 được đăng ký trong
++`global_route_methods.py`, chạy qua `global_routes.py`. Đội hình,
++MPC và Né 0 dùng chung. Lệnh đầy đủ và nguồn từng phương pháp ở
++[README mục 3A.5](README.md#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
++Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
++từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
++[Bàn giao NK248](docs/evidence/handoff/LATEST.md).
+ 
+ ### Né 0 — Triển khai NK246 và hướng dẫn chạy NK247
+ 
+@@ -11818,3 +11829,21 @@
+   đã xác minh SHA-256 cho 1288 tệp. Đã đối chiếu cú pháp các lệnh,
+   liên kết đề mục và patch. Chưa chạy build hoặc mô phỏng.
+   [Bàn giao](docs/evidence/handoff/NK247_readme_ne0_ne12_commands.md).
++
++### NK248 — 30/11/2026 — Thêm bộ đối chứng D1–D11
++
++- D1 là D* Lite, D2–D11 theo thứ tự danh sách đã trao đổi. Dùng
++  `scripts/run_simulation.sh dN static goal` hoặc
++  `scripts/run_simulation.sh dN conversations goal`. D0 để sau khi
++  có dữ liệu hai map.
++- Hai launch truyền `global_route_mode` đến coordinator. Tuyến đi
++  qua kiểm tra đoạn nối, rút gọn và khoảng hở chung. Các phép phục hồi
++  và điều khiển đội hình tiếp tục dùng luồng hiện tại. Các biến thể D4,
++  D5, D6, D10, D11 và giới hạn của D9 được ghi rõ trong README mục 3A.5.
++- `/global_route/plan_report` ghi kết quả tìm kiếm, thời gian, chiều
++  dài và khoảng hở trên tuyến. Recorder lưu vào `navigation.jsonl`.
++  Viewer hiển thị mã thuật toán và lần tìm gần nhất.
++- Snapshot `backups/20261130_103225_185107_nk248_global_planner_benchmark`
++  đã kiểm SHA-256 cho 1290 tệp. Đã kiểm cú pháp, nối tham số/luồng ghi
++  và đối chiếu patch. Build, pytest và mô phỏng còn chờ thực hiện.
++  [Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -3,6 +3,7 @@
+ import json
+ import math
+ from pathlib import Path
++import re
+ from zoneinfo import ZoneInfo
+ 
+ 
+@@ -82,12 +83,17 @@
+             'street_intersection': 'Street'}.get(world, 'Simulation')
+     backend = scene.get('navigation_backend', 'baseline')
+     escape_mode = scene.get('escape_mode')
++    global_route = scene.get('global_route') or {}
+     if backend.startswith('compare'):
+         algorithm = 'Paper' + str(int(scene['comparison_method']) + 2)
+     elif backend.startswith('paper'):
+         algorithm = 'Paper' + str(int(backend[5:]))
+     elif len(backend) == 4 and backend.startswith('sp') and backend[2:].isascii() and backend[2:].isdigit():
+         algorithm = backend.upper()
++    elif (isinstance(global_route, dict)
++          and re.fullmatch(r'd(?:[1-9]|1[01])', str(global_route.get('mode', '')))
++          and re.fullmatch(r'[A-Za-z0-9]+', str(global_route.get('label', '')))):
++        algorithm = f"{global_route['mode'].upper()}-{global_route['label']}"
+     elif escape_mode in ESCAPE_RECORDING_NAMES:
+         algorithm = ESCAPE_RECORDING_NAMES[escape_mode]
+     else:
+--- a/scripts/replay_viewer.html
++++ b/scripts/replay_viewer.html
+@@ -53,7 +53,7 @@
+ function drawGoal(frame,xy){let goal=goalAt(frame);$('goal').textContent=goal?`GOAL #${goal.sequence}: (${goal.xy[0].toFixed(2)}, ${goal.xy[1].toFixed(2)}) · t=${goal.t.toFixed(3)}s`:'Chưa có goal được ghi tại thời điểm này';if(!goal)return;let [x,y]=xy(...goal.xy);ctx.strokeStyle='#b51cb8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,11,0,2*Math.PI);ctx.stroke();line([[x-17,y],[x+17,y]],'#b51cb8',2);line([[x,y-17],[x,y+17]],'#b51cb8',2);ctx.fillStyle='#98129b';ctx.font='bold 15px system-ui';ctx.fillText(`GOAL #${goal.sequence} (${goal.t.toFixed(2)}s)`,x+19,y-12)}
+ function indexNavigation(rows,reset=false){
+  if(reset){navigation=[];navigationIndex.clear()}
+- for(let event of rows){if(!['scan','astar','decision','route','desired_route','street_rule'].includes(event.kind)||!Number.isFinite(event.t)||!Number.isFinite(event.stamp))continue;
++ for(let event of rows){if(!['scan','astar','decision','route','desired_route','street_rule','global_plan'].includes(event.kind)||!Number.isFinite(event.t)||!Number.isFinite(event.stamp))continue;
+   navigation.push(event);let key=`${event.epoch}:${event.robot}:${event.kind}`,list=navigationIndex.get(key)||[];list.push(event);navigationIndex.set(key,list)}
+  for(let list of navigationIndex.values())list.sort((a,b)=>a.t-b.t);
+ }
+@@ -375,6 +375,18 @@
+ 
+ function drawSensors(frame,xy,s){
+  let status=[],selection=$('sensorRobot').value;sensorLabels=[];
++ const globalPlan=telemetryAt('leader','global_plan',frame)?.plan;
++ if(scene.global_route){
++  status.push(`Tìm đường toàn cục ${scene.global_route.mode.toUpperCase()} — ${scene.global_route.label}`);
++  if(globalPlan){
++   const labels={found:'đã tìm được đường',no_route:'không tìm được đường',timeout:'hết thời gian tính',
++    sweep_rejected:'đường bị loại khi kiểm khoảng hở',grid_sweep_rejected:'đường bị loại khi kiểm lưới'};
++   const fields=[labels[globalPlan.status]||globalPlan.status];
++   if(Number.isFinite(globalPlan.search_ms))fields.push(`${globalPlan.search_ms.toFixed(1)} ms tìm đường`);
++   if(Number.isFinite(globalPlan.verified_length_m))fields.push(`${globalPlan.verified_length_m.toFixed(2)} m sau kiểm tra`);
++   status.push(`  Lần tính gần nhất (${globalPlan.scope}): ${fields.join(' · ')}`);
++  }
++ }
+  const leader=frame.objects.find(o=>o.name===(scene.leader||'robot3'));
+  if(leader&&$('cameraConfirmRange').checked){
+   const center=xy(...leader.p);
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -32,6 +32,27 @@
+     *) echo 'Unknown runner profile' >&2; exit 2 ;;
+   esac
+   shift 2
++fi
++if [[ "${1:-}" == "--global-route" ]]; then
++  mode="${2:-}"
++  preset="${3:-}"
++  if [[ ( "$profile" != static && "$profile" != conversations ) || "$#" -ne 3 ||
++        ! "$mode" =~ ^d([1-9]|1[01])$ || ! "$preset" =~ ^goal[12]?$ ]]; then
++    echo 'Use run_simulation.sh d1..d11 [static|conversations] [goal|goal1|goal2]' >&2
++    exit 2
++  fi
++  if [[ "$mode" == d10 || "$mode" == d11 ]]; then
++    if ! /usr/bin/python3 -c 'import scipy'; then
++      echo 'Install SciPy for D10/D11 with: sudo apt install -y python3-scipy' >&2
++      exit 2
++    fi
++  fi
++  launch_file=social_navigation.launch.py
++  set -- --diagnose-stop "recordings/${mode}_${profile}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
++    social_scene:="$profile" global_route_mode:="$mode" escape_planner:=acceleration_robust_rejoin \
++    escape_benchmark_goal:=true auto_goal_preset:="$preset" \
++    leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
++    social_avoidance:=true social_observation:=true social_auto_observe:=true
+ fi
+ if [[ "${1:-}" == "--escape-experiment" ]]; then
+   if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 5 ||
+@@ -186,6 +207,17 @@
+     from social_navigation_planner.escape_methods import (
+         BENCHMARK_GOAL_TIME, BENCHMARK_WORLD_GOALS, ESCAPE_PLANNERS, METHODS, benchmark_reference_route,
+     )
++    global_mode = next((a.split(':=', 1)[1] for a in reversed(args)
++                        if a.startswith('global_route_mode:=')), 'off')
++    if global_mode != 'off':
++        from social_navigation_planner.global_route_methods import (
++            GLOBAL_ROUTES, GLOBAL_ROUTE_SEED, GLOBAL_ROUTE_WALL_BUDGET,
++        )
++        label, adaptation = GLOBAL_ROUTES[global_mode]
++        scene['global_route'] = dict(mode=global_mode, label=label, adaptation=adaptation,
++                                     wall_budget_s=GLOBAL_ROUTE_WALL_BUDGET,
++                                     seed=GLOBAL_ROUTE_SEED if global_mode == 'd10' else None,
++                                     stream='navigation.jsonl', kind='global_plan')
+     scene['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_planner:=')), 'astar')
+     if scene['escape_planner'] not in ESCAPE_PLANNERS:
+         raise SystemExit('Unknown escape_planner')
+@@ -238,6 +270,9 @@
+     names += ['fixed_route_progress']
+ if 'escape_benchmark_goal' in names:
+     names += ['escape_reference_routes']
++if any(a.startswith('global_route_mode:=d') for a in sys.argv[4:]):
++    names += ['global_route_methods', 'global_route_grid', 'global_route_geometry',
++              'global_route_incremental', 'global_routes']
+ if 'start_on_goal:=true' in sys.argv[4:]:
+     names += ['simulation_goal_start']
+ if sys.argv[2]:
+@@ -304,6 +339,8 @@
+         config['escape_mode'] = scene['escape_mode']
+     if 'benchmark_goal' in scene:
+         config['benchmark_goal'] = scene['benchmark_goal']
++    if 'global_route' in scene:
++        config['global_route'] = scene['global_route']
+     if 'fixed_escape_route' in scene:
+         config['fixed_escape_route'] = scene['fixed_escape_route']
+     if 'start_on_goal' in scene:
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,12 +2,22 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|paper1..paper8|sp01..sp30|compare01..compare06 [launch arguments]}"
++mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|d1..d11|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
+ shift
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+   ne[0-9]|ne1[0-2])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
++  d[1-9]|d1[01])
++    if [[ "$#" -gt 2 || ( "${1:-static}" != static && "${1:-static}" != conversations ) ||
++          ( "${2:-goal}" != goal && "${2:-goal}" != goal1 && "${2:-goal}" != goal2 ) ]]; then
++      echo 'Usage: bash scripts/run_simulation.sh d1..d11 [static|conversations] [goal|goal1|goal2]' >&2
++      exit 2
++    fi
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "${1:-static}" --global-route "$mode" "${2:-goal}" ;;
++  d0)
++    echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
++    exit 2 ;;
+   dynamic|static|walkers|conversations|corridor|paper1|paper2|sp[0-9][0-9])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$mode" "$@" ;;
+   compare01|compare02|compare03|compare04|compare05|compare06)
+@@ -16,5 +26,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, d1..d11, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac
+--- a/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
++++ b/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
+@@ -34,6 +34,8 @@
+ from .adaptive_structure import interpolate, swept_separation
+ from .moving_formation import MovingAdaptiveFormation
+ from .grid_clearance import GridClearance
++from .global_route_methods import GLOBAL_ROUTES, GLOBAL_ROUTE_WALL_BUDGET
++from .global_routes import GlobalRouteSession
+ from .leader_follower import ClearanceRecovery
+ from .independent_goal_progress import IndependentGoalProgress
+ from .fixed_route_progress import FixedRouteProgress
+@@ -222,13 +224,16 @@
+             self.update_vertex(cell)
+         return True
+ 
+-    def compute_shortest_path(self):
++    def compute_shortest_path(self, deadline=None):
+         limit = max(1000, self.width * self.height * 8)
+         iterations = 0
+         while (
+             self._top_key() < self._key(self.start)
+             or not self.consistent(self._value(self.rhs, self.start), self._value(self.g, self.start))
+         ):
++            if deadline is not None and time.perf_counter() >= deadline:
++                self.search_iterations = iterations
++                return False
+             old_key, current = self._pop()
+             if current is None:
+                 break
+@@ -247,6 +252,7 @@
+             iterations += 1
+             if iterations >= limit:
+                 break
++        self.search_iterations = iterations
+         return iterations < limit and self.consistent(
+             self._value(self.rhs, self.start), self._value(self.g, self.start))
+ 
+@@ -297,6 +303,10 @@
+         self.declare_parameter('robot_radius', 0.15)
+         self.declare_parameter('goal_progress_without_formation', True)
+         self.declare_parameter('fixed_escape_route', 'off')
++        self.global_route_mode = self.declare_parameter('global_route_mode', 'off').value
++        if self.global_route_mode != 'off' and self.global_route_mode not in GLOBAL_ROUTES:
++            raise ValueError(f'Unknown global_route_mode: {self.global_route_mode}')
++        self.global_route_search = None
+         self.goal_progress_without_formation = bool(self.get_parameter('goal_progress_without_formation').value)
+         self.formation_disrupted = False
+         self.goal_progress = None
+@@ -418,6 +428,8 @@
+         )
+ 
+         self.path_pub = self.create_publisher(Path, '/dstar_lite/path', 10)
++        self.global_plan_pub = (self.create_publisher(String, '/global_route/plan_report', 10)
++                                if self.global_route_mode != 'off' else None)
+         self.marker_pub = self.create_publisher(
+             MarkerArray, '/three_robot_dstar_mpc/markers', 10
+         )
+@@ -670,6 +682,7 @@
+         geometry_changed = self.map_geometry != geometry
+         if geometry_changed:
+             self.dstar = None
++            self.global_route_search = None
+             self.map_geometry = geometry
+         self.get_logger().info(
+             f'Map received: {self.width} x {self.height}, '
+@@ -1325,20 +1338,10 @@
+                 self.get_logger().warning(self.connector_diagnostic('Goal', route_goal),
+                                           throttle_duration_sec=3.0)
+                 return
+-            if self.dstar is None or self.dstar.goal != goal:
+-                self.dstar = DStarLiteGrid(self.width, self.height, self.blocked.copy(), start, goal)
+-            else:
+-                self.dstar.update_blocked(self.blocked.copy())
+-                self.dstar.move_start(start)
+-            converged = self.dstar.compute_shortest_path()
+-            cells = self.dstar.extract_path() if converged else None
+-            if not cells:
+-                self.get_logger().warning('D* Lite: no route for the leader with current obstacles.',
+-                                          throttle_duration_sec=3.0)
+-                return
+-            points = self.path_with_connectors(actual[self.leader_index], cells, route_goal)
+-            if points is None:
+-                self.get_logger().warning('Leader route failed swept-footprint clearance.',
++            points = self.search_leader_route(actual[self.leader_index], start, goal, route_goal)
++            if not points:
++                name = getattr(self, 'global_route_mode', 'off')
++                self.get_logger().warning(f'{name if name != "off" else "D* Lite"}: no safe leader route.',
+                                           throttle_duration_sec=3.0)
+                 return
+         finally:
+@@ -1375,7 +1378,10 @@
+                 throttle_duration_sec=5.0)
+         if blockers:
+             peers = [actual[i] for i in self.convoy_order[1:]]
+-            points = self.route_between(actual[self.leader_index], route_goal, peers)
++            if getattr(self, 'global_route_mode', 'off') == 'off':
++                points = self.route_between(actual[self.leader_index], route_goal, peers)
++            else:
++                points = self._route_between(actual[self.leader_index], route_goal, peers, leader_detour=True)
+             if points is None:
+                 self.get_logger().warning(
+                     'Leader corridor is blocked and no safe yield/detour is available here.',
+@@ -1503,7 +1509,55 @@
+             self.assembly_route_cache[key] = self._route_between(start, goal, peers)
+         return self.assembly_route_cache[key]
+ 
+-    def _route_between(self, start, goal, peers):
++    def search_leader_route(self, pose, start, goal, target, leader_detour=False):
++        mode = getattr(self, 'global_route_mode', 'off')
++        started = time.perf_counter()
++        expanded = first_ms = None
++        if mode in ('off', 'd1'):
++            planner = None if leader_detour else self.dstar
++            if planner is None or planner.goal != goal:
++                planner = DStarLiteGrid(self.width, self.height, self.blocked.copy(), start, goal)
++            else:
++                planner.update_blocked(self.blocked.copy())
++                planner.move_start(start)
++            if not leader_detour:
++                self.dstar = planner
++            deadline = started+GLOBAL_ROUTE_WALL_BUDGET if mode == 'd1' else None
++            converged = planner.compute_shortest_path(deadline=deadline)
++            expanded = planner.search_iterations
++            cells = planner.extract_path() if converged else None
++            status = 'found' if cells else 'timeout' if deadline and time.perf_counter() >= deadline else 'no_route'
++            if cells:
++                first_ms = (time.perf_counter()-started)*1000.
++        else:
++            planner = None if leader_detour else self.global_route_search
++            if planner is None:
++                planner = GlobalRouteSession(mode)
++                if not leader_detour:
++                    self.global_route_search = planner
++            result = planner.plan(self.width, self.height, self.blocked, start, goal)
++            cells, status, expanded, first_ms = (result.points, result.status, result.expanded,
++                                                result.first_solution_ms)
++        search_ms = (time.perf_counter()-started)*1000.
++        points = self.path_with_connectors(pose, cells, target, measured_goal=leader_detour) if cells else None
++        publisher = getattr(self, 'global_plan_pub', None)
++        if publisher is not None:
++            total_ms = (time.perf_counter()-started)*1000.
++            raw_length = (self.resolution*math.fsum(math.dist(a, b) for a, b in zip(cells, cells[1:]))
++                          if cells else None)
++            length = math.fsum(math.dist(a, b) for a, b in zip(points, points[1:])) if points else None
++            clearance = (min(self.collision_grid.segment_clearance(a, b)
++                             for a, b in zip(points, points[1:])) if points else None)
++            publisher.publish(String(data=json.dumps(dict(
++                stamp=self.now_seconds(), mode=mode, status='sweep_rejected' if cells and not points else status,
++                scope='peer_detour' if leader_detour else 'leader', expanded=expanded,
++                first_solution_ms=first_ms, search_ms=search_ms, total_ms=total_ms,
++                raw_length_m=raw_length, verified_length_m=length,
++                planning_clearance_m=clearance,
++                start=list(pose[:2]), target=list(target[:2])), allow_nan=False)))
++        return points
++
++    def _route_between(self, start, goal, peers, leader_detour=False):
+         # Most joins and passing-bay moves are short, clear segments. Avoid a
+         # grid search and cell-centre detour when the continuous sweep is safe.
+         if (self.segment_is_free(start, goal)
+@@ -1523,6 +1577,8 @@
+             last = self.connect_to_grid(goal, measured_endpoint=True)
+             if first is None or last is None:
+                 return None
++            if leader_detour:
++                return self.search_leader_route(start, first, last, goal, leader_detour=True)
+             planner = DStarLiteGrid(self.width, self.height, occupied, first, last)
+             if not planner.compute_shortest_path():
+                 return None
+@@ -1888,7 +1944,7 @@
+         if force or new_blocked != self.blocked or geometry_changed:
+             self.assembly_route_cache = {}
+             self.blocked = new_blocked
+-            if self.dstar is not None:
++            if self.dstar is not None and getattr(self, 'global_route_mode', 'off') != 'd1':
+                 self.dstar.update_blocked(new_blocked.copy())
+             self.invalidate_blocked_motion()
+ 
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/global_route_geometry.py
+@@ -0,0 +1,199 @@
++"""Any-angle intervals, interpolated fields and convex-corridor planning."""
++
++from collections import defaultdict
++import heapq
++import itertools
++import math
++
++from .global_route_grid import INF, SearchDeadline, best_first
++from .global_route_incremental import route_length
++
++
++def row_intervals(grid, search):
++    for y in range(grid.height):
++        search.check()
++        x = 0
++        while x < grid.width:
++            if not grid.free((x, y)):
++                x += 1
++                continue
++            left = x
++            x += 1
++            while x < grid.width and grid.free((x, y)):
++                x += 1
++            yield y, left, x-1
++
++
++def interval_visibility(grid, start, goal, search):
++    """Anya-inspired row intervals with obstacle-corner turning candidates."""
++    turns = []
++    for y, lo, hi in row_intervals(grid, search):
++        for x, side in ((lo, 1), (hi, -1)):
++            for dy in (-1, 1):
++                # A convex obstacle corner is between two adjacent rows.
++                # Enumerate the free centers next to the corner's free wedge.
++                if grid.free((x, y+dy)) and grid.free((x-side, y+dy)):
++                    turns.extend(((x, y), (x, y+dy), (x-side, y+dy)))
++    candidates = sorted(set(turns) | {goal})
++    by_row = defaultdict(list)
++    for point in candidates:
++        by_row[point[1]].append(point)
++    visible = {}
++
++    def steps(point, _):
++        for row in by_row.values():
++            search.check()
++            for target in row:
++                if target == point:
++                    continue
++                edge = (point, target) if point < target else (target, point)
++                clear = visible.get(edge)
++                if clear is None:
++                    clear = visible[edge] = grid.visible(*edge)
++                if clear:
++                    yield target, math.dist(point, target)
++
++    return best_first(start, goal, steps, lambda p: math.dist(p, goal), search)
++
++
++def field_interpolation(grid, start, goal, search):
++    """Propagate linearly interpolated cost across local triangular stencils."""
++    values = {goal: 0.}
++    exits = {}
++    settled = set()
++    queue = [(0., goal)]
++    while queue:
++        search.check()
++        cost, point = heapq.heappop(queue)
++        if cost != values[point] or point in settled:
++            continue
++        search.visit()
++        settled.add(point)
++        if point == start:
++            path = [start]
++            current = start
++            while current != goal:
++                crossing, current = exits[current]
++                if crossing != current:
++                    path.append(crossing)
++                path.append(current)
++            search.found()
++            return path
++        for neighbor, distance in grid.steps(point):
++            if neighbor in settled:
++                continue
++            best = (cost+distance, point, point)
++            x, y = neighbor
++            dx, dy = point[0]-x, point[1]-y
++            if dx and dy:
++                pairs = [((x+dx, y), point), ((x, y+dy), point)]
++            elif dx:
++                pairs = [(point, (x+dx, y-1)), (point, (x+dx, y+1))]
++            else:
++                pairs = [(point, (x-1, y+dy)), (point, (x+1, y+dy))]
++            for a, b in pairs:
++                if a not in settled or b not in settled:
++                    continue
++                drop = values[a]-values[b]
++                if not 0. < drop < math.sqrt(.5):
++                    continue
++                u = drop/math.sqrt(1.-drop*drop)
++                exit_point = (a[0]+u*(b[0]-a[0]), a[1]+u*(b[1]-a[1]))
++                estimate = math.hypot(1., u) + (1.-u)*values[a] + u*values[b]
++                if (estimate < best[0] and grid.visible(neighbor, exit_point)
++                        and grid.visible(exit_point, b)):
++                    best = (estimate, exit_point, b)
++            if best[0] < values.get(neighbor, INF)-1e-9:
++                values[neighbor] = best[0]
++                exits[neighbor] = best[1:]
++                heapq.heappush(queue, (best[0], neighbor))
++    return None
++
++
++def rectangular_corridors(grid, start, goal, search):
++    """Plan over convex free rectangles and optimize their portal coordinates."""
++    from scipy.optimize import minimize
++
++    # Consecutive rows with the same run share one rectangle. Portal endpoints
++    # stop at cell center coordinates so they leave room at obstacle corners.
++    rows = [[] for _ in range(grid.height)]
++    regions = []
++    last = {}
++    for y, lo, hi in row_intervals(grid, search):
++        match = last.get((lo, hi))
++        if match is None or regions[match][3] != y-1:
++            match = len(regions)
++            last[lo, hi] = match
++            regions.append([lo, hi, y, y])
++        else:
++            regions[match][3] = y
++        rows[y].append((lo, hi, match))
++    neighbors = [dict() for _ in regions]
++    for y, (upper, lower) in enumerate(zip(rows, rows[1:])):
++        search.check()
++        i = j = 0
++        while i < len(upper) and j < len(lower):
++            lo1, hi1, a = upper[i]
++            lo2, hi2, b = lower[j]
++            lo, hi = max(lo1, lo2), min(hi1, hi2)
++            if a != b and lo <= hi:
++                neighbors[a][b] = neighbors[b][a] = (lo, hi, y+.5)
++            i += hi1 <= hi2
++            j += hi2 <= hi1
++
++    def region_of(p):
++        return next(index for lo, hi, index in rows[p[1]] if lo <= p[0] <= hi)
++
++    origin, target = region_of(start), region_of(goal)
++    if origin == target:
++        search.found()
++        return [start, goal]
++    centers = [((r[0]+r[1])/2., (r[2]+r[3])/2.) for r in regions]
++
++    def corridor(excluded=None):
++        def steps(point, _):
++            return ((q, math.dist(centers[point], centers[q])) for q in neighbors[point]
++                    if excluded is None or (point, q) != excluded)
++        # best_first records a graph result, while the benchmark counts the
++        # first fully checked geometry only.
++        before = search.first_solution_ms
++        result = best_first(origin, target, steps, lambda p: math.dist(centers[p], centers[target]), search)
++        search.first_solution_ms = before
++        return result
++
++    best = None
++    try:
++        primary = corridor()
++        if primary is None:
++            return None
++        alternatives = itertools.chain([primary], (corridor(edge) for edge in itertools.islice(
++            zip(primary, primary[1:]), 3)))
++        seen = set()
++        for candidate in alternatives:
++            search.check()
++            if candidate is None or tuple(candidate) in seen:
++                continue
++            seen.add(tuple(candidate))
++            portals = [neighbors[a][b] for a, b in zip(candidate, candidate[1:])]
++            bounds = [(lo, hi) for lo, hi, _ in portals]
++            initial = [(lo+hi)/2. for lo, hi in bounds]
++
++            def path(values):
++                return [start, *((float(x), portal[2]) for x, portal in zip(values, portals)), goal]
++
++            def cost(values):
++                search.check()
++                return route_length(path(values))
++
++            # The portal minimization is convex for a fixed corridor.
++            result = minimize(cost, initial, method='L-BFGS-B', bounds=bounds, options={'maxiter': 25})
++            for values in (result.x, initial):
++                points = path(values)
++                if all(grid.visible(a, b) and grid.visible(b, a) for a, b in zip(points, points[1:])):
++                    search.found()
++                    if best is None or route_length(points) < route_length(best):
++                        best = points
++    except SearchDeadline:
++        if best is None:
++            raise
++    return best
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/global_route_grid.py
+@@ -0,0 +1,278 @@
++"""Shared geometry and grid searches for the global route benchmark."""
++
++from dataclasses import dataclass
++import heapq
++import itertools
++import math
++import time
++
++
++INF = math.inf
++DIAGONAL = math.sqrt(2.)
++MOVES = (
++    (-1, 0), (1, 0), (0, -1), (0, 1),
++    (-1, -1), (-1, 1), (1, -1), (1, 1),
++)
++
++
++def octile(a, b):
++    dx, dy = abs(a[0]-b[0]), abs(a[1]-b[1])
++    return max(dx, dy)+(DIAGONAL-1.)*min(dx, dy)
++
++
++@dataclass(frozen=True)
++class Grid:
++    width: int
++    height: int
++    blocked: tuple
++
++    def inside(self, p):
++        return 0 <= p[0] < self.width and 0 <= p[1] < self.height
++
++    def free(self, p):
++        return self.inside(p) and not self.blocked[p[1]*self.width+p[0]]
++
++    def adjacent(self, p):
++        x, y = p
++        return (q for dx, dy in MOVES if self.inside(q := (x+dx, y+dy)))
++
++    def steps(self, p):
++        if not self.free(p):
++            return
++        x, y = p
++        for dx, dy in MOVES:
++            q = (x+dx, y+dy)
++            if self.free(q) and (not (dx and dy) or (self.free((x+dx, y)) and self.free((x, y+dy)))):
++                yield q, DIAGONAL if dx and dy else 1.
++
++    def visible(self, a, b):
++        """Traverse crossed cells and reject a diagonal through blocked corner flanks."""
++        x, y = math.floor(a[0]+.5), math.floor(a[1]+.5)
++        end = math.floor(b[0]+.5), math.floor(b[1]+.5)
++        if not self.free((x, y)) or not self.free(end):
++            return False
++        dx, dy = b[0]-a[0], b[1]-a[1]
++        sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
++        tx = (x+.5*sx-a[0])/dx if dx else INF
++        ty = (y+.5*sy-a[1])/dy if dy else INF
++        ix, iy = 1./abs(dx) if dx else INF, 1./abs(dy) if dy else INF
++        while (x, y) != end:
++            next_x = tx if x != end[0] else INF
++            next_y = ty if y != end[1] else INF
++            if abs(next_x-next_y) < 1e-10:
++                if not self.free((x+sx, y)) or not self.free((x, y+sy)):
++                    return False
++                x, y, tx, ty = x+sx, y+sy, tx+ix, ty+iy
++            elif next_x < next_y:
++                x, tx = x+sx, tx+ix
++            else:
++                y, ty = y+sy, ty+iy
++            if not self.free((x, y)):
++                return False
++        return True
++
++
++def route_from_parents(parents, goal):
++    path = [goal]
++    while path[-1] in parents:
++        path.append(parents[path[-1]])
++    return path[::-1]
++
++
++class SearchDeadline(Exception):
++    pass
++
++
++@dataclass
++class Search:
++    deadline: float
++    expanded: int = 0
++    first_solution_ms: float | None = None
++    started: float = 0.
++
++    def check(self):
++        if time.perf_counter() >= self.deadline:
++            raise SearchDeadline
++
++    def visit(self):
++        self.check()
++        self.expanded += 1
++
++    def found(self):
++        if self.first_solution_ms is None:
++            self.first_solution_ms = (time.perf_counter()-self.started)*1000.
++
++
++def best_first(start, goal, steps, heuristic, search):
++    costs, parents = {start: 0.}, {}
++    queue = [(heuristic(start), 0., start)]
++    while queue:
++        search.check()
++        _, cost, point = heapq.heappop(queue)
++        if cost != costs[point]:
++            continue
++        search.visit()
++        if point == goal:
++            search.found()
++            return route_from_parents(parents, point)
++        for target, distance in steps(point, parents.get(point)):
++            new_cost = cost+distance
++            if new_cost < costs.get(target, INF)-1e-9:
++                costs[target], parents[target] = new_cost, point
++                heapq.heappush(queue, (new_cost+heuristic(target), new_cost, target))
++    return None
++
++
++def theta_search(grid, root, goal, search, costs=None, parents=None):
++    """Basic Theta* with optional valid upper bounds from a previous search."""
++    costs = {root: 0.} if costs is None else costs.copy()
++    parents = {} if parents is None else parents.copy()
++    queue = [(cost+math.dist(p, goal), cost, p) for p, cost in costs.items()]
++    heapq.heapify(queue)
++    while queue:
++        search.check()
++        _, cost, point = heapq.heappop(queue)
++        if cost != costs.get(point):
++            continue
++        search.visit()
++        if point == goal:
++            search.found()
++            return route_from_parents(parents, goal), costs, parents
++        parent = parents.get(point, point)
++        for target, distance in grid.steps(point):
++            source, candidate = point, cost+distance
++            if parent != point and grid.visible(parent, target):
++                candidate_alt = costs[parent]+math.dist(parent, target)
++                if candidate_alt <= candidate+1e-10:
++                    source, candidate = parent, candidate_alt
++            if candidate < costs.get(target, INF)-1e-9:
++                costs[target], parents[target] = candidate, source
++                heapq.heappush(queue, (candidate+math.dist(target, goal), candidate, target))
++    return None, costs, parents
++
++
++def jump_point_search(grid, start, goal, search):
++    """JPS with forced neighbors for diagonals that cannot cut corners."""
++    def jump(origin, dx, dy):
++        x, y = origin
++        while grid.free((x+dx, y+dy)):
++            search.check()
++            if dx and dy and not (grid.free((x+dx, y)) and grid.free((x, y+dy))):
++                break
++            x, y = x+dx, y+dy
++            if (x, y) == goal:
++                return x, y
++            if dx and dy:
++                if jump((x, y), dx, 0) is not None or jump((x, y), 0, dy) is not None:
++                    return x, y
++            elif any(grid.free((x+side*dy, y+side*dx))
++                     and not grid.free((x-dx+side*dy, y-dy+side*dx)) for side in (-1, 1)):
++                return x, y
++        return None
++
++    def steps(point, parent):
++        if parent is None:
++            directions = MOVES
++        else:
++            dx = (point[0] > parent[0])-(point[0] < parent[0])
++            dy = (point[1] > parent[1])-(point[1] < parent[1])
++            if dx and dy:
++                directions = ((dx, 0), (0, dy), (dx, dy))
++            elif dx:
++                directions = ((dx, 0), (0, -1), (0, 1), (dx, -1), (dx, 1))
++            else:
++                directions = ((0, dy), (-1, 0), (1, 0), (-1, dy), (1, dy))
++        for dx, dy in directions:
++            target = jump(point, dx, dy)
++            if target is not None:
++                yield target, octile(point, target)
++
++    return best_first(start, goal, steps, lambda p: octile(p, goal), search)
++
++
++def multi_heuristic(grid, start, goal, search):
++    """Shared-state MHA* with an octile anchor and two guidance queues."""
++    w1, w2 = 1.25, 1.2
++    costs, parents = {start: 0.}, {}
++    queues = ([], [], [])
++    closed = (set(), set())
++
++    def keys(p):
++        base = octile(p, goal)
++        x, y = p
++        walls = sum(not grid.free((x+dx, y+dy)) for dx, dy in MOVES)
++        return (w1*base, w1*(base+.75*walls), w1*1.8*math.dist(p, goal))
++
++    def insert(p, cost):
++        values = keys(p)
++        for index, queue in enumerate(queues):
++            if (index == 0 or values[index]+cost <= w2*(values[0]+cost)) and p not in closed[bool(index)]:
++                heapq.heappush(queue, (values[index]+cost, cost, p))
++
++    def minimum(index):
++        queue = queues[index]
++        while queue:
++            key, cost, p = queue[0]
++            if cost == costs.get(p) and p not in closed[bool(index)]:
++                return key
++            heapq.heappop(queue)
++        return INF
++
++    insert(start, 0.)
++    indexes = itertools.cycle((1, 2))
++    while math.isfinite(anchor := minimum(0)):
++        search.visit()
++        index = next(indexes)
++        limit = minimum(index)
++        if limit > w2*anchor:
++            index, limit = 0, anchor
++        if costs.get(goal, INF) <= limit:
++            search.found()
++            return route_from_parents(parents, goal)
++        _, cost, point = heapq.heappop(queues[index])
++        closed[bool(index)].add(point)
++        for target, distance in grid.steps(point):
++            if cost+distance < costs.get(target, INF)-1e-9:
++                costs[target], parents[target] = cost+distance, point
++                insert(target, cost+distance)
++    return None
++
++
++def safe_interval_path(grid, start, goal, search, intervals=None):
++    """SIPP states are a cell and one of its safe time intervals.
++
++    Intervals use cell travel time at unit speed. Both benchmark scenes are
++    static snapshots, so their free cells use the unbounded default interval.
++    """
++    intervals = {} if intervals is None else intervals
++    always = ((0., INF),)
++
++    def slots(point):
++        return intervals.get(point, always)
++
++    opening = next((i for i, (lo, hi) in enumerate(slots(start)) if lo <= 0. < hi), None)
++    if opening is None:
++        return None
++    initial = start, opening
++    arrivals, parents = {initial: 0.}, {}
++    queue = [(octile(start, goal), 0., initial)]
++    while queue:
++        search.check()
++        _, arrived, state = heapq.heappop(queue)
++        if arrived != arrivals[state]:
++            continue
++        search.visit()
++        point, index = state
++        if point == goal:
++            search.found()
++            return [cell for cell, _ in route_from_parents(parents, state)]
++        _, end = slots(point)[index]
++        for target, travel in grid.steps(point):
++            for i, (lo, hi) in enumerate(slots(target)):
++                departure = max(arrived, lo-travel)
++                reaches = departure+travel
++                next_state = target, i
++                if departure < end and reaches < hi and reaches < arrivals.get(next_state, INF):
++                    arrivals[next_state], parents[next_state] = reaches, state
++                    heapq.heappush(queue, (reaches+octile(target, goal), reaches, next_state))
++    return None
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/global_route_incremental.py
+@@ -0,0 +1,250 @@
++"""Incremental global route planners with per-goal search state."""
++
++import heapq
++import itertools
++import math
++import random
++
++from .global_route_grid import (
++    INF, SearchDeadline, octile, theta_search,
++)
++from .global_route_methods import GLOBAL_ROUTE_SEED
++
++
++class RepairSearch:
++    """AD* OPEN/CLOSED/INCONS repair, also usable on a fixed sample graph."""
++
++    def __init__(self, goal, heuristic):
++        self.goal = goal
++        self.heuristic = heuristic
++        self.g = {}
++        self.rhs = {goal: 0.}
++        self.pending = {goal: None}
++        self.closed = set()
++        self.inconsistent = set()
++        self.serial = itertools.count()
++        self.queue = []
++
++    def key(self, point):
++        g, rhs = self.g.get(point, INF), self.rhs.get(point, INF)
++        h = self.heuristic(point, self.start)
++        return (rhs+self.epsilon*h, rhs) if rhs <= g else (g+h, g)
++
++    def consistent(self, point):
++        return math.isclose(self.g.get(point, INF), self.rhs.get(point, INF),
++                            rel_tol=0., abs_tol=1e-9)
++
++    def enqueue(self, point):
++        key = self.key(point)
++        serial = next(self.serial)
++        self.pending[point] = serial
++        heapq.heappush(self.queue, (key, serial, point))
++
++    def rekey(self):
++        points = self.pending.keys() | self.inconsistent
++        self.pending.clear()
++        self.inconsistent.clear()
++        self.closed.clear()
++        self.queue.clear()
++        for point in sorted(points):
++            self.enqueue(point)
++
++    def update(self, point):
++        if point != self.goal:
++            self.rhs[point] = min((cost+self.g.get(p, INF) for p, cost in self.graph.steps(point)),
++                                  default=INF)
++        self.pending.pop(point, None)
++        self.inconsistent.discard(point)
++        if not self.consistent(point):
++            if point in self.closed:
++                self.inconsistent.add(point)
++            else:
++                self.enqueue(point)
++
++    def minimum(self):
++        while self.queue:
++            key, serial, point = self.queue[0]
++            if self.pending.get(point) == serial:
++                return key
++            heapq.heappop(self.queue)
++        return INF, INF
++
++    def extract(self):
++        if not math.isfinite(self.g.get(self.start, INF)):
++            return None
++        path = [self.start]
++        visited = {self.start}
++        while path[-1] != self.goal:
++            options = [(distance+self.g.get(q, INF), q) for q, distance in self.graph.steps(path[-1])]
++            value, target = min(options, default=(INF, None))
++            if not math.isfinite(value) or target in visited:
++                return None
++            visited.add(target)
++            path.append(target)
++        return path
++
++    def plan(self, graph, start, changed, schedule, search):
++        self.graph, self.start = graph, start
++        self.epsilon = schedule[0]
++        # Keep a valid frontier on interruption. All vertices picked for a
++        # changed edge are enqueued before any budget check can interrupt repair.
++        self.closed.clear()
++        self.inconsistent.clear()
++        for point in changed:
++            self.update(point)
++        best = None
++        try:
++            for epsilon in schedule:
++                search.check()
++                self.epsilon = epsilon
++                self.rekey()
++                while self.minimum() < self.key(start) or not self.consistent(start):
++                    if not self.queue:
++                        break
++                    search.visit()
++                    _, _, point = heapq.heappop(self.queue)
++                    del self.pending[point]
++                    rhs = self.rhs.get(point, INF)
++                    if self.g.get(point, INF) > rhs:
++                        self.g[point] = rhs
++                        self.closed.add(point)
++                    else:
++                        self.g[point] = INF
++                        self.update(point)
++                    for predecessor in graph.adjacent(point):
++                        self.update(predecessor)
++                candidate = self.extract()
++                if candidate is not None:
++                    search.found()
++                    if best is None or route_length(candidate) < route_length(best):
++                        best = candidate
++        except SearchDeadline:
++            if best is None:
++                raise
++        finally:
++            # Preserve INCONS between calls, including interrupted passes.
++            self.pending.update(dict.fromkeys(self.inconsistent))
++            self.inconsistent.clear()
++        return best
++
++
++def route_length(points):
++    return math.fsum(math.dist(a, b) for a, b in zip(points, points[1:]))
++
++
++class AnytimeGrid:
++    def __init__(self, goal):
++        self.engine = RepairSearch(goal, octile)
++        self.previous = None
++
++    def plan(self, grid, start, search):
++        changed = set()
++        if self.previous is not None:
++            for index, (old, new) in enumerate(zip(self.previous, grid.blocked)):
++                if old != new:
++                    p = index % grid.width, index // grid.width
++                    changed.add(p)
++                    changed.update(grid.adjacent(p))
++        self.previous = grid.blocked
++        return self.engine.plan(grid, start, sorted(changed), (2.5, 1.5, 1.), search)
++
++
++class IncrementalAnyAngle:
++    """Reuse a Theta* suffix tree and invalidate blocked parent segments."""
++
++    def __init__(self, goal):
++        self.goal = goal
++        self.previous = None
++        self.costs = {goal: 0.}
++        self.parents = {}
++
++    def plan(self, grid, start, search):
++        if grid.blocked == self.previous:
++            costs, parents = self.costs, self.parents
++        else:
++            costs, parents = {self.goal: 0.}, {}
++            children = {}
++            for child, parent in self.parents.items():
++                children.setdefault(parent, []).append(child)
++            agenda = [self.goal]
++            while agenda:
++                search.check()
++                parent = agenda.pop()
++                for child in children.get(parent, ()):
++                    if grid.visible(parent, child):
++                        parents[child] = parent
++                        costs[child] = costs[parent]+math.dist(parent, child)
++                        agenda.append(child)
++        path, self.costs, self.parents = theta_search(grid, self.goal, start, search, costs, parents)
++        self.previous = grid.blocked
++        return path[::-1] if path else None
++
++
++class SampleGraph:
++    def __init__(self, grid, start, goal, search):
++        from scipy.spatial import cKDTree
++
++        self.grid = grid
++        rng = random.Random(GLOBAL_ROUTE_SEED)
++        indices = rng.sample(range(grid.width*grid.height), min(2300, grid.width*grid.height))
++        nodes = {(i % grid.width, i // grid.width) for i in indices}
++        points = sorted(nodes | {start, goal})
++        self.tree = cKDTree(points)
++        self.points = points
++        self.neighbors = {point: set() for point in points}
++        _, nearest = self.tree.query(points, k=min(10, len(points)))
++        for point, row in zip(points, nearest):
++            search.check()
++            for i in row[1:]:
++                target = points[i]
++                self.neighbors[point].add(target)
++                self.neighbors[target].add(point)
++        self.edges = {}
++
++    def add_start(self, start):
++        if start in self.neighbors:
++            return ()
++        _, nearest = self.tree.query(start, k=min(10, len(self.points)))
++        targets = {self.points[i] for i in nearest}
++        self.neighbors[start] = targets
++        for point in targets:
++            self.neighbors[point].add(start)
++        return (start, *sorted(targets))
++
++    def adjacent(self, point):
++        return sorted(self.neighbors[point])
++
++    def steps(self, point):
++        for target in self.adjacent(point):
++            key = (point, target) if point < target else (target, point)
++            if key not in self.edges:
++                self.edges[key] = self.grid.visible(point, target)
++            if self.edges[key]:
++                yield target, math.dist(point, target)
++
++
++class SampleRepair:
++    """RRT^X-style bounded sample graph with queue-based cost repair."""
++
++    def __init__(self, goal):
++        self.goal = goal
++        self.graph = None
++        self.engine = RepairSearch(goal, math.dist)
++
++    def plan(self, grid, start, search):
++        if self.graph is None or len(self.graph.neighbors) > len(self.graph.points)+128:
++            self.graph = SampleGraph(grid, start, self.goal, search)
++            self.engine = RepairSearch(self.goal, math.dist)
++        graph = self.graph
++        changed = set()
++        if graph.grid.blocked != grid.blocked:
++            edge_costs = {}
++            for edge, was_clear in graph.edges.items():
++                search.check()
++                is_clear = edge_costs[edge] = grid.visible(*edge)
++                if is_clear != was_clear:
++                    changed.update(edge)
++            graph.grid = grid
++            graph.edges = edge_costs
++        changed.update(graph.add_start(start))
++        return self.engine.plan(graph, start, sorted(changed), (1.,), search)
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/global_route_methods.py
+@@ -0,0 +1,18 @@
++"""Global route benchmark catalog. The local escape catalog is independent."""
++
++GLOBAL_ROUTES = {
++    'd1': ('DStarLite', 'baseline'),
++    'd2': ('ThetaStar', 'grid'),
++    'd3': ('ADStar', 'grid_anytime'),
++    'd4': ('AnyaIntervals', 'any_angle_visibility_variant'),
++    'd5': ('FieldDStar', 'interpolation_snapshot_variant'),
++    'd6': ('IncrementalPhiStar', 'incremental_any_angle_variant'),
++    'd7': ('JPS', 'uniform_grid'),
++    'd8': ('MHAStar', 'grid'),
++    'd9': ('SIPP', 'static_interval_input'),
++    'd10': ('RRTX', 'bounded_sample_graph_variant'),
++    'd11': ('GCS', 'convex_portal_corridors_variant'),
++}
++
++GLOBAL_ROUTE_WALL_BUDGET = .75
++GLOBAL_ROUTE_SEED = 0
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/global_routes.py
+@@ -0,0 +1,61 @@
++"""ROS-independent registry and bounded query API for routes d2 through d11."""
++
++from dataclasses import dataclass
++import time
++
++from .global_route_geometry import field_interpolation, interval_visibility, rectangular_corridors
++from .global_route_grid import Grid, Search, SearchDeadline, jump_point_search, multi_heuristic, safe_interval_path, theta_search
++from .global_route_incremental import AnytimeGrid, IncrementalAnyAngle, SampleRepair
++from .global_route_methods import GLOBAL_ROUTE_WALL_BUDGET
++
++
++STATIC_SEARCHES = {
++    'd2': lambda grid, a, b, search: theta_search(grid, a, b, search)[0],
++    'd4': interval_visibility,
++    'd5': field_interpolation,
++    'd7': jump_point_search,
++    'd8': multi_heuristic,
++    'd9': safe_interval_path,
++    'd11': rectangular_corridors,
++}
++INCREMENTAL_SEARCHES = {'d3': AnytimeGrid, 'd6': IncrementalAnyAngle, 'd10': SampleRepair}
++
++
++@dataclass(frozen=True)
++class RouteResult:
++    points: list | None
++    status: str
++    expanded: int
++    first_solution_ms: float | None
++
++
++class GlobalRouteSession:
++    def __init__(self, mode):
++        self.mode = mode
++        self.key = None
++        self.planner = None
++
++    def plan(self, width, height, blocked, start, goal, budget=GLOBAL_ROUTE_WALL_BUDGET):
++        now = time.perf_counter()
++        search = Search(now+budget, started=now)
++        grid = Grid(width, height, tuple(blocked))
++        if not grid.free(start) or not grid.free(goal):
++            return RouteResult(None, 'blocked_endpoint', 0, None)
++        if start == goal:
++            return RouteResult([start], 'found', 0, 0.)
++        try:
++            if self.mode in INCREMENTAL_SEARCHES:
++                key = (width, height, goal)
++                if self.key != key:
++                    self.planner = INCREMENTAL_SEARCHES[self.mode](goal)
++                    self.key = key
++                points = self.planner.plan(grid, start, search)
++            else:
++                points = STATIC_SEARCHES[self.mode](grid, start, goal, search)
++        except SearchDeadline:
++            return RouteResult(None, 'timeout', search.expanded, search.first_solution_ms)
++        if points and (points[0] != start or points[-1] != goal
++                       or not all(grid.visible(a, b) for a, b in zip(points, points[1:]))):
++            return RouteResult(None, 'grid_sweep_rejected', search.expanded, search.first_solution_ms)
++        status = 'found' if points else 'no_route'
++        return RouteResult(points, status, search.expanded, search.first_solution_ms)
+--- /dev/null
++++ b/social_navigation_planner/test/test_global_routes.py
+@@ -0,0 +1,46 @@
++"""Global route safety and route-repair regressions, without ROS."""
++
++import math
++
++import pytest
++
++from social_navigation_planner.global_route_grid import Grid
++from social_navigation_planner.global_route_methods import GLOBAL_ROUTES
++from social_navigation_planner.global_routes import GlobalRouteSession
++
++
++def occupancy(width, height, cells):
++    return [((x, y) in cells) for y in range(height) for x in range(width)]
++
++
++@pytest.mark.parametrize('mode', list(GLOBAL_ROUTES)[1:])
++def test_route_bends_through_wall_gap(mode):
++    width = height = 18
++    start, goal = (2, 5), (15, 7)
++    blocked = occupancy(width, height, {(8, y) for y in range(18) if y not in (11, 12, 13)})
++    result = GlobalRouteSession(mode).plan(width, height, blocked, start, goal, budget=3.)
++    assert result.status == 'found'
++    assert result.points[0] == start and result.points[-1] == goal
++    assert all(math.isfinite(value) for point in result.points for value in point)
++    grid = Grid(width, height, tuple(blocked))
++    assert all(grid.visible(a, b) for a, b in zip(result.points, result.points[1:]))
++
++
++@pytest.mark.parametrize('mode', ['d3', 'd6', 'd10'])
++def test_repair_after_gap_moves_and_reopens(mode):
++    size = 15
++    start, goal = (2, 4), (12, 4)
++    planner = GlobalRouteSession(mode)
++    for gap in (range(3, 6), range(9, 12), range(3, 6)):
++        blocked = occupancy(size, size, {(7, y) for y in range(size) if y not in gap})
++        result = planner.plan(size, size, blocked, start, goal, budget=3.)
++        assert result.status == 'found'
++        grid = Grid(size, size, tuple(blocked))
++        assert all(grid.visible(a, b) for a, b in zip(result.points, result.points[1:]))
++
++
++def test_fractional_portal_and_corner_flanks():
++    grid = Grid(4, 4, tuple(occupancy(4, 4, {(1, 0), (0, 1)})))
++    assert not grid.visible((0, 0), (1, 1))
++    assert grid.visible((2, 0), (1.5, .5))
++    assert grid.visible((1.5, .5), (2, 0))
+--- a/social_navigation_sim/launch/dstar_mpc.launch.py
++++ b/social_navigation_sim/launch/dstar_mpc.launch.py
+@@ -14,6 +14,7 @@
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
+ from social_navigation_planner.escape_methods import BENCHMARK_SPAWN_POSES, ESCAPE_PLANNERS
++from social_navigation_planner.global_route_methods import GLOBAL_ROUTES
+ from social_navigation_planner.escape_reference_routes import FIXED_ESCAPE_ROUTES
+ 
+ 
+@@ -108,6 +109,7 @@
+                 'spawn_poses': [value for pose in BENCHMARK_SPAWN_POSES for value in pose],
+                 'leader_robot': LaunchConfiguration('leader_robot'),
+                 'fixed_escape_route': ParameterValue(LaunchConfiguration('fixed_escape_route'), value_type=str),
++                'global_route_mode': ParameterValue(LaunchConfiguration('global_route_mode'), value_type=str),
+                 'social_observation_enabled': ParameterValue(
+                     LaunchConfiguration('social_observation_enabled'), value_type=bool),
+                 'observation_angular_speed': ParameterValue(
+@@ -190,6 +192,7 @@
+                                   description='Map shared by the coordinator and all three MPC nodes.'),
+             DeclareLaunchArgument('social_observation_enabled', default_value='false', choices=['true', 'false']),
+             DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
++            DeclareLaunchArgument('global_route_mode', default_value='off', choices=['off', *GLOBAL_ROUTES]),
+             DeclareLaunchArgument('escape_random_seed', default_value='0'),
+             DeclareLaunchArgument('fixed_escape_route', default_value='off', choices=['off', *FIXED_ESCAPE_ROUTES]),
+             DeclareLaunchArgument('observation_angular_speed', default_value='0.75'),
+--- a/social_navigation_sim/launch/social_navigation.launch.py
++++ b/social_navigation_sim/launch/social_navigation.launch.py
+@@ -11,6 +11,7 @@
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
+ from social_navigation_planner.escape_methods import BENCHMARK_GOALS, ESCAPE_PLANNERS
++from social_navigation_planner.global_route_methods import GLOBAL_ROUTES
+ 
+ 
+ def generate_launch_description():
+@@ -36,6 +37,7 @@
+         DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']),
+         DeclareLaunchArgument('motion_enabled', default_value='true', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
++        DeclareLaunchArgument('global_route_mode', default_value='off', choices=['off', *GLOBAL_ROUTES]),
+         DeclareLaunchArgument('escape_random_seed', default_value='0'),
+         DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
+@@ -109,6 +111,7 @@
+                 'gazebo_gui': LaunchConfiguration('gazebo_gui'),
+                 'motion_enabled': LaunchConfiguration('motion_enabled'),
+                 'escape_planner': LaunchConfiguration('escape_planner'),
++                'global_route_mode': LaunchConfiguration('global_route_mode'),
+                 'escape_random_seed': LaunchConfiguration('escape_random_seed'),
+                 'fixed_escape_route': LaunchConfiguration('fixed_escape_route'),
+                 'leader_robot': LaunchConfiguration('leader_robot'),
+--- a/social_navigation_sim/scripts/replay_sensor_recorder.py
++++ b/social_navigation_sim/scripts/replay_sensor_recorder.py
+@@ -99,6 +99,7 @@
+         self.last_routes = {}
+         self.create_subscription(RosPath,'/dstar_lite/path',
+                                  lambda m:self.route(m,'leader','route'),10)
++        self.create_subscription(String, '/global_route/plan_report', self.global_plan, 10)
+         for robot in ['robot1','robot2','robot3']:
+             self.create_subscription(LaserScan,f'/{robot}/scan',lambda m,r=robot:self.scan(m,r),qos_profile_sensor_data)
+             self.create_subscription(RosPath,f'/{robot}/desired_path',
+@@ -250,6 +251,21 @@
+                    length_m=math.fsum(math.dist(a,b) for a,b in zip(points,points[1:])),
+                    source='/dstar_lite/path' if kind=='route' else f'/{robot}/desired_path')
+         self.writer.put(row)
++
++    def global_plan(self, message):
++        if len(message.data) > 2048:
++            return
++        try:
++            data = json.loads(message.data)
++            captured = float(data.pop('stamp'))
++            if not math.isfinite(captured):
++                return
++            row = self.envelope('leader', 'global_plan', captured)
++            if -.05 <= row['t']-row['stamp'] <= 1.:
++                row['plan'] = data
++                self.writer.put(row)
++        except (KeyError, ValueError, TypeError):
++            return
+ 
+     def decision(self,msg,robot):
+         try:

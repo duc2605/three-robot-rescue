@@ -52,7 +52,7 @@ class SocialSceneMarkers(Node):
                 if current is None:
                     continue
                 x, y, offset, heading = current
-            color = colors[person['group']]
+            color = colors.get(person['group'], [0.9, 0.5, 0.1])
             height = person.get('height', 1.7)
             body = self.marker(i, 'scenario_people', Marker.CYLINDER, x, y, height / 2, color)
             body.scale.x = body.scale.y = 2.0 * person['radius']

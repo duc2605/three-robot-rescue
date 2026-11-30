@@ -1,0 +1,641 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.8">
+  <world name="social_conversations">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="ignition-gazebo-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="ignition-gazebo-user-commands-system" name="gz::sim::systems::UserCommands" />
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="ignition-gazebo-contact-system" name="gz::sim::systems::Contact" />
+    <plugin filename="ignition-gazebo-imu-system" name="gz::sim::systems::Imu" />
+    <plugin filename="libgz-sim-sensors-system.so" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <scene>
+      <ambient>0.65 0.65 0.65 1</ambient>
+      <background>0.16 0.19 0.23 1</background>
+      <shadows>true</shadows>
+    </scene>
+    <light name="sun" type="directional">
+      <pose>0.000000 0.000000 12.000000 0.000000 0.000000 0.000000</pose>
+      <diffuse>0.85 0.85 0.80 1</diffuse>
+      <specular>0.12 0.12 0.12 1</specular>
+      <direction>-0.25 0.15 -0.95</direction>
+      <cast_shadows>true</cast_shadows>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.770000 0.790000 0.800000 1.000000</ambient>
+            <diffuse>0.770000 0.790000 0.800000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <actor name="near_pair_1">
+      <pose>0.000000 0.000000 1.066000 0.000000 0.000000 2.191046</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="near_pair_1_contact">
+      <static>true</static>
+      <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="near_pair_2">
+      <pose>1.400000 0.000000 1.080700 0.000000 0.000000 4.092139</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="near_pair_2_contact">
+      <static>true</static>
+      <pose>1.400000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="talk_group_1">
+      <pose>-3.000000 3.000000 1.066000 0.000000 0.000000 2.111216</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="talk_group_1_contact">
+      <static>true</static>
+      <pose>-3.000000 3.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="talk_group_2">
+      <pose>-1.000000 3.000000 1.080700 0.000000 0.000000 4.171969</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="talk_group_2_contact">
+      <static>true</static>
+      <pose>-1.000000 3.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="talk_group_3">
+      <pose>-2.000000 4.600000 1.066000 0.000000 0.000000 0.000000</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="talk_group_3_contact">
+      <static>true</static>
+      <pose>-2.000000 4.600000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="far_pair_1">
+      <pose>3.000000 4.000000 1.066000 0.000000 0.000000 2.089942</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="far_pair_1_contact">
+      <static>true</static>
+      <pose>3.000000 4.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="far_pair_2">
+      <pose>4.400000 4.000000 1.080700 0.000000 0.000000 4.193243</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="far_pair_2_contact">
+      <static>true</static>
+      <pose>4.400000 4.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="west_trio_1">
+      <pose>-5.000000 -4.400000 1.066000 0.000000 0.000000 1.989021</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="west_trio_1_contact">
+      <static>true</static>
+      <pose>-5.000000 -4.400000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="west_trio_2">
+      <pose>-3.300000 -4.400000 1.080700 0.000000 0.000000 4.248741</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="west_trio_2_contact">
+      <static>true</static>
+      <pose>-3.300000 -4.400000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="west_trio_3">
+      <pose>-4.100000 -3.000000 1.066000 0.000000 0.000000 0.000000</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="west_trio_3_contact">
+      <static>true</static>
+      <pose>-4.100000 -3.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="upper_pair_1">
+      <pose>-6.000000 1.000000 1.066000 0.000000 0.000000 2.214297</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="upper_pair_1_contact">
+      <static>true</static>
+      <pose>-6.000000 1.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="upper_pair_2">
+      <pose>-4.400000 1.000000 1.080700 0.000000 0.000000 4.068888</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="upper_pair_2_contact">
+      <static>true</static>
+      <pose>-4.400000 1.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="east_trio_1">
+      <pose>5.200000 0.600000 1.066000 0.000000 0.000000 2.289626</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="east_trio_1_contact">
+      <static>true</static>
+      <pose>5.200000 0.600000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="east_trio_2">
+      <pose>6.800000 0.600000 1.080700 0.000000 0.000000 3.993559</pose>
+      <skin>
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_b_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="east_trio_2_contact">
+      <static>true</static>
+      <pose>6.800000 0.600000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <actor name="east_trio_3">
+      <pose>6.000000 2.000000 1.066000 0.000000 0.000000 0.000000</pose>
+      <skin>
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+      </skin>
+      <animation name="talk">
+        <filename>model://person_talking/talk_a_inplace.dae</filename>
+        <interpolate_x>false</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="talk" tension="1">
+          <waypoint>
+            <time>0</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+          <waypoint>
+            <time>23.91666338</time>
+            <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+          </waypoint>
+        </trajectory>
+      </script>
+    </actor>
+    <model name="east_trio_3_contact">
+      <static>true</static>
+      <pose>6.000000 2.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="body_contact">
+          <pose>0.000000 0.000000 0.870000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.3</radius>
+              <length>1.74</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <plugin filename="libreplay_recorder.so" name="rescue::ReplayRecorder" />
+  </world>
+</sdf>

@@ -1,0 +1,157 @@
+--- a/README.md
++++ b/README.md
+@@ -82,35 +82,22 @@
+ 
+ ### 2. Chạy mô phỏng
+ 
+-**Né riêng trên tuyến cố định**
+-
+-```bash
+-bash scripts/run_simulation.sh ne0 --fixed-route goal map1
+-```
+-
+-**Chạy tổ hợp Né và D**
+-
+-```bash
+-bash scripts/run_simulation.sh ne7-d3-map3-goal2
+-```
+-
+-Chạy từng lệnh. Sau `Ctrl+C`, terminal in lệnh xem bản ghi.
++```bash
++bash scripts/run_simulation.sh nea-db-mapc-goald
++```
+ 
+ ### 3. Cú pháp và bảng chú thích
+ 
+-Đổi mã ngay trong lệnh. Lệnh ghép đi theo thứ tự Né–D–map–goal.
+-Goal tự động được gửi ở giây mô phỏng thứ 1.
+-
+-| Chế độ | Lệnh mẫu | Phạm vi |
++Thay `a`, `b`, `c`, `d` bằng số trong bảng.
++
++| Tham số | Chọn | Giá trị |
+ |---|---|---|
+-| Mở map | `bash scripts/run_simulation.sh map1` | `map1`–`map6`, chọn goal trong RViz |
+-| Né, chọn goal tay | `bash scripts/run_simulation.sh ne0` | `map5` |
+-| Né, tự tìm đường | `bash scripts/run_simulation.sh ne2 --auto-goal goal1 map1` | `map1`–`map4` |
+-| Né trên tuyến cố định | `bash scripts/run_simulation.sh ne0 --fixed-route goal map1` | `map1`–`map4` |
+-| D riêng | `bash scripts/run_simulation.sh d1 map2 goal` | `map2`, `map3`; dùng Né 0 |
+-| Ghép Né và D | `bash scripts/run_simulation.sh ne7-d3-map3-goal2` | `map1`–`map4` |
+-
+-| Mã map | Cảnh | `goal` | `goal1` | `goal2` |
++| `a` | Bộ né | 0–12 |
++| `b` | Bộ tìm đường | 1–11 |
++| `c` | Map của lệnh ghép | 1–4 |
++| `d` | Đích | 0, 1, 2 |
++
++| Mã map | Cảnh | `goal0` | `goal1` | `goal2` |
+ |---|---|---|---|---|
+ | `map1` | Động | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+ | `map2` | Tĩnh | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+@@ -887,8 +874,7 @@
+ ### 3A.5. Đối chứng tìm đường toàn cục D1–D11
+ 
+ Chạy từng mã D trên `map2` và `map3`, giữ cùng goal trong mỗi map.
+-Ví dụ `bash scripts/run_simulation.sh d1 map2 goal`. D10 và D11 cần
+-`python3-scipy`.
++D10 và D11 cần `python3-scipy`.
+ 
+ Đối chiếu an toàn, tỷ lệ tới goal, chiều dài tuyến, quãng đường xe đi và
+ thời gian lập lại đường. Xem `global_plan` và `route` trong
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -21,6 +21,8 @@
+ cho các lệnh chạy và bảng tra trong README.
+ NK251 đặt một khối build, hai ví dụ chạy và bảng chú thích ở
+ [phần đầu README](README.md#tra-cứu-lệnh-né-d-map-và-goal), rút gọn mục 3A.
++NK252 dùng một mẫu `nea-db-mapc-goald` và đặt tên đích mặc định là
++`goal0` trong lệnh chạy.
+ Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
+ từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
+ [Bàn giao NK248](docs/evidence/handoff/NK248_global_planner_benchmark.md)
+@@ -11892,3 +11894,13 @@
+   đã xác minh SHA-256 cho 1302 tệp. Đã kiểm cú pháp các lệnh, mã trong bảng
+   và patch. Chưa chạy build hoặc mô phỏng.
+   [Bàn giao](docs/evidence/handoff/NK251_readme_quick_run_and_catalog.md).
++
++### NK252 — 30/11/2026 — Một mẫu lệnh và mã goal0
++
++- README dùng một dòng `nea-db-mapc-goald`, kèm bảng chú thích.
++- Runner quy đổi `goal0` về đích cũ cho lệnh ghép, Né và D. Đích và
++  tuyến tương ứng trong các bản ghi vẫn đối chiếu bằng ID nội bộ `goal`.
++- Snapshot `backups/20261130_112945_127704_nk252_goal0_and_single_run_syntax`
++  đã xác minh SHA-256 cho 1304 tệp. Đã kiểm cú pháp, bộ mã và patch.
++  Chưa chạy build hoặc mô phỏng.
++  [Bàn giao](docs/evidence/handoff/NK252_goal0_and_single_run_syntax.md).
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -15,21 +15,29 @@
+   esac
+ }
+ 
+-mode="${1:?Usage: bash scripts/run_simulation.sh map1..map6|ne0..ne12|d1..d11|neN-dN-mapX-goal|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
++goal_name() {
++  if [[ "$1" == goal0 ]]; then
++    printf '%s\n' goal
++  else
++    printf '%s\n' "$1"
++  fi
++}
++
++mode="${1:?Usage: bash scripts/run_simulation.sh map1..map6|ne0..ne12|d1..d11|nea-db-mapc-goald|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
+ shift
+ mode="$(map_name "$mode")"
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+   ne*-d*-*-*)
+     if [[ "$#" -ne 0 ||
+-          ! "$mode" =~ ^ne([0-9]|1[0-2])-d([0-9]|1[01])-(map[1-4]|dynamic|static|walkers|conversations)-(goal[12]?)$ ]]; then
+-      echo 'Use neN-dN-mapX-goal with map1..map4, for example ne7-d3-map3-goal2.' >&2
++          ! "$mode" =~ ^ne([0-9]|1[0-2])-d([0-9]|1[01])-(map[1-4]|dynamic|static|walkers|conversations)-(goal[012]?)$ ]]; then
++      echo 'Use nea-db-mapc-goald with map1..map4 and goal0..goal2.' >&2
+       exit 2
+     fi
+     escape_code="ne${BASH_REMATCH[1]}"
+     planner_code="d${BASH_REMATCH[2]}"
+     scene="$(map_name "${BASH_REMATCH[3]}")"
+-    goal_code="${BASH_REMATCH[4]}"
++    goal_code="$(goal_name "${BASH_REMATCH[4]}")"
+     if [[ "$planner_code" == d0 ]]; then
+       echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
+       exit 2
+@@ -37,18 +45,23 @@
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" \
+       --global-route "$planner_code" "$goal_code" "$escape_code" ;;
+   ne[0-9]|ne1[0-2])
+-    if [[ "$#" -eq 3 && ( "$1" == --auto-goal || "$1" == --fixed-route ) ]]; then
+-      set -- "$1" "$2" "$(map_name "$3")"
++    if [[ "$#" -ge 2 && "$#" -le 3 && ( "$1" == --auto-goal || "$1" == --fixed-route ) ]]; then
++      escape_args=("$1" "$(goal_name "$2")")
++      if [[ "$#" -eq 3 ]]; then
++        escape_args+=("$(map_name "$3")")
++      fi
++      set -- "${escape_args[@]}"
+     fi
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
+   d[1-9]|d1[01])
+     scene="$(map_name "${1:-map2}")"
++    goal_code="$(goal_name "${2:-goal0}")"
+     if [[ "$#" -gt 2 || ( "$scene" != static && "$scene" != conversations ) ||
+-          ( "${2:-goal}" != goal && "${2:-goal}" != goal1 && "${2:-goal}" != goal2 ) ]]; then
+-      echo 'Usage: bash scripts/run_simulation.sh d1..d11 [map2|map3] [goal|goal1|goal2]' >&2
++          ( "$goal_code" != goal && "$goal_code" != goal1 && "$goal_code" != goal2 ) ]]; then
++      echo 'Usage: bash scripts/run_simulation.sh d1..d11 [map2|map3] [goal0|goal1|goal2]' >&2
+       exit 2
+     fi
+-    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" --global-route "$mode" "${2:-goal}" ;;
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" --global-route "$mode" "$goal_code" ;;
+   d0)
+     echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
+     exit 2 ;;
+@@ -60,5 +73,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: map1..map6, ne0..ne12, d1..d11, neN-dN-mapX-goal, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: map1..map6, ne0..ne12, d1..d11, nea-db-mapc-goald, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac

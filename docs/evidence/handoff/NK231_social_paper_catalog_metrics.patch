@@ -1,0 +1,1171 @@
+--- a/README.md
++++ b/README.md
+@@ -1111,6 +1111,51 @@
+ - Hướng dẫn mở bản ghi và đọc các lớp hiển thị. [Phát lại mô phỏng](docs/PHAT_LAI_MO_PHONG.md).
+ 
+ ## 6. Thuật toán thực sự có trong dự án và nguồn gốc
++
++### Đánh giá offline và danh mục 30 nghiên cứu bổ sung
++
++Danh mục `sp01`–`sp30` ghi nguồn, trạng thái kiểm chứng và kế hoạch các lô tiếp theo.
++Các mục `sp` hiện ở giai đoạn nghiên cứu. [Danh mục và kế hoạch](docs/references/SOCIAL_PAPER_CATALOG.md).
++
++Bộ đo lấy pose Gazebo đã ghi trong `world_frames.jsonl` cùng metadata
++`scene.json`. `goals.jsonl` và `perception.jsonl` cung cấp goal và vùng trò
++chuyện khi hiện diện. Lệnh dưới đây đọc một lượt có sẵn và in JSON.
++
++```bash
++cd ~/three-robot-rescue
++PYTHONPATH="$PWD/social_navigation_planner${PYTHONPATH:+:$PYTHONPATH}" \
++  python3 scripts/analyze_social_recording.py --session recordings/TEN_BAN_GHI
++```
++
++| Chỉ số | Cách tính |
++|---|---|
++| Xâm phạm vùng cá nhân | Tâm robot cách tâm ít nhất một người dưới `--personal-distance-m`, mặc định 1,2 m. |
++| Xâm phạm vùng trò chuyện | Đĩa robot bán kính `--robot-radius-m`, mặc định 0,15 m, chạm hoặc nằm trong biên nhóm quan sát. |
++| Số lần và tỷ lệ xâm phạm | Đếm khoảng liên tục quan sát được. Cộng thời gian xâm phạm và chia cho thời gian đủ dữ liệu, theo từng robot. |
++| Khoảng cách tối thiểu | Nhỏ nhất giữa tâm robot và tâm người tại các mẫu có pose hợp lệ. |
++| Quỹ đạo và thời gian | Cộng đoạn XY giữa các mẫu hợp lệ. Thời gian di chuyển dùng tốc độ đoạn trên 0,01 m/s, chỉnh bằng `--moving-speed-mps`. |
++| Hoàn thành goal | Tỷ lệ lần chọn goal có leader vào bán kính `--goal-tolerance-m`, mặc định 0,2 m, trên số lần có mẫu leader. Báo thêm thời gian từ lúc chọn tới lần vào đầu tiên. |
++
++Mặc định `--conversation-source camera` dùng các polygon có nhãn
++`facing_group` trong bản ghi, gồm phần đệm mà marker đã thể hiện. Mỗi ảnh
++chụp vùng được giữ theo thời điểm nhận trong tối đa `--max-region-age-s`
++(mặc định 1 s). Lựa chọn `--conversation-source authored` dùng hình chữ
++nhật tham chiếu lưu trong `scene.json` của lượt chạy để so các bộ điều khiển
++với cùng vùng. Hai nguồn có ý nghĩa khác nhau, vì bỏ sót nhận diện có thể
++làm giảm số xâm phạm đo từ camera. Cả hai là xấp xỉ vùng trò chuyện dùng
++đánh giá, trong đó dữ liệu đặt sẵn có thể không trùng O-space thực tế.
++
++Phép đo lấy trạng thái đầu mỗi khoảng mẫu và ngắt tại lần reset hoặc
++khoảng gián đoạn quá `--max-gap-s` (mặc định 0,5 s). Báo cáo có độ phủ và
++dùng `null` cho tỷ lệ thiếu cơ sở tính. Tỷ lệ goal dựa trên quan sát tại
++mẫu và nên so giữa các lượt có cùng thời hạn quan sát. Các ngưỡng là lựa
++chọn đánh giá của dự án, dựa trên hướng phân biệt an toàn, thoải mái và
++chuẩn mực trong [bài tổng quan sp30](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/).
++
++```bash
++cd ~/three-robot-rescue
++python3 -m pytest -q -p no:cacheprovider scripts/tests/test_social_benchmark.py
++```
+ 
+ ### Bảng thống kê công trình và thuật toán
+ 
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8751,3 +8751,19 @@
+ thiếu lịch sử. Tại capture3,154s cả3người có tọa độmap. Chưa đo sai số so với
+ pose thực và chưa xác nhận giải quyết mọi lỗi nhận diện. Minh chứng tại
+ [summary](docs/evidence/2026-11-29/camera_pipeline_once/summary.json).
++
++## Bộ đo offline dùng chung cho đối chiếu điều hướng xã hội — 29/11/2026
++
++Trước đây replay cung cấp dữ liệu quan sát theo thời gian và công cụ chẩn
++đoán từng sự kiện. Bước này thêm phép đo thống nhất theo từng robot và goal
++để so lượt chạy bằng dữ liệu Gazebo đã ghi. Báo cáo JSON gồm số lần, thời
++gian và tỷ lệ xâm phạm vùng cá nhân/vùng trò chuyện, khoảng cách tâm
++người–robot tối thiểu, chiều dài quỹ đạo, thời gian chuyển động và tỷ lệ
++hoàn thành goal quan sát được của leader. Phương pháp tham khảo cách tách
++các yêu cầu xã hội trong [bài tổng quan sp30](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/).
++
++Nguồn vùng có thể là marker camera hoặc vùng tham chiếu lưu trong cảnh.
++Tỷ lệ thời gian dựa trên khoảng có dữ liệu và báo rõ độ phủ. Các ca số học
++và fixture bản ghi đạt 6/6. Chưa chấm bản ghi thật hoặc benchmark. Các vùng
++là xấp xỉ dùng để đánh giá. Khoảng cách nhỏ nhất lấy giữa tâm tại mẫu,
++còn tỷ lệ goal đo việc vào vùng dung sai theo pose leader đã ghi.
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -7,6 +7,20 @@
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++### Mới nhất NK231 — danh mục 30 nghiên cứu và bộ đo offline
++
++Danh mục `sp01`–`sp30` và kế hoạch lô tại
++[docs/references/SOCIAL_PAPER_CATALOG.md](docs/references/SOCIAL_PAPER_CATALOG.md).
++Mã nằm trong `social_navigation_planner.social_benchmark`. Các ứng viên
++đang ở bước tra cứu nguồn. `sp29` chưa có nguồn đúng, `sp13` mới có nguồn
++liên quan, các policy học chưa xác minh checkpoint chạy được.
++
++Bộ đo offline đọc `scene.json`, `world_frames.jsonl` và dùng goal/vùng từ
++`goals.jsonl`, `perception.jsonl` nếu hiện diện. Lệnh và ngưỡng ở README mục 6.
++Dùng vùng tham chiếu đã lưu trong cảnh để so nhiều controller với cùng biên.
++Pytest mới đạt 6 ca. Chưa chạy trên bản ghi thật, build hoặc Gazebo.
++[Chi tiết bàn giao](docs/evidence/handoff/LATEST.md).
+ 
+ ### Mới nhất NK230 — báo cáo ngắn gọn Đã làm gì / Chưa làm gì cho người dùng
+ 
+@@ -11327,3 +11341,26 @@
+ và cập nhật `LATEST.md`. Chỉ sửa quy trình/tài liệu, không sửa code nguồn,
+ không chạy build/pytest/Gazebo và không commit/push.
+ `README_BAO_CAO_TIEN_DO.md` giữ nguyên nội dung kỹ thuật hiện có.
++
++### NK231 — 29/11/2026 — Chuẩn hóa nghiên cứu vùng xã hội và thêm bộ đo offline
++
++Người dùng chốt bước 1 của bộ 30 bài. Đã lưu danh sách nguyên văn, tra nguồn
++chính, tạo catalog `sp01`–`sp30` với 10 ứng viên toán, 16 mục cần upstream
++và 4 tài liệu tổng quan/đánh giá. `sp04` có mô hình skew-normal theo bài gốc.
++`sp13` đang có nguồn liên quan, `sp29` chưa tìm thấy bài đúng tiêu đề.
++Tài liệu catalog nêu lộ trình hình học/SFM/ORCA, MPC/CBF/NOD/Safe Zone và
++các policy học cần xác minh repo cùng checkpoint.
++
++Đã thêm `social_benchmark/metrics.py`, adapter `scripts/analyze_social_recording.py`
++và unit test `scripts/tests/test_social_benchmark.py`. Bộ đo báo xâm phạm
++vùng cá nhân/vùng trò chuyện, khoảng cách tâm tối thiểu, quãng đường,
++thời gian chuyển động và tỷ lệ goal quan sát được. Tách epoch, bỏ khoảng
++hở và ghi độ phủ. Vùng trò chuyện dùng nguồn camera đã ghi hoặc vùng tham
++chiếu đã lưu trong cảnh. Ngưỡng và ý nghĩa giới hạn ở README mục 6.
++
++Backup `backups/20261129_114430_997278_nk231_social_paper_catalog_metrics`
++đã verify 1216 file. Lệnh `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider scripts/tests/test_social_benchmark.py`
++exit 0, 6 ca đạt. Chưa build, chạy Gazebo, chấm bản ghi thật hoặc chạy
++benchmark. Chưa triển khai controller `sp` hoặc xác minh khả năng chạy
++của policy học. Thay đổi trong lượt này tập trung vào catalog, phân tích
++và tài liệu. Patch và báo cáo ở `docs/evidence/handoff/`.
+--- /dev/null
++++ b/docs/references/30_social_multi_robot_papers.md
+@@ -0,0 +1,40 @@
++--- DANH SÁCH 30 BÀI BÁO ---
++Nhóm 1 (Hình học / Truyền thống):
++1. An Approach of Social Navigation Based on Proxemics for Crowded Environments of Humans and Robots (Micromachines MDPI, 2021) — Proxemic Gaussian Costmaps + A* + ORCA + Social Momentum.
++2. A Framework for Cooperative Human-Aware Navigation and Multi-Robot Systems (EPFL / IEEE ICRA) — điều phối đa robot tôn trọng O-space của F-formations.
++3. Human-Aware Robot Navigation: A Survey (Robotics and Autonomous Systems).
++4. Learning Human–Robot Proxemics Models from Experimental Data (Electronics MDPI, 2025) — KDE học vùng xã hội bất đối xứng + Social Cost Layer.
++5. Evolution of Socially-Aware Robot Navigation (Electronics MDPI, 2023) — Survey Adaptive Potential Functions & Modified SFM.
++6. SRL-ORCA: A Socially Aware Multi-Agent Mapless Navigation Algorithm in Complex Dynamic Scenes (IEEE RA-L, 2023) — ORCA + Mapless RL.
++7. Reciprocal n-Body Collision Avoidance (Springer Tracts in Advanced Robotics) — ORCA gốc.
++8. A Social Force Model for Multi-Agent Systems With Application to Robots Traversal in Cluttered Environments (arXiv / IEEE, 2024) — Modified SFM + lọc dữ liệu cảm biến nén.
++9. Robot Companion: A Social-Force Based Approach with Human Awareness-Navigation in Crowded Environments (IEEE).
++10. Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation (Frontiers in Robotics and AI, 2026).
++
++Nhóm 2 (MARL & GNN / Transformer):
++11. SAMARL: Multi-Robot Cooperative Socially-Aware Navigation Using MARL (IEEE ICRA, 2024) — MAPPO + Spatial-Temporal Transformer, Dec-POSMDP.
++12. Hyper-SAMARL: Hypergraph-based Coordinated Task Allocation and Socially-aware Navigation (IEEE ICRA, 2025).
++13. HAMRON: Human-Aware Multi-Robot Navigation in Constrained Environments Using MARL (IEEE ICRA, 2026) — 1D CNN + GAT + Gumbel-Softmax.
++14. CADRL: Decentralized Noncommunicating Multiagent Collision Avoidance with Deep RL (IEEE ICRA, 2017).
++15. SA-CADRL: Socially Aware Motion Planning with Deep RL (IEEE IROS, 2017).
++16. SARL: Crowd-Robot Interaction with Attention-Based Deep RL (IEEE ICRA, 2019).
++17. DS-RNN: Decentralized Structural-RNN for Robot Crowd Navigation with Deep RL (IEEE ICRA, 2021).
++18. Intention Aware Robot Crowd Navigation with Attention-Based Interaction Graph (IEEE ICRA, 2023).
++19. HEIGHT: Heterogeneous Interaction Graph Transformer (arXiv / IEEE, 2024).
++20. Distributed Multi-Robot Collision Avoidance via Deep RL for Navigation in Complex Scenarios (IJRR, 2020).
++21. Reinforcement Learned Distributed Multi-Robot Navigation With RVO Shaped Rewards (IEEE RA-L, 2022).
++22. Intrinsic-Motivation Multi-Robot Social Formation Navigation with RL (arXiv, 2025).
++
++Nhóm 3 (MPC, Game Theory & Diffusion):
++23. Multi-Robot Navigation in Social Mini-Games: Definitions, Taxonomy, and Algorithms (arXiv, 2025–2026) — Game-Theoretic, social-ORCA, social-iMPC-DR, CBF.
++24. MRRD: Diffusion for Long-Horizon Multi-Robot Path Planning in Human Environments (arXiv, 2026) — CBS + Diffusion.
++25. Opinion-Driven Decision-Making for Multi-Robot Navigation through Narrow Corridors (KAUST / IEEE, 2025) — Nonlinear Opinion Dynamics (NOD) + Game Theory.
++26. NaviDIFF: Human-Robot Cooperative Distribution Coupling for Hamiltonian-Constrained Social Navigation (IEEE ICRA, 2025).
++27. DR-MPC: Deep Residual Model Predictive Control for Real-world Social Navigation (IEEE RA-L, 2025).
++
++Nhóm 4 (MHMR & Phân chia không gian / Đánh giá):
++28. Safe and Socially Aware Multi-Robot Coordination in Multi-Human Social Care Settings (UKAIR / arXiv, 2025).
++29. Safe Zones Around Co-Located Humans for Multi-Robot Path Planning (arXiv / IEEE, 2024).
++30. Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation (Sensors MDPI, 2024).
++
++Repo tham khảo trong tài liệu: `Shuijing725/awesome-robot-social-navigation`, `samarl` (Purdue University).
+\ No newline at end of file
+--- /dev/null
++++ b/docs/references/SOCIAL_PAPER_CATALOG.md
+@@ -0,0 +1,51 @@
++# Danh mục nghiên cứu vùng xã hội và đa robot
++
++Danh sách gốc được lưu nguyên văn trong [30_social_multi_robot_papers.md](30_social_multi_robot_papers.md). Mã `sp01`–`sp30` nằm trong `social_navigation_planner.social_benchmark.catalog`, có namespace riêng với Paper1–8.
++
++Kiểm chứng bước đầu ngày 29/11/2026. **Có nguồn** nghĩa là đã tìm được bài, trang tác giả hoặc kho chính thức. **Có nguồn liên quan** nghĩa là nguồn xác nhận tên phương pháp, còn bản xuất bản đúng như mô tả cần kiểm tra tiếp. **Chưa phân giải** nghĩa là chưa tìm được đúng tài liệu gốc. Trường DOI và tác giả để trống nếu chưa ghi nhận trực tiếp. Link repo hoặc mô tả checkpoint là bằng chứng về sự công bố, chưa xác nhận tương thích hay chạy được trong dự án.
++
++| Mã | Phân loại ban đầu | Kiểm chứng và điều cần làm | Nguồn chính / mã nguồn |
++|---|---|---|---|
++| sp01 | `math_candidate` | Có nguồn. Publisher describes symmetric Gaussian proxemics, ORCA and Social Momentum with A*. Equations/parameters not yet ported. | [Nguồn 1](https://www.mdpi.com/2072-666X/12/2/193) |
++| sp02 | `math_candidate` | Có nguồn. Primary EPFL title includes Navigation and Coordination ... in Social Environments. Confirm proceedings/year and equations before implementation. | [Nguồn 1](https://graphsearch.epfl.ch/en/publication/8adde826-c112-4dd4-ad1d-1d6c47039d26) |
++| sp03 | `survey_or_metric` | Có nguồn. Publisher record identifies the 2013 survey. No controller implementation planned. | [Nguồn 1](https://www.sciencedirect.com/science/article/abs/pii/S0921889013001048) |
++| sp04 | `math_candidate` | Có nguồn. Correction: publisher learns skew-normal proxemic models from experimental data. KDE is not a verified replacement for that model. Dataset/fit parameters required. | [Nguồn 1](https://www.mdpi.com/2079-9292/14/18/3704), [Repo](https://github.com/Q-Y-Yang/human-robot-proxemics-models) |
++| sp05 | `survey_or_metric` | Có nguồn. Publisher review of socially aware navigation. Use as a reference for model selection and evaluation. | [Nguồn 1](https://www.mdpi.com/2079-9292/12/7/1570) |
++| sp06 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2306.10477) |
++| sp07 | `math_candidate` | Có nguồn. ORCA author page identifies reciprocal half-responsibility and linear programming. Omni conversion and human reciprocity assumptions require review. | [Nguồn 1](https://gamma-web.iacs.umd.edu/ORCA/) |
++| sp08 | `math_candidate` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2409.10049) |
++| sp09 | `math_candidate` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://www.iri.upc.edu/groups/lrobots/robot_companion/iros2013.php) |
++| sp10 | `survey_or_metric` | Có nguồn. Taxonomy paper found. No controller implementation planned. | [Nguồn 1](https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2026.1800762/full) |
++| sp11 | `learning_needs_upstream` | Có nguồn. Purdue SAMARL project page found. Exact source repository, checkpoint and license remain unresolved. | [Nguồn 1](https://sites.google.com/view/samarl) |
++| sp12 | `learning_needs_upstream` | Có nguồn. Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and upstream. | [Nguồn 1](https://arxiv.org/abs/2409.11561) |
++| sp13 | `learning_needs_upstream` | Có nguồn liên quan. Inria report identifies HAMRON and says ICRA2026 submission was under review. Exact final title/publication and checkpoint unverified. | [Nguồn 1](https://prod-rex-app.inria.fr/rapportsactivite/RA2025/chroma/CHROMA-RA-2025.pdf), [Nguồn 2](https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf) |
++| sp14 | `learning_needs_upstream` | Có nguồn. Repository identifies CADRL. Maintenance and trained-weight compatibility need checking. | [Nguồn 1](https://github.com/ChanganVR/CADRL), [Repo](https://github.com/ChanganVR/CADRL) |
++| sp15 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://dspace.mit.edu/entities/publication/40cc27c7-f893-423d-a4c4-8672688b430b) |
++| sp16 | `learning_needs_upstream` | Có nguồn. Primary title adds Crowd-aware Robot Navigation. CrowdNav upstream found; checkpoint bytes/config have not been verified. | [Nguồn 1](https://arxiv.org/abs/1809.08835), [Repo](https://github.com/vita-epfl/CrowdNav) |
++| sp17 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2011.04820), [Repo](https://github.com/Shuijing725/CrowdNav_DSRNN) |
++| sp18 | `learning_needs_upstream` | Có nguồn. Upstream README reports pretrained predictor links. Predictor weights alone do not verify a navigation-policy checkpoint. | [Nguồn 1](https://arxiv.org/abs/2203.01821), [Repo](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph) |
++| sp19 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2411.12150) |
++| sp20 | `learning_needs_upstream` | Có nguồn. Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR metadata needs confirmation. | [Nguồn 1](https://arxiv.org/abs/1808.03841) |
++| sp21 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2203.10229) |
++| sp22 | `learning_needs_upstream` | Có nguồn. Primary title adds Coordinated Exploration. Supplied RL detail and executable upstream need inspection. | [Nguồn 1](https://arxiv.org/abs/2512.13293) |
++| sp23 | `math_candidate` | Có nguồn. Author project, preprint and journal version found. Port and evaluate each selected variant separately. | [Nguồn 1](https://arxiv.org/abs/2508.13459), [Nguồn 2](https://link.springer.com/article/10.1007/s10514-026-10251-w) |
++| sp24 | `learning_needs_upstream` | Có nguồn. Primary title is Diffusion for Long-Horizon Multi-Robot Path Planning in Human-Shared Environments. Preprint confirms MRRD and conflict-based search. Public checkpoint remains unverified. | [Nguồn 1](https://arxiv.org/abs/2607.09911) |
++| sp25 | `math_candidate` | Có nguồn. Primary KAUST manuscript found. Publication metadata and equations need full extraction. | [Nguồn 1](https://repository.kaust.edu.sa/server/api/core/bitstreams/4c3c4984-1b04-4fac-b724-d0073a850ae3/content) |
++| sp26 | `learning_needs_upstream` | Có nguồn. Project and IEEE title found without NaviDIFF prefix. No executable checkpoint verified. | [Nguồn 1](https://sites.google.com/view/NaviDIFF), [Nguồn 2](https://ieeexplore.ieee.org/document/11128561/) |
++| sp27 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2410.10646), [Nguồn 2](https://machinelearning.apple.com/research/dr-mpc-deep-residual) |
++| sp28 | `math_candidate` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2507.02521) |
++| sp29 | `math_candidate` | Chưa phân giải. Exact requested title not found. Related Mapping Safe Zones for Co-located Human-UAV Interaction (arXiv2409.01768) concerns aerial robots and is not substituted. | — |
++| sp30 | `survey_or_metric` | Có nguồn. Review supports distinguishing safety, comfort, social norms and contextual evaluation. Concrete metrics/thresholds here are project engineering definitions. | [Nguồn 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/) |
++
++Nguồn để tra cứu thêm gồm [awesome-robot-social-navigation](https://github.com/Shuijing725/awesome-robot-social-navigation) và [trang nhóm SAMARL của Purdue](https://sites.google.com/view/samarl). Trang SAMARL dẫn bài và kết quả, còn kho mã và checkpoint chính thức của `sp11` vẫn cần xác minh. Các model dự báo GST được mô tả ở README của `sp18` chỉ xác nhận khả năng có trọng số cho bộ dự báo. Trọng số policy điều hướng vẫn cần xác minh.
++
++## Kế hoạch triển khai theo lô
++
++| Lô | Mã dự kiến | Cách làm và điều kiện đánh giá |
++|---|---|---|
++| 1. Hình học, SFM, ORCA | `sp07`, `sp01`, `sp08`, `sp09`, sau đó `sp02`, `sp04` | Port ORCA làm mốc, rồi ghép proxemic cost và lực xã hội từng phương án. Kiểm tra nửa mặt phẳng vận tốc, lực tổng, giới hạn omni và đường cắt giữa nhóm bằng test số học. `sp02` cần trích phương trình điều phối từ bài. `sp04` cần xác nhận dữ liệu hoặc tham số skew-normal công bố. |
++| 2. MPC, CBF, NOD, Safe Zone | `sp23`, `sp25`, `sp28`, `sp29` | Tách policy cụ thể trong mini-game thành cấu hình có nguồn. Đối chiếu ràng buộc MPC/CBF và luật quyết định ở hành lang. Đọc kỹ mô hình phối hợp trong môi trường chăm sóc của `sp28`. Tạm treo `sp29` đến khi có nguồn đúng và định nghĩa dùng được cho robot mặt đất. |
++| 3 trở lên. Các policy học | `sp06`, `sp11`–`sp22`, `sp24`, `sp26`, `sp27` | Ưu tiên kiểm tra repo của `sp14`, `sp16`, `sp17`, `sp18`. Ghim revision, giấy phép, môi trường phụ thuộc, cấu hình vào/ra, link checkpoint policy và SHA-256. Chạy inference offline trên fixture khi được phép. Khi có trọng số tương thích, tạo adapter riêng và đo suy luận trên cùng máy. Bài chỉ có bài báo hoặc chỉ có weights bộ dự báo giữ trạng thái nghiên cứu. |
++| Tài liệu đánh giá | `sp03`, `sp05`, `sp10`, `sp30` | Dùng cho lựa chọn tình huống, định nghĩa số đo và giải thích giới hạn. |
++
++Adapter ở các lô sau cần khai báo bản đồ, quan sát, đơn vị trạng thái và lệnh vận tốc trước khi thử trên ba robot omni. Một policy học cho một robot trong đám đông cần ghi rõ phần chuyển sang nhiều robot. Khi so sánh controller, giữ map, goal, điều kiện ban đầu, seed, giới hạn xe, cảm biến và thời lượng quan sát giống nhau. Báo các số đo theo từng lượt, kèm độ phủ dữ liệu và cấu hình. Chỉ đề xuất ghép thành phần vào hệ thống chính khi có so sánh lặp và nêu rõ đánh đổi về hoàn thành goal, khoảng cách và xâm phạm xã hội.
+--- /dev/null
++++ b/scripts/analyze_social_recording.py
+@@ -0,0 +1,182 @@
++#!/usr/bin/env python3
++"""Compute social metrics from an existing replay and print a JSON report."""
++import argparse
++import json
++import math
++from pathlib import Path
++
++from recording_names import resolve_recording
++from social_navigation_planner.social_benchmark.metrics import Options, evaluate, point
++
++
++def records(path):
++    with path.open() as stream:
++        for line_number, line in enumerate(stream, 1):
++            if not line.endswith('\n'):
++                break  # The recorder may still be writing the final row.
++            if not line.strip():
++                continue
++            try:
++                yield json.loads(line)
++            except json.JSONDecodeError as error:
++                raise ValueError(f'{path.name}:{line_number}: {error.msg}') from error
++
++
++def frame_key(row):
++    epoch, timestamp = row.get('epoch', 0), row['t']
++    if not isinstance(epoch, int) or epoch < 0 or not math.isfinite(timestamp) or timestamp < 0:
++        raise ValueError('Replay rows need a nonnegative epoch and finite simulation time')
++    return epoch, timestamp
++
++
++def conversation_snapshot(row):
++    regions = row.get('regions')
++    if not isinstance(regions, list):
++        return None
++    result = []
++    for region in regions:
++        label = region.get('label', '').splitlines()
++        if not label or label[0].strip().lower() == 'vùng xã hội':
++            return None  # A generic outline cannot be classified reliably.
++        if label[0].strip().lower() == 'facing_group':
++            vertices = [point(p) for p in region.get('points', [])]
++            if len(set(vertices)) < 3 or None in vertices:
++                return None
++            result.append({'polygon': vertices})
++    return result
++
++
++def authored_conversation_regions(scene):
++    zones = scene.get('evaluation_map', {}).get('zones')
++    if not isinstance(zones, list):
++        return None
++    result = []
++    for zone in zones:
++        activity = zone.get('activity', '')
++        if ('conversation' not in activity and
++                zone.get('name') not in {'near_pair', 'talk_group', 'far_pair'}):
++            continue
++        center, size = point(zone.get('center')), point(zone.get('size'))
++        if center is None or size is None or min(size) <= 0:
++            return None
++        x, y = center
++        w, h = size[0] / 2, size[1] / 2
++        result.append({'polygon': [(x-w, y-h), (x+w, y-h), (x+w, y+h), (x-w, y+h)]})
++    return result
++
++
++def measured_humans(objects, poses):
++    """Use one measured representation of each person, preferring contact poses."""
++    humans = {name: None for name, spec in objects.items() if spec.get('kind') == 'human'}
++    for name, spec in objects.items():
++        if spec.get('kind') == 'actor' and spec.get('proxy') in humans:
++            humans[spec['proxy']] = name
++    result = {}
++    complete = True
++    for name, actor in humans.items():
++        pose = poses.get(name)
++        if pose is None:
++            pose = poses.get(actor)
++        xy = point(pose)
++        if xy is None or len(pose) < 3 or not math.isfinite(pose[2]):
++            complete = False
++        elif pose[2] >= -1.0:
++            result[name] = xy
++    return result, complete
++
++
++def analyze(folder, *, region_source='camera', max_region_age_s=1.0, options=None):
++    if region_source not in {'camera', 'authored'}:
++        raise ValueError('Unknown conversation region source')
++    if not math.isfinite(max_region_age_s) or max_region_age_s <= 0:
++        raise ValueError('max_region_age_s must be finite and positive')
++    folder = resolve_recording(folder)
++    scene = json.loads((folder / 'scene.json').read_text())
++    objects = scene['objects']
++    robot_names = [name for name, spec in objects.items() if spec.get('kind') == 'robot']
++    if not robot_names:
++        raise ValueError('scene.json has no robot metadata')
++    if options is None:
++        options = Options(leader=scene.get('leader', 'robot3'))
++    if options.leader not in robot_names:
++        raise ValueError(f'Leader {options.leader} is absent from scene metadata')
++
++    frames = {}
++    for row in records(folder / 'world_frames.jsonl'):
++        # Paused Gazebo can record the same simulation timestamp repeatedly.
++        frames[frame_key(row)] = row['objects']
++    if not frames:
++        raise ValueError('No complete world frames')
++
++    social = folder / 'perception.jsonl'
++    snapshots = {}
++    if region_source == 'camera' and social.is_file():
++        for row in records(social):
++            if row.get('kind') == 'social':
++                snapshots[frame_key(row)] = conversation_snapshot(row)
++    events = iter(sorted(snapshots.items()))
++    event = next(events, None)
++    latest = None
++    authored = authored_conversation_regions(scene) if region_source == 'authored' else None
++    samples = []
++    for (epoch, timestamp), raw_objects in sorted(frames.items()):
++        while event is not None and event[0] <= (epoch, timestamp):
++            latest = event
++            event = next(events, None)
++        regions = authored
++        if latest is not None:
++            (event_epoch, event_time), polygons = latest
++            if event_epoch == epoch and timestamp - event_time <= max_region_age_s:
++                regions = polygons
++        poses = {obj['name']: obj['p'] for obj in raw_objects}
++        humans, complete = measured_humans(objects, poses)
++        samples.append(dict(epoch=epoch, t=timestamp, humans=humans, humans_complete=complete,
++                            regions=regions, robots={name: poses.get(name) for name in robot_names}))
++
++    goal_path = folder / 'goals.jsonl'
++    goals = {}
++    if goal_path.is_file():
++        for goal in records(goal_path):
++            if goal.get('source') != 'retained_after_clock_reset':
++                # A second selection at the same simulated instant supersedes the first.
++                goals[frame_key(goal)] = goal
++    result = evaluate(samples, goals.values(), options)
++    result.update(recording=str(folder), world=scene.get('world'),
++                  backend=scene.get('navigation_backend'), escape_planner=scene.get('escape_planner'),
++                  conversation_source=region_source,
++                  max_region_age_s=max_region_age_s if region_source == 'camera' else None,
++                  authored_zone_snapshot_source=(scene.get('evaluation_map', {}).get('snapshot_source')
++                                                if region_source == 'authored' else None),
++                  input_samples=len(samples), goals_stream_present=goal_path.is_file(),
++                  conversation_snapshots=len(snapshots))
++    return result
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--session', required=True, type=Path)
++    parser.add_argument('--conversation-source', choices=('camera', 'authored'), default='camera')
++    parser.add_argument('--max-region-age-s', type=float, default=1.0)
++    parser.add_argument('--personal-distance-m', type=float, default=1.2)
++    parser.add_argument('--robot-radius-m', type=float, default=0.15)
++    parser.add_argument('--goal-tolerance-m', type=float, default=0.2)
++    parser.add_argument('--max-gap-s', type=float, default=0.5)
++    parser.add_argument('--moving-speed-mps', type=float, default=0.01)
++    parser.add_argument('--leader', help='Override the leader stored in scene.json')
++    args = vars(parser.parse_args())
++    session = args.pop('session')
++    region_source = args.pop('conversation_source')
++    max_region_age_s = args.pop('max_region_age_s')
++    try:
++        session = resolve_recording(session)
++        if args['leader'] is None:
++            args['leader'] = json.loads((session / 'scene.json').read_text()).get('leader', 'robot3')
++        result = analyze(session, region_source=region_source, max_region_age_s=max_region_age_s,
++                         options=Options(**args))
++        print(json.dumps(result, indent=2, allow_nan=False))
++    except (OSError, ValueError, KeyError, TypeError) as error:
++        parser.exit(2, f'Evaluation failed: {error}\n')
++
++
++if __name__ == '__main__':
++    main()
+--- /dev/null
++++ b/scripts/tests/test_social_benchmark.py
+@@ -0,0 +1,100 @@
++"""Numerical checks and small replay fixtures for the offline metrics."""
++import json
++from pathlib import Path
++import sys
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'social_navigation_planner')]
++from analyze_social_recording import analyze
++from social_navigation_planner.social_benchmark.catalog import get_paper, papers, require_controller
++from social_navigation_planner.social_benchmark.metrics import Options, evaluate, polygon_distance
++
++
++SQUARE = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
++
++
++def sample(t, x, *, epoch=0, regions=None, humans_complete=True):
++    return dict(t=t, epoch=epoch, robots={'robot3': (x, .5)},
++                humans={'p': (.5, .5)}, regions=regions, humans_complete=humans_complete)
++
++
++def test_polygon_distance_interior_and_exterior():
++    assert polygon_distance((.5, .5), SQUARE) == 0
++    assert polygon_distance((1, 1), SQUARE) == 0
++    assert polygon_distance((2, 2), SQUARE) == pytest.approx(2 ** .5)
++    assert polygon_distance((-.125, .5), SQUARE) == pytest.approx(.125)
++
++
++def test_exposure_counts_unions_and_movement_in_simulation_time():
++    zones = [{'polygon': SQUARE}] * 2
++    samples = [sample(t, x, regions=zones) for t, x in
++               [(0, -.125), (.25, .5), (.5, 2), (.75, .5), (1, .5)]]
++    results = evaluate(samples, options=Options(personal_distance_m=.7))['robots']['robot3']
++    assert results['personal']['observed_episodes'] == 2
++    assert results['personal']['intrusion_s'] == .75
++    assert results['conversation']['observed_episodes'] == 2
++    assert results['conversation']['time_fraction'] == .75
++    assert results['min_human_center_distance_m'] == 0
++    assert results['path_length_m'] == pytest.approx(3.625)
++    assert results['moving_time_s'] == .75
++
++
++def test_unknown_intervals_and_resets_do_not_supply_safe_time_or_movement():
++    samples = [sample(0, .5, humans_complete=False), sample(.25, .5),
++               sample(2, .5, regions=[]), sample(0, 2, epoch=1), sample(.25, 2, epoch=1)]
++    results = evaluate(samples)['robots']['robot3']
++    assert results['personal']['observable_s'] == .25
++    assert results['personal']['time_fraction'] == 0
++    assert results['conversation']['observable_s'] == 0
++    assert results['conversation']['time_fraction'] is None
++    assert results['excluded_time_s'] == 1.75
++    assert results['path_length_m'] == 0
++
++
++def test_goal_success_uses_selection_windows_and_first_reach():
++    samples = [sample(t, x) for t, x in [(0, 0), (.25, 1), (.5, 3), (.75, 3)]]
++    goals = [dict(t=0, xy=[1, .5]), dict(t=.4, xy=[0, .5]), dict(t=2, xy=[3, .5])]
++    result = evaluate(samples, goals)
++    assert result['goal_success_rate'] == .5
++    assert result['evaluated_goals'] == 2
++    assert [row['completed'] for row in result['missions']] == [True, False, None]
++    assert result['missions'][0]['time_to_goal_s'] == .25
++    assert result['missions'][1]['final_goal_error_m'] == 3
++
++
++def test_recording_adapter_uses_measured_poses_and_clears_camera_region(tmp_path):
++    scene = {'objects': {'robot3': {'kind': 'robot'}, 'person': {'kind': 'human'},
++                         'hidden': {'kind': 'human'}, 'skin': {'kind': 'actor', 'proxy': 'person'}},
++             'leader': 'robot3', 'evaluation_map': {'zones': [
++                 {'name': 'near_pair', 'center': [.5, .5], 'size': [1, 1]}]}}
++    (tmp_path / 'scene.json').write_text(json.dumps(scene))
++    frames = [dict(t=t, objects=[dict(name=name, p=pose) for name, pose in
++                  [('robot3', [.5, .5, 0]), ('person', [2, .5, 0]),
++                   ('skin', [.5, .5, 0]), ('hidden', [.5, .5, -50])]]) for t in [0, .25, .5, .75]]
++    social = [dict(t=0, kind='social', regions=[dict(label='facing_group\nsource', points=SQUARE)]),
++              dict(t=.25, kind='social', regions=[])]
++    for name, rows in [('world_frames.jsonl', frames), ('perception.jsonl', social)]:
++        (tmp_path / name).write_text(''.join(json.dumps(row)+'\n' for row in rows) + '{"unfinished":')
++    (tmp_path / 'goals.jsonl').write_text('{"t":0,"xy":[0.5,0.5]}\n')
++    report = analyze(tmp_path, max_region_age_s=.1)
++    robot = report['robots']['robot3']
++    assert robot['conversation']['intrusion_s'] == .25
++    assert robot['conversation']['observable_s'] == .5
++    assert robot['min_human_center_distance_m'] == 1.5
++    assert report['goal_success_rate'] == 1
++    authored = analyze(tmp_path, region_source='authored')['robots']['robot3']
++    assert authored['conversation']['time_fraction'] == 1
++
++
++def test_catalog_categories_and_runtime_boundary():
++    entries = papers()
++    assert [entry['id'] for entry in entries] == [f'sp{i:02}' for i in range(1, 31)]
++    assert [entry['number'] for entry in entries if entry['category'] == 'math_candidate'] == [1, 2, 4, 7, 8, 9, 23, 25, 28, 29]
++    assert [entry['number'] for entry in entries if entry['category'] == 'survey_or_metric'] == [3, 5, 10, 30]
++    assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 16
++    assert get_paper('sp29')['primary_sources'] == []
++    assert all(not entry['runtime_enabled'] for entry in entries)
++    with pytest.raises(RuntimeError, match='not implemented'):
++        require_controller('sp07')
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/__init__.py
+@@ -0,0 +1 @@
++"""Offline social-navigation evaluation and a separate research catalog."""
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
+@@ -0,0 +1,478 @@
++"""Research candidates sp01..sp30, independent of the existing Paper1..8 registry.
++
++User claims are preserved in user_entry. A source found is not an audited
++implementation. Null authors/DOI and checkpoint status prevent false attribution.
++"""
++from copy import deepcopy
++
++_PAPERS = [{'id': 'sp01',
++  'number': 1,
++  'user_entry': 'An Approach of Social Navigation Based on Proxemics for Crowded Environments of Humans '
++                'and Robots (Micromachines MDPI, 2021) — Proxemic Gaussian Costmaps + A* + ORCA + '
++                'Social Momentum.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.mdpi.com/2072-666X/12/2/193'],
++  'authors': None,
++  'doi': '10.3390/mi12020193',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Publisher describes symmetric Gaussian proxemics, ORCA and Social Momentum with A*. '
++           'Equations/parameters not yet ported.'},
++ {'id': 'sp02',
++  'number': 2,
++  'user_entry': 'A Framework for Cooperative Human-Aware Navigation and Multi-Robot Systems (EPFL / '
++                'IEEE ICRA) — điều phối đa robot tôn trọng O-space của F-formations.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://graphsearch.epfl.ch/en/publication/8adde826-c112-4dd4-ad1d-1d6c47039d26'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary EPFL title includes Navigation and Coordination ... in Social Environments. Confirm '
++           'proceedings/year and equations before implementation.'},
++ {'id': 'sp03',
++  'number': 3,
++  'user_entry': 'Human-Aware Robot Navigation: A Survey (Robotics and Autonomous Systems).',
++  'category': 'survey_or_metric',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.sciencedirect.com/science/article/abs/pii/S0921889013001048'],
++  'authors': ['Thibault Kruse', 'Amit Kumar Pandey', 'Rachid Alami', 'Alexandra Kirsch'],
++  'doi': '10.1016/j.robot.2013.05.007',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Publisher record identifies the 2013 survey. No controller implementation planned.'},
++ {'id': 'sp04',
++  'number': 4,
++  'user_entry': 'Learning Human–Robot Proxemics Models from Experimental Data (Electronics MDPI, 2025) '
++                '— KDE học vùng xã hội bất đối xứng + Social Cost Layer.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.mdpi.com/2079-9292/14/18/3704'],
++  'authors': ['Qiaoyue Yang', 'Lukas Kachel', 'Magnus Jung', 'Ayoub Al-Hamadi', 'Sven Wachsmuth'],
++  'doi': '10.3390/electronics14183704',
++  'upstream_repository': 'https://github.com/Q-Y-Yang/human-robot-proxemics-models',
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Correction: publisher learns skew-normal proxemic models from experimental data. KDE is not '
++           'a verified replacement for that model. Dataset/fit parameters required.'},
++ {'id': 'sp05',
++  'number': 5,
++  'user_entry': 'Evolution of Socially-Aware Robot Navigation (Electronics MDPI, 2023) — Survey '
++                'Adaptive Potential Functions & Modified SFM.',
++  'category': 'survey_or_metric',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.mdpi.com/2079-9292/12/7/1570'],
++  'authors': ['Silvia Guillén-Ruiz',
++              'Juan Pedro Bandera',
++              'Alejandro Hidalgo-Paniagua',
++              'Antonio Bandera'],
++  'doi': '10.3390/electronics12071570',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Publisher review of socially aware navigation. Use as a reference for model selection and '
++           'evaluation.'},
++ {'id': 'sp06',
++  'number': 6,
++  'user_entry': 'SRL-ORCA: A Socially Aware Multi-Agent Mapless Navigation Algorithm in Complex Dynamic '
++                'Scenes (IEEE RA-L, 2023) — ORCA + Mapless RL.',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2306.10477'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp07',
++  'number': 7,
++  'user_entry': 'Reciprocal n-Body Collision Avoidance (Springer Tracts in Advanced Robotics) — ORCA '
++                'gốc.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://gamma-web.iacs.umd.edu/ORCA/'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'ORCA author page identifies reciprocal half-responsibility and linear programming. Omni '
++           'conversion and human reciprocity assumptions require review.'},
++ {'id': 'sp08',
++  'number': 8,
++  'user_entry': 'A Social Force Model for Multi-Agent Systems With Application to Robots Traversal in '
++                'Cluttered Environments (arXiv / IEEE, 2024) — Modified SFM + lọc dữ liệu cảm biến nén.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2409.10049'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp09',
++  'number': 9,
++  'user_entry': 'Robot Companion: A Social-Force Based Approach with Human Awareness-Navigation in '
++                'Crowded Environments (IEEE).',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.iri.upc.edu/groups/lrobots/robot_companion/iros2013.php'],
++  'authors': ['Gonzalo Ferrer', 'Anaís Garrell', 'Alberto Sanfeliu'],
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp10',
++  'number': 10,
++  'user_entry': 'Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation (Frontiers in '
++                'Robotics and AI, 2026).',
++  'category': 'survey_or_metric',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2026.1800762/full'],
++  'authors': None,
++  'doi': '10.3389/frobt.2026.1800762',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Taxonomy paper found. No controller implementation planned.'},
++ {'id': 'sp11',
++  'number': 11,
++  'user_entry': 'SAMARL: Multi-Robot Cooperative Socially-Aware Navigation Using MARL (IEEE ICRA, 2024) '
++                '— MAPPO + Spatial-Temporal Transformer, Dec-POSMDP.',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://sites.google.com/view/samarl'],
++  'authors': ['Weizheng Wang', 'Le Mao', 'Ruiqi Wang', 'Byung-Cheol Min'],
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Purdue SAMARL project page found. Exact source repository, checkpoint and license remain '
++           'unresolved.'},
++ {'id': 'sp12',
++  'number': 12,
++  'user_entry': 'Hyper-SAMARL: Hypergraph-based Coordinated Task Allocation and Socially-aware '
++                'Navigation (IEEE ICRA, 2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2409.11561'],
++  'authors': ['Weizheng Wang', 'Aniket Bera', 'Byung-Cheol Min'],
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and '
++           'upstream.'},
++ {'id': 'sp13',
++  'number': 13,
++  'user_entry': 'HAMRON: Human-Aware Multi-Robot Navigation in Constrained Environments Using MARL '
++                '(IEEE ICRA, 2026) — 1D CNN + GAT + Gumbel-Softmax.',
++  'category': 'learning_needs_upstream',
++  'verification': 'related_primary_found',
++  'primary_sources': ['https://prod-rex-app.inria.fr/rapportsactivite/RA2025/chroma/CHROMA-RA-2025.pdf',
++                      'https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Inria report identifies HAMRON and says ICRA2026 submission was under review. Exact final '
++           'title/publication and checkpoint unverified.'},
++ {'id': 'sp14',
++  'number': 14,
++  'user_entry': 'CADRL: Decentralized Noncommunicating Multiagent Collision Avoidance with Deep RL '
++                '(IEEE ICRA, 2017).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://github.com/ChanganVR/CADRL'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': 'https://github.com/ChanganVR/CADRL',
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Repository identifies CADRL. Maintenance and trained-weight compatibility need checking.'},
++ {'id': 'sp15',
++  'number': 15,
++  'user_entry': 'SA-CADRL: Socially Aware Motion Planning with Deep RL (IEEE IROS, 2017).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://dspace.mit.edu/entities/publication/40cc27c7-f893-423d-a4c4-8672688b430b'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp16',
++  'number': 16,
++  'user_entry': 'SARL: Crowd-Robot Interaction with Attention-Based Deep RL (IEEE ICRA, 2019).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/1809.08835'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': 'https://github.com/vita-epfl/CrowdNav',
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title adds Crowd-aware Robot Navigation. CrowdNav upstream found; checkpoint '
++           'bytes/config have not been verified.'},
++ {'id': 'sp17',
++  'number': 17,
++  'user_entry': 'DS-RNN: Decentralized Structural-RNN for Robot Crowd Navigation with Deep RL (IEEE '
++                'ICRA, 2021).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2011.04820'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': 'https://github.com/Shuijing725/CrowdNav_DSRNN',
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp18',
++  'number': 18,
++  'user_entry': 'Intention Aware Robot Crowd Navigation with Attention-Based Interaction Graph (IEEE '
++                'ICRA, 2023).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2203.01821'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': 'https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph',
++  'checkpoint_status': 'predictor_documented_policy_not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Upstream README reports pretrained predictor links. Predictor weights alone do not verify a '
++           'navigation-policy checkpoint.'},
++ {'id': 'sp19',
++  'number': 19,
++  'user_entry': 'HEIGHT: Heterogeneous Interaction Graph Transformer (arXiv / IEEE, 2024).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2411.12150'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp20',
++  'number': 20,
++  'user_entry': 'Distributed Multi-Robot Collision Avoidance via Deep RL for Navigation in Complex '
++                'Scenarios (IJRR, 2020).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/1808.03841'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep '
++           'Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR '
++           'metadata needs confirmation.'},
++ {'id': 'sp21',
++  'number': 21,
++  'user_entry': 'Reinforcement Learned Distributed Multi-Robot Navigation With RVO Shaped Rewards (IEEE '
++                'RA-L, 2022).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2203.10229'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp22',
++  'number': 22,
++  'user_entry': 'Intrinsic-Motivation Multi-Robot Social Formation Navigation with RL (arXiv, 2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2512.13293'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title adds Coordinated Exploration. Supplied RL detail and executable upstream need '
++           'inspection.'},
++ {'id': 'sp23',
++  'number': 23,
++  'user_entry': 'Multi-Robot Navigation in Social Mini-Games: Definitions, Taxonomy, and Algorithms '
++                '(arXiv, 2025–2026) — Game-Theoretic, social-ORCA, social-iMPC-DR, CBF.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2508.13459',
++                      'https://link.springer.com/article/10.1007/s10514-026-10251-w'],
++  'authors': ['Rohan Chandra',
++              'Shubham Singh',
++              'Abhishek Jha',
++              'Dannon Andrade',
++              'Hriday Sainathuni',
++              'Katia Sycara'],
++  'doi': '10.1007/s10514-026-10251-w',
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Author project, preprint and journal version found. Port and evaluate each selected variant '
++           'separately.'},
++ {'id': 'sp24',
++  'number': 24,
++  'user_entry': 'MRRD: Diffusion for Long-Horizon Multi-Robot Path Planning in Human Environments '
++                '(arXiv, 2026) — CBS + Diffusion.',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2607.09911'],
++  'authors': ['Vaibhav Sanjay', 'Yorai Shaoul', 'Jiaoyang Li'],
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title is Diffusion for Long-Horizon Multi-Robot Path Planning in Human-Shared '
++           'Environments. Preprint confirms MRRD and conflict-based search. Public checkpoint remains '
++           'unverified.'},
++ {'id': 'sp25',
++  'number': 25,
++  'user_entry': 'Opinion-Driven Decision-Making for Multi-Robot Navigation through Narrow Corridors '
++                '(KAUST / IEEE, 2025) — Nonlinear Opinion Dynamics (NOD) + Game Theory.',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://repository.kaust.edu.sa/server/api/core/bitstreams/4c3c4984-1b04-4fac-b724-d0073a850ae3/content'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary KAUST manuscript found. Publication metadata and equations need full extraction.'},
++ {'id': 'sp26',
++  'number': 26,
++  'user_entry': 'NaviDIFF: Human-Robot Cooperative Distribution Coupling for Hamiltonian-Constrained '
++                'Social Navigation (IEEE ICRA, 2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://sites.google.com/view/NaviDIFF',
++                      'https://ieeexplore.ieee.org/document/11128561/'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Project and IEEE title found without NaviDIFF prefix. No executable checkpoint verified.'},
++ {'id': 'sp27',
++  'number': 27,
++  'user_entry': 'DR-MPC: Deep Residual Model Predictive Control for Real-world Social Navigation (IEEE '
++                'RA-L, 2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2410.10646',
++                      'https://machinelearning.apple.com/research/dr-mpc-deep-residual'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_verified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp28',
++  'number': 28,
++  'user_entry': 'Safe and Socially Aware Multi-Robot Coordination in Multi-Human Social Care Settings '
++                '(UKAIR / arXiv, 2025).',
++  'category': 'math_candidate',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://arxiv.org/abs/2507.02521'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
++           'need verification before installation.'},
++ {'id': 'sp29',
++  'number': 29,
++  'user_entry': 'Safe Zones Around Co-Located Humans for Multi-Robot Path Planning (arXiv / IEEE, '
++                '2024).',
++  'category': 'math_candidate',
++  'verification': 'needs_primary_resolution',
++  'primary_sources': [],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Exact requested title not found. Related Mapping Safe Zones for Co-located Human-UAV '
++           'Interaction (arXiv2409.01768) concerns aerial robots and is not substituted.'},
++ {'id': 'sp30',
++  'number': 30,
++  'user_entry': 'Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation '
++                '(Sensors MDPI, 2024).',
++  'category': 'survey_or_metric',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/'],
++  'authors': None,
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'not_applicable',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Review supports distinguishing safety, comfort, social norms and contextual evaluation. '
++           'Concrete metrics/thresholds here are project engineering definitions.'}]
++
++
++def papers():
++    return deepcopy(_PAPERS)
++
++
++def get_paper(identifier):
++    for entry in _PAPERS:
++        if entry['id'] == identifier:
++            return deepcopy(entry)
++    raise ValueError(f'Unknown social-paper identifier: {identifier}')
++
++
++def require_controller(identifier):
++    entry = get_paper(identifier)
++    raise RuntimeError(f"{identifier}: {entry['category']}; controller not implemented or enabled")
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/metrics.py
+@@ -0,0 +1,171 @@
++"""Numerical, offline metrics. Thresholds are explicit evaluation choices."""
++from dataclasses import asdict, dataclass
++import math
++
++
++def point(value):
++    if isinstance(value, (str, bytes)):
++        return None
++    try:
++        xy = tuple(float(v) for v in value[:2])
++        return xy if len(xy) == 2 and all(math.isfinite(v) for v in xy) else None
++    except (ValueError, TypeError, OverflowError):
++        return None
++
++
++def polygon_distance(xy, vertices):
++    """Distance to a filled simple polygon, zero on its boundary/interior."""
++    points = [point(p) for p in vertices]
++    if len(points) < 3 or any(p is None for p in points):
++        raise ValueError('A region needs at least three finite vertices')
++    inside = False
++    distance = math.inf
++    x, y = xy
++    for a, b in zip(points, points[1:] + points[:1]):
++        dx, dy = b[0] - a[0], b[1] - a[1]
++        squared = dx * dx + dy * dy
++        fraction = 0.0 if squared == 0 else max(0.0, min(1.0, ((x-a[0])*dx+(y-a[1])*dy)/squared))
++        distance = min(distance, math.dist(xy, (a[0]+fraction*dx, a[1]+fraction*dy)))
++        if (a[1] > y) != (b[1] > y):
++            crossing = a[0] + (y-a[1]) * dx / dy
++            if x < crossing:
++                inside = not inside
++    return 0.0 if inside or distance <= 1e-12 else distance
++
++
++@dataclass(frozen=True)
++class Options:
++    personal_distance_m: float = 1.2
++    robot_radius_m: float = 0.15
++    goal_tolerance_m: float = 0.2
++    max_gap_s: float = 0.5
++    moving_speed_mps: float = 0.01
++    leader: str = 'robot3'
++
++    def __post_init__(self):
++        for key, value in asdict(self).items():
++            if key == 'leader':
++                if not value:
++                    raise ValueError('leader must be a robot name')
++            elif not math.isfinite(value) or value < 0:
++                raise ValueError(f'{key} must be finite and nonnegative')
++        if self.max_gap_s == 0:
++            raise ValueError('max_gap_s must be positive')
++
++
++class Exposure:
++    def __init__(self):
++        self.duration = 0.0
++        self.observed = 0.0
++        self.episodes = 0
++        self.active = False
++
++    def add(self, active, duration):
++        if active is None or duration <= 0:
++            self.active = False
++            return
++        self.observed += duration
++        if active:
++            self.duration += duration
++            self.episodes += int(not self.active)
++        self.active = bool(active)
++
++    def result(self):
++        return dict(observed_episodes=self.episodes, intrusion_s=self.duration,
++                    observable_s=self.observed,
++                    time_fraction=self.duration/self.observed if self.observed else None)
++
++
++def evaluate(samples, goals=(), options=None):
++    """Evaluate normalized samples with independent epochs and missing-data coverage.
++
++    Samples contain t, epoch, robots{name:xy}, humans{name:xy}, regions
++    (None means unknown, [] known empty), and humans_complete. Exposures
++    use left sample values on valid intervals. Goal selections apply only
++    to options.leader because recordings do not define follower goal slots.
++    """
++    options = options or Options()
++    samples = list(samples)
++    previous = {}
++    for row in samples:
++        t = row['t']
++        epoch = row.get('epoch', 0)
++        if not math.isfinite(t) or t < 0 or t <= previous.get(epoch, -math.inf):
++            raise ValueError('Sample times must strictly increase within each epoch')
++        previous[epoch] = t
++    names = sorted({name for row in samples for name in row['robots']})
++    output = {}
++    for name in names:
++        personal, conversation = Exposure(), Exposure()
++        length = moving = observed = excluded = 0.0
++        minimum = math.inf
++        missing_samples = 0
++        for index, row in enumerate(samples):
++            xy = point(row['robots'].get(name))
++            humans = [point(p) for p in row.get('humans', {}).values()]
++            humans_valid = row.get('humans_complete', True) and all(p is not None for p in humans)
++            if xy is not None and humans_valid and humans:
++                minimum = min(minimum, min(math.dist(xy, p) for p in humans))
++            missing_samples += int(xy is None)
++            if index + 1 == len(samples):
++                break
++            following = samples[index+1]
++            next_xy = point(following['robots'].get(name))
++            if row.get('epoch', 0) != following.get('epoch', 0):
++                personal.add(None, 0)
++                conversation.add(None, 0)
++                continue
++            dt = following['t'] - row['t']
++            if dt > options.max_gap_s or xy is None or next_xy is None:
++                excluded += dt
++                personal.add(None, 0)
++                conversation.add(None, 0)
++                continue
++            observed += dt
++            step = math.dist(xy, next_xy)
++            length += step
++            moving += dt if step / dt > options.moving_speed_mps else 0.0
++            intrusion = None
++            if humans_valid:
++                intrusion = any(math.dist(xy, p) < options.personal_distance_m for p in humans)
++            personal.add(intrusion, dt)
++            regions = row.get('regions')
++            conversation.add(None if regions is None else any(
++                polygon_distance(xy, zone['polygon']) <= options.robot_radius_m
++                for zone in regions), dt)
++        output[name] = dict(path_length_m=length, moving_time_s=moving,
++                            observed_time_s=observed, excluded_time_s=excluded,
++                            missing_pose_samples=missing_samples,
++                            min_human_center_distance_m=None if minimum == math.inf else minimum,
++                            personal=personal.result(), conversation=conversation.result())
++    missions = []
++    groups = {}
++    for row in samples:
++        groups.setdefault(row.get('epoch', 0), []).append(row)
++    sorted_goals = sorted(goals, key=lambda g: (g.get('epoch', 0), g['t']))
++    seen = set()
++    for index, goal in enumerate(sorted_goals):
++        epoch, start, target = goal.get('epoch', 0), goal['t'], point(goal.get('xy'))
++        if target is None or not math.isfinite(start) or start < 0 or (epoch, start) in seen:
++            raise ValueError('Goals need finite coordinates and unique epoch/timestamps')
++        seen.add((epoch, start))
++        end = math.inf
++        if index+1 < len(sorted_goals) and sorted_goals[index+1].get('epoch', 0) == epoch:
++            end = sorted_goals[index+1]['t']
++        observations = [(row['t'], point(row['robots'].get(options.leader)))
++                        for row in groups.get(epoch, []) if start <= row['t'] < end]
++        observations = [(t, p) for t, p in observations if p is not None]
++        reached = next((t for t, p in observations if math.dist(p, target) <= options.goal_tolerance_m), None)
++        missions.append(dict(epoch=epoch, selected_at_s=start, xy=list(target),
++                             evaluated=bool(observations), completed=None if not observations else reached is not None,
++                             first_observed_reach_s=reached,
++                             time_to_goal_s=None if reached is None else reached-start,
++                             final_goal_error_m=math.dist(observations[-1][1], target) if observations else None))
++    evaluated = [mission for mission in missions if mission['evaluated']]
++    return dict(schema_version=1, options=asdict(options), robots=output, missions=missions,
++                goal_success_rate=sum(m['completed'] for m in evaluated)/len(evaluated) if evaluated else None,
++                selected_goals=len(missions), evaluated_goals=len(evaluated),
++                limitations=['Sampled left-rectangle exposure; no continuous collision/contact inference.',
++                             'Goal success is observed entry into tolerance, not settled formation.',
++                             'Human distance is center-to-center; body surface clearance is not inferred.',
++                             'Unknown intervals are excluded and reported; null is not a zero score.'])

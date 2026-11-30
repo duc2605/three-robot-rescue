@@ -1,0 +1,322 @@
+{
+  "world": "social_conversations",
+  "frame_id": "map",
+  "bounds": [
+    -10.0,
+    -10.0,
+    10.0,
+    10.0
+  ],
+  "annotation_source": "authored_scenario_ground_truth_not_camera_detection",
+  "map_contains_people": false,
+  "map_contains_social_zones": false,
+  "people": [
+    {
+      "name": "near_pair_1",
+      "x": 0.0,
+      "y": 0.0,
+      "yaw": 0.6202494859828215,
+      "group": "near_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "near_pair_2",
+      "x": 1.4,
+      "y": 0.0,
+      "yaw": 2.5213431676069717,
+      "group": "near_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "talk_group_1",
+      "x": -3.0,
+      "y": 3.0,
+      "yaw": 0.5404195002705843,
+      "group": "talk_group",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "talk_group_2",
+      "x": -1.0,
+      "y": 3.0,
+      "yaw": 2.601173153319209,
+      "group": "talk_group",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "talk_group_3",
+      "x": -2.0,
+      "y": 4.6,
+      "yaw": -1.5707963267948966,
+      "group": "talk_group",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "far_pair_1",
+      "x": 3.0,
+      "y": 4.0,
+      "yaw": 0.5191461142465232,
+      "group": "far_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "far_pair_2",
+      "x": 4.4,
+      "y": 4.0,
+      "yaw": 2.62244653934327,
+      "group": "far_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "west_trio_1",
+      "x": -5.0,
+      "y": -4.4,
+      "yaw": 0.4182243295792293,
+      "group": "west_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "west_trio_2",
+      "x": -3.3,
+      "y": -4.4,
+      "yaw": 2.6779450445889865,
+      "group": "west_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "west_trio_3",
+      "x": -4.1,
+      "y": -3.0,
+      "yaw": -1.5707963267948966,
+      "group": "west_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "upper_pair_1",
+      "x": -6.0,
+      "y": 1.0,
+      "yaw": 0.6435011087932846,
+      "group": "upper_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "upper_pair_2",
+      "x": -4.4,
+      "y": 1.0,
+      "yaw": 2.498091544796509,
+      "group": "upper_pair",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "east_trio_1",
+      "x": 5.2,
+      "y": 0.6,
+      "yaw": 0.7188299996216246,
+      "group": "east_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    },
+    {
+      "name": "east_trio_2",
+      "x": 6.8,
+      "y": 0.6,
+      "yaw": 2.4227626539681686,
+      "group": "east_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "b"
+    },
+    {
+      "name": "east_trio_3",
+      "x": 6.0,
+      "y": 2.0,
+      "yaw": -1.5707963267948966,
+      "group": "east_trio",
+      "activity": "scripted_conversation_gestures",
+      "radius": 0.3,
+      "height": 1.74,
+      "posture": "standing",
+      "animation": "a"
+    }
+  ],
+  "obstacles": [],
+  "zones": [
+    {
+      "name": "near_pair",
+      "center": [
+        0.7,
+        0.0
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        2.4,
+        1.0
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "name": "talk_group",
+      "center": [
+        -2.0,
+        3.8
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        3.0,
+        2.5999999999999996
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "name": "far_pair",
+      "center": [
+        3.7,
+        4.0
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        2.4000000000000004,
+        1.0
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "name": "west_trio",
+      "center": [
+        -4.15,
+        -3.7
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        2.7,
+        2.4000000000000004
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "name": "upper_pair",
+      "center": [
+        -5.2,
+        1.0
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        2.5999999999999996,
+        1.0
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "name": "east_trio",
+      "center": [
+        6.0,
+        1.3
+      ],
+      "activity": "scripted_conversation_gestures",
+      "size": [
+        2.5999999999999996,
+        2.4
+      ],
+      "color": [
+        0.9,
+        0.5,
+        0.1
+      ]
+    }
+  ],
+  "motions": [],
+  "spawn_poses": {
+    "robot1": [
+      3.5,
+      -3.8,
+      1.57
+    ],
+    "robot2": [
+      3.5,
+      -3.0,
+      1.57
+    ],
+    "robot3": [
+      3.5,
+      -2.2,
+      1.57
+    ]
+  },
+  "suggested_goal": [
+    -4.0,
+    7.5
+  ]
+}

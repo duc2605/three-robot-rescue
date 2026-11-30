@@ -1,0 +1,1225 @@
+--- a/README.md
++++ b/README.md
+@@ -62,6 +62,7 @@
+ - [3C. Lô 2–4 controller nghiên cứu vùng xã hội](#3c-lô-2--điều-phối-và-ds-rnn)
+ - [3C.3. Lệnh chạy từng bài SP](#3c3-lệnh-chạy-từng-bài-sp-trong-một-terminal)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
++- [3A.4. Đối chứng Né 1–12](#3a4-đối-chứng-né-112-trên-cùng-hành-lang)
+ 
+ ## 1. Map động
+ 
+@@ -908,6 +909,80 @@
+ Plugin chuyển động hỗ trợ độ trễ xuất hiện từng người. Bộ ghi lưu pose,
+ contact vật lý, cảm biến và camera qua wrapper như các map trước.
+ Nguồn đã được kiểm cấu trúc, chạy Gazebo và đánh giá né còn chờ thực hiện.
++
++### 3A.4. Đối chứng Né 1–12 trên cùng hành lang
++
++Cả 12 chế độ dùng map `corridor`, robot3 làm leader, cùng LiDAR, RGB-D,
++vùng xã hội, D* Lite, MPC và bộ bám đội hình hiện tại. Runner tự gửi
++goal trong hệ `map` **x=3,50 m, y=7,00 m, yaw=0** khi đồng hồ Gazebo đạt
++**20,0 s**. Chọn một lệnh mỗi lượt và để runner gửi goal. Nếu terminal báo
++lỡ cửa sổ 20,0–20,5 s, chạy lại lượt để so cùng điều kiện. Khi cần đặt
++tay để quan sát, chọn đúng tọa độ này trong RViz và ghi mốc thời gian đã chọn.
++
++```bash
++cd ~/three-robot-rescue
++sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF &&
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++```
++
++```bash
++bash scripts/run_simulation.sh ne1
++bash scripts/run_simulation.sh ne2
++bash scripts/run_simulation.sh ne3
++bash scripts/run_simulation.sh ne4
++bash scripts/run_simulation.sh ne5
++bash scripts/run_simulation.sh ne6
++bash scripts/run_simulation.sh ne7
++bash scripts/run_simulation.sh ne8
++bash scripts/run_simulation.sh ne9
++bash scripts/run_simulation.sh ne10
++bash scripts/run_simulation.sh ne11
++bash scripts/run_simulation.sh ne12
++```
++
++Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
++`Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s`. Khi so sánh, dừng ở cùng
++mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
++`world_frames.jsonl` cho pose/contact và `navigation.jsonl` cho kết quả
++tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
++chọn phương án do bộ né dẫn hướng. `refuge` hoặc `sampled_rollout` là
++các nhánh tham chiếu của cơ chế an toàn chung, nên thống kê riêng.
++
++| Chế độ | Bộ đề xuất đường né | Nguồn và phạm vi chuyển thể |
++|---|---|---|
++| Né 1 | A* không gian–thời gian | Triển khai baseline hiện có. |
++| Né 2 | RRT* không gian–thời gian một chiều | Triển khai baseline hiện có. |
++| Né 3 | Tìm theo khoảng thời gian an toàn | Theo [SIPP-IP](https://arxiv.org/abs/2302.00776), bản cục bộ dùng đoạn tăng tốc–giảm tốc từ trạng thái dừng tới dừng và lưới thời gian 0,3 s. |
++| Né 4 | Tìm cây không gian–thời gian từ hai phía | Theo [ST-RRT*](https://doi.org/10.1109/ICRA46639.2022.9811814), mở cây từ vị trí xe và các mốc đến ở đầu đích. Bản giới hạn dùng các gốc theo thời gian cố định và nối cây. |
++| Né 5 | Chọn các đường vòng thuộc nhiều phía | Theo [T-MPC](https://arxiv.org/abs/2401.06021), dùng tập đường gấp khúc và nhóm theo phía so với vật gần nhất. Giữ MPC của dự án để bám. |
++| Né 6 | Hướng dẫn vận tốc ORCA | Theo [ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf), dùng lại phép chiếu nửa mặt phẳng. Xe chia trách nhiệm với robot và chủ động tránh vật động. |
++| Né 7 | Lấy mẫu vận tốc có kiểm tra pha tăng tốc | Theo [AVO](https://gamma-web.iacs.umd.edu/AVO/), kiểm các chuyển tiếp vận tốc với giới hạn gia tốc của xe. Tập vận tốc khả thi được lấy mẫu. |
++| Né 8 | Dự báo vùng của nhóm cùng di chuyển | Theo [G-MPC](https://proceedings.mlr.press/v164/wang22e.html), tạo vùng bao dạng viên nang cho các cặp track LiDAR đi gần nhau và gần cùng vận tốc. |
++| Né 9 | Kiểm tra nhiều kịch bản chuyển động | Theo [Safe Horizon MPC](https://journals.sagepub.com/doi/10.1177/02783649251315203), thử năm kịch bản hướng/tốc độ. Đây là lọc kịch bản xác định, chưa hiệu chỉnh xác suất an toàn. |
++| Né 10 | Chiếu vận tốc qua ràng buộc hàm rào cản | Theo [CBF](https://authors.library.caltech.edu/records/tshzw-g4v69), tính vận tốc gần hướng mong muốn dưới các nửa mặt phẳng CBF rồi tạo đường dẫn cho MPC. |
++| Né 11 | Dịch thời điểm đi qua xung đột | Theo [CCBS](https://ijcai.org/proceedings/2019/6), nhận lịch dự báo của đồng đội và thử dịch thời điểm khởi hành của xe đang né. Bản cục bộ dùng dự báo đồng đội cố định trong lần tính. |
++| Né 12 | Chọn điểm né có khả năng nối lại đội hình | Theo [Formation Splitting and Merging](https://repository.tudelft.nl/file/File_03a1a6c2-e884-41d4-8161-f41b8f5cd162), ưu tiên điểm trú có đoạn nối an toàn tới các mẫu tham chiếu đội hình trong chân trời dự báo của dự án. |
++
++Né 3–12 là các bản chuyển thể để so sánh chung trên xe omni. Các bộ đề
++xuất được gọi qua cùng nhánh phát hiện nguy cơ. Mọi lệnh vẫn đi qua mô
++phỏng chuyển động có giới hạn gia tốc và kiểm tra đồng đội của MPC. Mỗi
++lượt tìm kiếm dùng chung bán kính 0,8 m, chân trời 3 s và ngân sách tìm
++15 ms. Các thời điểm trong đường né mới được dùng để bám cả đoạn chờ.
++Bản chuyển thể có phạm vi và bảo đảm thực nghiệm riêng. Tác vụ tích hợp
++chưa chạy pytest, Gazebo hoặc benchmark.
++
++```bash
++cd ~/three-robot-rescue
++PYTHONPATH="$PWD/social_navigation_planner${PYTHONPATH:+:$PYTHONPATH}" \
++  python3 -m pytest -q social_navigation_planner/test/test_escape_experiments.py \
++  social_navigation_planner/test/test_space_time_rrt_star.py scripts/tests/test_recording_names.py
++```
+ 
+ ## 3B. Lô 1 — Năm controller nghiên cứu vùng xã hội
+ 
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8845,3 +8845,21 @@
+ Kết quả xác nhận đường suy luận offline và giới hạn lệnh trong test. Còn
+ cần đo va chạm, độ trễ và hiệu quả di chuyển qua bản ghi Gazebo trên cùng
+ map và goal. [Minh chứng](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
++
++
++### Đối chứng các quyết định né dưới cùng bộ điều khiển
++
++Bản trước có A* và RRT* trong MPC baseline, còn các controller Paper/SP
++đổi đồng thời nhiều phần điều hướng. Bản sau thêm Né 3–12 chỉ ở nhánh
++đề xuất đường né. Khác biệt có thể kiểm gồm dùng khoảng thời gian trống,
++tìm từ hai phía, chọn hướng vòng, giới hạn gia tốc, dự báo nhóm và nhiều
++kịch bản chuyển động, kiểm tra vận tốc bằng hàm rào cản, xử lý lịch xung
++đột và đánh giá đoạn nối về đội hình. Hai bộ tìm đường cũ là đối chứng.
++
++Kịch bản chuẩn dùng cùng hành lang, goal (3,50 m, 7,00 m) gửi vào giây
++20 mô phỏng, cùng cảm biến, D* Lite, đội hình và MPC. Các bản chuyển
++thể được mô tả trong README mục 3A.4. Kiểm tĩnh xác nhận lựa chọn chế độ,
++cú pháp và ô map tại goal. Khả năng né, thời gian hồi đội hình và hiệu
++quả dưới ngân sách tính còn cần kiểm chứng qua ghi mô phỏng. Khi phân
++tích, cần tính riêng lượt MPC dùng phương án dự phòng.
++[Minh chứng bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,19 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK236 — chốt các điều kiện còn thiếu và xác minh Lô 4
++### Mới nhất NK237 — đối chứng Né 1–12 với cùng MPC và đội hình
++
++Các lệnh `bash scripts/run_simulation.sh ne1` đến `ne12` ở README
++mục 3A.4 mở hành lang, bật cùng LiDAR/RGB-D, tự gửi goal (3,50 m, 7,00 m)
++lúc 20 s mô phỏng và tự ghi. Né 1–2 là A*/RRT* hiện có. Né 3–12 là các
++bản chuyển thể cục bộ từ mười bài né. `escape_methods.py` ánh xạ chế độ,
++`escape_experiments.py` triển khai bộ đề xuất và `escape_benchmark_goal.py`
++gửi goal theo /clock. D* Lite, điều phối đội hình và kiểm tra lệnh MPC
++tiếp tục dùng chung. Đối chiếu `selected_source` trước khi quy kết hành
++vi cho phương pháp. Đã kiểm tĩnh và tọa độ goal trên PGM, chưa chạy
++pytest, build, Gazebo hoặc benchmark. [Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK236 — chốt các điều kiện còn thiếu và xác minh Lô 4
+ 
+ Danh mục SP có 27 mục và 13 mã chạy được qua runner. Bỏ qua tích hợp
+ `sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` vì chưa có
+@@ -11537,3 +11549,26 @@
+ `sp17`, `sp19`, `sp21` exit 0, 32 đạt, 0 lỗi, 0 bỏ qua. Hai controller
+ Lô 4 qua ca offline với checkpoint tác giả. Chưa chạy build, Gazebo
+ hay benchmark. [Bàn giao](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
++
++
++### NK237 — 29/11/2026 — Thêm chế độ Né 1–12
++
++- Yêu cầu dùng A* là Né 1, RRT* là Né 2, thêm mười phương pháp đối chứng
++  theo thứ tự danh sách đã chọn, cung cấp lệnh và goal.
++- Backup đầu tác vụ `backups/20261129_133158_949403_nk237_escape_benchmark`.
++  Script backup và verify báo thành công với 1258 file trước khi sửa.
++- Giữ hai bộ tìm đường cũ và thêm adapter SIPP-IP, tìm hai cây không gian–
++  thời gian, nhiều hướng vòng, ORCA, lấy mẫu chuyển tiếp gia tốc theo AVO,
++  vùng bao nhóm, lọc nhiều kịch bản, CBF, dịch lịch qua xung đột và chọn
++  điểm né theo khả năng nối đội hình. Bảng README ghi rõ phần chuyển thể.
++  Các đường né mới có thời điểm từng điểm để MPC theo được cả đoạn chờ.
++- Runner cố định map hành lang, seed 0 và cảm biến, gửi goal qua /goal_pose
++  khi /clock đạt 20 s. Tên bản ghi giữ mã Né, metadata ghi mục tiêu đã đặt
++  lịch và nguồn planner. Dữ liệu goal thực nằm trong goals.jsonl.
++- Kiểm tĩnh 11 tệp Python và Python nhúng Bash, bash -n, package XML,
++  khớp 12 lệnh với registry, kiểm vùng trống quanh goal trên PGM và
++  git diff --check, tất cả exit 0. Test hồi quy thêm cho guide, lịch và tên
++  bản ghi. Chưa thực thi pytest, colcon hoặc Gazebo.
++- Phần cần xác minh tiếp gồm tỷ lệ chọn guide so với nhánh dự phòng, khả
++  năng tìm trong giới hạn 15 ms và độ chính xác thời gian giao goal
++  thực tế. [Bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -70,6 +70,8 @@
+         algorithm = 'Paper' + str(int(backend[5:]))
+     elif len(backend) == 4 and backend.startswith('sp') and backend[2:].isascii() and backend[2:].isdigit():
+         algorithm = backend.upper()
++    elif scene.get('escape_mode') in {f'ne{index}' for index in range(1, 13)}:
++        algorithm = 'Ne' + scene['escape_mode'][2:]
+     else:
+         algorithm = 'RRT' if scene.get('escape_planner') == 'space_time_rrt_star' else 'Astar'
+     duration = round(simulation_duration(folder / 'world_frames.jsonl'), 3)
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -33,6 +33,26 @@
+   esac
+   shift 2
+ fi
++if [[ "${1:-}" == "--escape-experiment" ]]; then
++  if [[ "$profile" != "corridor" || "$#" -ne 2 ]]; then
++    echo 'Use the corridor profile and exactly one numbered escape mode.' >&2
++    exit 2
++  fi
++  escape_mode="$2"
++  escape_method="$(/usr/bin/python3 - "$escape_mode" <<'PYTHON'
++import sys
++from social_navigation_planner.escape_methods import METHODS
++try:
++    print(METHODS[sys.argv[1]])
++except KeyError:
++    raise SystemExit('Select ne1..ne12')
++PYTHON
++)"
++  set -- --diagnose-stop "recordings/${escape_mode}_corridor_$(date +%Y%m%d_%H%M%S_%N)_$$" \
++    escape_planner:="$escape_method" escape_random_seed:=0 escape_benchmark_goal:=true \
++    leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
++    social_avoidance:=true social_observation:=true social_auto_observe:=true
++fi
+ comparison_method=""
+ if [[ "${1:-}" == "--comparison" ]]; then
+   comparison_method="${2:-}"
+@@ -138,10 +158,18 @@
+ scene['perception_replay'] = {'stream':'perception.jsonl','camera':'raw JPEG max10Hz, detection max2Hz; timestamped MP4 prepared after stop','social':'published social marker snapshots'}
+ scene['leader'] = next((arg.split(':=', 1)[1] for arg in reversed(args) if arg.startswith('leader_robot:=')), 'robot3')
+ if scene['navigation_backend'] == 'baseline':
++    from social_navigation_planner.escape_methods import BENCHMARK_GOAL, ESCAPE_PLANNERS, METHODS
+     scene['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_planner:=')), 'astar')
+-    if scene['escape_planner'] not in ('astar','space_time_rrt_star'):
+-        raise SystemExit('escape_planner must be astar or space_time_rrt_star')
++    if scene['escape_planner'] not in ESCAPE_PLANNERS:
++        raise SystemExit('Unknown escape_planner')
+     scene['escape_random_seed'] = int(next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_random_seed:=')), '0'))
++    benchmark = 'escape_benchmark_goal:=true' in args
++    if benchmark or scene['escape_planner'] not in ('astar', 'space_time_rrt_star'):
++        scene['escape_mode'] = next(name for name, method in METHODS.items()
++                                    if method == scene['escape_planner'])
++    if benchmark:
++        x, y, seconds = BENCHMARK_GOAL
++        scene['benchmark_goal'] = dict(x=x, y=y, yaw=0., simulation_seconds=seconds, frame='map')
+ 
+ # Refuse to overwrite any existing recording.
+ folder.mkdir(parents=True, exist_ok=False)
+@@ -159,7 +187,10 @@
+ from pathlib import Path
+ import sys
+ sources = {}
+-names = ['dstar_mpc_controller', 'stop_diagnostics', 'moving_obstacles', 'local_escape', 'space_time_rrt_star', 'scan_pose_history', 'robot_motion']
++names = ['dstar_mpc_controller', 'stop_diagnostics', 'moving_obstacles', 'local_escape', 'space_time_rrt_star', 'scan_pose_history', 'robot_motion',
++         'escape_methods', 'escape_experiments', 'social_benchmark.orca']
++if 'escape_benchmark_goal:=true' in sys.argv[4:]:
++    names += ['escape_benchmark_goal']
+ if sys.argv[2]:
+     names = ['paper_experiment_node', 'paper_models.catalog', 'paper_models.kinematic',
+              'paper_models.environment', 'grid_clearance', 'scan_pose_history']
+@@ -219,6 +250,11 @@
+     config['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_planner:=')), 'astar')
+     config['escape_random_seed'] = int(next((a.split(':=',1)[1] for a in reversed(sys.argv[4:]) if a.startswith('escape_random_seed:=')), '0'))
+     config['escape_search_limits'] = dict(radius_m=.8,horizon_s=3.,wall_budget_s=.015,max_expansions_per_pass=160)
++    scene = json.loads((Path(sys.argv[1]) / 'scene.json').read_text())
++    if 'escape_mode' in scene:
++        config['escape_mode'] = scene['escape_mode']
++    if 'benchmark_goal' in scene:
++        config['benchmark_goal'] = scene['benchmark_goal']
+ 
+ if sys.argv[2]:
+     config['comparison_method'] = int(sys.argv[2])
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,10 +2,16 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|paper1|paper2|paper3|paper4|paper5|paper6|paper7|paper8|sp[0-9][0-9]|compare01|compare02|compare03|compare04|compare05|compare06 [launch arguments]}"
++mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne1..ne12|paper1..paper8|sp01..sp30|compare01..compare06 [launch arguments]}"
+ shift
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
++  ne[1-9]|ne1[0-2])
++    if [[ "$#" -ne 0 ]]; then
++      echo 'Numbered escape runs use a fixed map, goal and sensor configuration.' >&2
++      exit 2
++    fi
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" ;;
+   dynamic|static|walkers|conversations|corridor|paper1|paper2|sp[0-9][0-9])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$mode" "$@" ;;
+   compare01|compare02|compare03|compare04|compare05|compare06)
+@@ -14,5 +20,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne1..ne12, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac
+--- a/scripts/tests/test_recording_names.py
++++ b/scripts/tests/test_recording_names.py
+@@ -40,6 +40,13 @@
+     assert final.name == 'Dynamic_Paper5_16-11-2026_15h32m38s_120s'
+ 
+ 
++def test_numbered_escape_name_preserves_experiment_id(tmp_path):
++    original = recording(tmp_path, 'ne12_run', escape_mode='ne12')
++    final = finish_recording_name(original)
++    assert final.name == 'Dynamic_Ne12_16-11-2026_15h32m38s_120s'
++    assert resolve_recording(original) == final
++
++
+ def test_simulated_time_reset_pause_and_incomplete_line(tmp_path):
+     path = tmp_path / 'world_frames.jsonl'
+     rows = [(0, 10), (0, 20), (0, 20), (1, 0), (1, 5)]
+--- a/social_navigation_planner/package.xml
++++ b/social_navigation_planner/package.xml
+@@ -14,6 +14,7 @@
+   <exec_depend>python3-scipy</exec_depend>
+   <depend>nav_msgs</depend>
+   <depend>geometry_msgs</depend>
++  <exec_depend>rosgraph_msgs</exec_depend>
+   <depend>sensor_msgs</depend>
+   <depend>std_msgs</depend>
+   <depend>std_srvs</depend>
+--- a/social_navigation_planner/setup.py
++++ b/social_navigation_planner/setup.py
+@@ -24,6 +24,7 @@
+     },
+    entry_points={
+     'console_scripts': [
++        'escape_benchmark_goal = social_navigation_planner.escape_benchmark_goal:main',
+         'paper_experiment = social_navigation_planner.paper_experiment_node:main',
+         'social_paper_experiment = social_navigation_planner.social_paper_node:main',
+         'comparison_robot_controller = social_navigation_planner.comparison_controller:main',
+--- a/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
++++ b/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
+@@ -43,6 +43,9 @@
+ from .moving_obstacles import MotionTracks, scan_clusters, collision_risk, escape_motion_free, select_lidar_tracks
+ from .local_escape import plan_escape
+ from .space_time_rrt_star import plan_escape_rrt_star
++from .escape_methods import ESCAPE_PLANNERS
++from .escape_experiments import PeerForecast, Scene as EscapeScene, experimental_escape
++from .social_benchmark.orca import Agent
+ from .stop_diagnostics import StopDiagnostics
+ from .goal_history import GoalHistory
+ from .scan_pose_history import ScanPoseHistory
+@@ -2097,8 +2100,8 @@
+         self.lidar_obstacle_range = float(self.get_parameter('lidar_obstacle_range').value)
+         self.escape_wall_budget = float(self.get_parameter('escape_wall_budget').value)
+         self.escape_planner = str(self.get_parameter('escape_planner').value)
+-        if self.escape_planner not in ('astar', 'space_time_rrt_star'):
+-            raise ValueError('escape_planner must be astar or space_time_rrt_star')
++        if self.escape_planner not in ESCAPE_PLANNERS:
++            raise ValueError(f'Unknown escape_planner: {self.escape_planner}')
+         self.escape_random_seed = int(self.get_parameter('escape_random_seed').value)
+         self.escape_rng = random.Random(self.escape_random_seed + self.robot_index)
+         self.escape_search = {}
+@@ -2732,35 +2735,60 @@
+             relative=normalize_angle(a-self.own_pose[2])
+             side='left' if math.sin(relative)>.5 else 'right' if math.sin(relative)<-.5 else 'rear'
+             angles.append((side,a))
++        planner_name = getattr(self, 'escape_planner', 'astar')
++        timed_guide = planner_name not in ('astar', 'space_time_rrt_star')
+         if not 0 <= now-self.escape_plan_time < .4:
+             self.escape_plan_time = now
+-            # Both backends use the same two map passes and total wall budget.
++            # Every backend uses the same ordered map passes and wall budget.
+             search_started = time.perf_counter()
+             search_deadline = min(deadline, search_started+.015)
+-            planner_name = getattr(self,'escape_planner','astar')
+-            planner = plan_escape_rrt_star if planner_name == 'space_time_rrt_star' else plan_escape
+             attempts = []
+-            options = {}
+-            if planner_name == 'space_time_rrt_star':
+-                options = dict(rng=self.escape_rng,stats={})
+-            self.escape_plan = planner(
+-                self.own_pose,now,self.max_linear_speed,
+-                lambda a,b,start,end: self.segment_free(a,b,self.inflation_radius)
+-                    and edge_safe(a,b,start,end),
+-                holding_safe,max_expansions=160,
+-                deadline=min(search_deadline,search_started+.008),
+-                escape_angles=angles,goal_score=endpoint_score,prefer_rear=True,**options)
+-            attempts.append(dict(map='planning',found=self.escape_plan is not None,
+-                                 **options.get('stats',{})))
+-            if self.escape_plan is None:
+-                if planner_name == 'space_time_rrt_star':
+-                    options = dict(rng=self.escape_rng,stats={})
+-                self.escape_plan = planner(
+-                    self.own_pose,now,self.max_linear_speed,edge_safe,
+-                    holding_safe,max_expansions=160,deadline=search_deadline,
+-                    escape_angles=angles,goal_score=endpoint_score,prefer_rear=True,**options)
+-                attempts.append(dict(map='physical',found=self.escape_plan is not None,
+-                                     **options.get('stats',{})))
++            if timed_guide:
++                yaw = self.own_pose[2]
++                vx, vy, _ = initial_command
++                world_velocity = (math.cos(yaw)*vx-math.sin(yaw)*vy,
++                                  math.sin(yaw)*vx+math.cos(yaw)*vy)
++                measured = sorted((Agent(o.at(now), o.velocity, o.radius) for o in obstacles),
++                                  key=lambda agent: math.dist(agent.position, self.own_pose[:2]))
++                forecast = tuple(PeerForecast(
++                    Agent(tuple(self.peer_poses[i][:2]), self.measured_velocity(i)[:2],
++                          max(.01, .42-self.robot_radius)),
++                    lambda stamp, index=i: self.peer_at(index, stamp, now)[:2]) for i in peers)
++                references = ()
++                if (planner_name == 'formation_merge' and len(self.reference) >= 2
++                        and 0 <= now-self.reference_time < .4):
++                    references = tuple((self.reference_at(now+seconds)[self.robot_index][:2], seconds)
++                                       for seconds in (2.4, 2.7, 3.))
++
++            def planning_edge(a, b, start, end):
++                return self.segment_free(a, b, self.inflation_radius) and edge_safe(a, b, start, end)
++
++            self.escape_plan = None
++            for map_name, check, limit in (
++                ('planning', planning_edge, min(search_deadline, search_started+.008)),
++                ('physical', edge_safe, search_deadline),
++            ):
++                stats = {}
++                if timed_guide:
++                    def hold(point, start, end):
++                        return (map_name != 'planning'
++                                or self.segment_free(point, point, self.inflation_radius)) and holding_safe(point, start, end)
++
++                    scene = EscapeScene(self.own_pose, now, self.max_linear_speed,
++                                        world_velocity, self.robot_radius, tuple(measured), forecast,
++                                        references, tuple(angles), check, hold, endpoint_score,
++                                        limit, 160, self.escape_rng, stats)
++                    self.escape_plan = experimental_escape(planner_name, scene)
++                else:
++                    planner = plan_escape_rrt_star if planner_name == 'space_time_rrt_star' else plan_escape
++                    options = dict(rng=self.escape_rng, stats=stats) if planner_name == 'space_time_rrt_star' else {}
++                    self.escape_plan = planner(self.own_pose, now, self.max_linear_speed,
++                                               check, holding_safe, max_expansions=160,
++                                               deadline=limit, escape_angles=angles,
++                                               goal_score=endpoint_score, prefer_rear=True, **options)
++                attempts.append(dict(map=map_name, found=self.escape_plan is not None, **stats))
++                if self.escape_plan is not None:
++                    break
+             self.escape_search = dict(planner=planner_name,stamp=now,attempts=attempts,
+                 elapsed_ms=(time.perf_counter()-search_started)*1000.,
+                 random_seed=getattr(self,'escape_random_seed',0)+self.robot_index,
+@@ -2812,12 +2840,18 @@
+                             exhausted = True
+                             break
+                         x,y,yaw = trajectory[-1]
+-                        angle = (plan.heading((x,y,yaw)) if direction is None else
+-                                 math.atan2(target[1]-y,target[0]-x) if stop_at_goal else 2*math.pi*direction/16)
+                         # Reach a refuge and decelerate there; do not reject an
+                         # otherwise safe refuge by driving through it for 3s.
+                         distance=math.dist((x,y),target)
+                         target_speed=min(speed,1.5*distance,math.sqrt(.8*distance)) if stop_at_goal else speed
++                        if direction is None and timed_guide:
++                            waypoint = plan.scheduled_point(now+(k+1)*self.mpc_dt)
++                            dx, dy = waypoint[0]-x, waypoint[1]-y
++                            angle = math.atan2(dy, dx)
++                            target_speed = min(speed, math.hypot(dx, dy)/self.mpc_dt)
++                        else:
++                            angle = (plan.heading((x,y,yaw)) if direction is None else
++                                     math.atan2(target[1]-y,target[0]-x) if stop_at_goal else 2*math.pi*direction/16)
+                         wx,wy = target_speed*math.cos(angle),target_speed*math.sin(angle)
+                         dt = (.1 if self.last_control_time is None else
+                               clamp(now-self.last_control_time,.02,.2)) if k == 0 else self.mpc_dt
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/escape_benchmark_goal.py
+@@ -0,0 +1,52 @@
++"""Publish the corridor benchmark goal once on the Gazebo clock."""
++
++import rclpy
++from geometry_msgs.msg import PoseStamped
++from rclpy.executors import ExternalShutdownException
++from rclpy.node import Node
++from rclpy.qos import qos_profile_sensor_data
++from rosgraph_msgs.msg import Clock
++
++from .escape_methods import BENCHMARK_GOAL
++
++
++class BenchmarkGoal(Node):
++    def __init__(self):
++        super().__init__('escape_benchmark_goal')
++        self.sent = False
++        self.publisher = self.create_publisher(PoseStamped, '/goal_pose', 10)
++        self.create_subscription(Clock, '/clock', self.on_clock, qos_profile_sensor_data)
++
++    def on_clock(self, msg):
++        x, y, start = BENCHMARK_GOAL
++        seconds = msg.clock.sec + msg.clock.nanosec * 1e-9
++        if self.sent or seconds < start:
++            return
++        if seconds >= start + .5:
++            self.sent = True
++            self.get_logger().error('Benchmark goal missed its simulation-time window. Publish it manually or restart this run.')
++            return
++        if not self.publisher.get_subscription_count():
++            return
++        goal = PoseStamped()
++        goal.header.frame_id = 'map'
++        goal.header.stamp = msg.clock
++        goal.pose.position.x = x
++        goal.pose.position.y = y
++        goal.pose.orientation.w = 1.
++        self.publisher.publish(goal)
++        self.sent = True
++        self.get_logger().info(f'Benchmark goal ({x}, {y}) published at t={seconds:.3f}s')
++
++
++def main(args=None):
++    rclpy.init(args=args)
++    node = BenchmarkGoal()
++    try:
++        rclpy.spin(node)
++    except (KeyboardInterrupt, ExternalShutdownException):
++        pass
++    finally:
++        node.destroy_node()
++        if rclpy.ok():
++            rclpy.shutdown()
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/escape_experiments.py
+@@ -0,0 +1,563 @@
++"""Bounded local guides adapted to the three-omni benchmark.
++
++The caller supplies the same measured-map and swept collision checks used by
++the baseline. Each guide proposes a timed path. The common MPC checks the
++acceleration-limited commands again before publishing.
++"""
++
++from dataclasses import dataclass
++import heapq
++import itertools
++import math
++import time
++from typing import Callable
++
++import numpy as np
++
++from .adaptive_structure import swept_separation
++from .local_escape import EscapePlan
++from .social_benchmark.orca import Agent, orca_plane, project_velocity
++
++
++HORIZON = 3.
++RADIUS = .8
++TICK = .3
++CELL = .08
++ACCELERATION = .8
++
++
++@dataclass(frozen=True)
++class PeerForecast:
++    agent: Agent
++    at: Callable
++
++
++@dataclass(frozen=True)
++class Scene:
++    pose: tuple
++    now: float
++    speed: float
++    velocity: tuple
++    radius: float
++    obstacles: tuple
++    peers: tuple
++    reference: tuple
++    angles: tuple
++    edge_safe: Callable
++    holding_safe: Callable
++    goal_score: Callable
++    deadline: float
++    expansions: int
++    rng: object
++    stats: dict
++
++    @property
++    def origin(self):
++        return self.pose[:2]
++
++    def expired(self):
++        return time.perf_counter() >= self.deadline
++
++    def edge(self, a, b, start, end):
++        if self.expired() or end <= start or end > HORIZON + 1e-8:
++            return False
++        if max(math.dist(self.origin, a), math.dist(self.origin, b)) > RADIUS + 1e-8:
++            return False
++        if math.dist(a, b) > self.speed * (end - start) + 1e-8:
++            return False
++        self.stats['edge_checks'] += 1
++        return self.edge_safe(a, b, self.now + start, self.now + end)
++
++    def segment(self, a, b, start, end):
++        sections = max(1, math.ceil(math.dist(a, b) / CELL), math.ceil((end-start) / TICK))
++        return all(self.edge(lerp(a, b, i / sections), lerp(a, b, (i+1) / sections),
++                             start + (end-start) * i / sections,
++                             start + (end-start) * (i+1) / sections)
++                   for i in range(sections))
++
++    def hold(self, point, arrival):
++        return not self.expired() and self.holding_safe(point, self.now+arrival,
++                                                        self.now+arrival+.6)
++
++    def result(self, side, chain):
++        points, times = zip(*chain)
++        return EscapePlan(side, points[-1], points, self.now,
++                          tuple(self.now + value for value in times))
++
++    def goals(self):
++        goals = [(side, step_from(self.origin, angle, distance))
++                 for side, angle in self.angles for distance in (.56, .72)]
++        return sorted(goals, key=lambda item: self.goal_score(item[1]))
++
++
++def lerp(a, b, fraction):
++    return tuple(x + (y-x)*fraction for x, y in zip(a, b))
++
++
++def step_from(point, angle, distance):
++    return point[0]+distance*math.cos(angle), point[1]+distance*math.sin(angle)
++
++
++def segment_distance(point, a, b):
++    delta = (b[0]-a[0], b[1]-a[1])
++    length2 = delta[0]**2 + delta[1]**2
++    fraction = 0. if length2 < 1e-12 else sum((p-x)*d for p, x, d in zip(point, a, delta))/length2
++    return math.dist(point, lerp(a, b, min(1., max(0., fraction))))
++
++
++def timed_guide(scene, points, wait=0.):
++    chain = [(scene.origin, 0.)]
++    if wait > 0.:
++        chain.append((scene.origin, wait))
++    for point in points:
++        previous, start = chain[-1]
++        duration = math.dist(previous, point)/scene.speed
++        if duration > 1e-8:
++            chain.append((point, start+duration))
++    return chain
++
++
++def feasible(scene, chain):
++    return all(scene.segment(a, b, start, end)
++               for (a, start), (b, end) in zip(chain, chain[1:])) and scene.hold(*chain[-1])
++
++
++def direct_plans(scene):
++    for side, point in scene.goals():
++        chain = timed_guide(scene, [point])
++        if feasible(scene, chain):
++            yield scene.result(side, chain)
++        if scene.expired():
++            return
++
++
++def stopped_edge(scene, first, last, start):
++    """Check a stop-to-stop primitive along its acceleration/deceleration profile."""
++    distance = math.dist(first, last)
++    rise = min(scene.speed / ACCELERATION, math.sqrt(distance / ACCELERATION))
++    cruise = max(0., (distance-ACCELERATION*rise**2) / (ACCELERATION*rise))
++    duration = 2*rise + cruise
++    slots = max(1, math.ceil(duration/TICK - 1e-9))
++    stretch = slots*TICK/duration
++    sections = max(4, math.ceil(distance/CELL), slots)
++
++    def progress(t):
++        if t <= rise:
++            return .5*ACCELERATION*t*t
++        if t >= duration-rise:
++            return distance-.5*ACCELERATION*(duration-t)**2
++        return .5*ACCELERATION*rise**2 + (t-rise)*ACCELERATION*rise
++
++    chain = [(lerp(first, last, progress(duration*i/sections)/distance),
++              start + duration*i*stretch/sections) for i in range(sections+1)]
++    if all(scene.edge(a, b, ta, tb) for (a, ta), (b, tb) in zip(chain, chain[1:])):
++        return slots, chain
++    return slots, None
++
++
++def sipp(scene):
++    """Safe-interval projection with stopped motion primitives on a local lattice."""
++    last = round(HORIZON/TICK)
++    goals = scene.goals()
++    lattice = {}
++    for side, point in goals:
++        key = tuple(round((point[i]-scene.origin[i])/CELL) for i in (0, 1))
++        lattice.setdefault(key, side)
++
++    def xy(key):
++        return tuple(scene.origin[i]+CELL*key[i] for i in (0, 1))
++
++    hold_cache = {}
++
++    def can_wait(key, tick):
++        state = key, tick
++        if state not in hold_cache:
++            point = xy(key)
++            hold_cache[state] = scene.edge(point, point, tick*TICK, (tick+1)*TICK)
++        return hold_cache[state]
++
++    def interval_start(key, tick):
++        while tick and can_wait(key, tick-1):
++            tick -= 1
++        return tick
++
++    start = ((0, 0), 0)
++    queue = [(0., 0, start)]
++    arrivals = {start: 0}
++    histories = {start: [(scene.origin, 0.)]}
++    while queue and scene.stats['expanded'] < scene.expansions and not scene.expired():
++        _, arrival, state = heapq.heappop(queue)
++        if arrival != arrivals[state]:
++            continue
++        scene.stats['expanded'] += 1
++        key, _ = state
++        a = xy(key)
++        if key in lattice and scene.hold(a, arrival*TICK):
++            return scene.result(lattice[key], histories[state])
++        # Include terminal connectors and short grid moves in interval projection.
++        neighbors = list(lattice) + [(key[0]+dx, key[1]+dy)
++                                     for dx, dy in itertools.product((-2, -1, 0, 1, 2), repeat=2)
++                                     if abs(dx)+abs(dy) in (1, 2)]
++        for depart in range(arrival, last):
++            if depart > arrival and not can_wait(key, depart-1):
++                break
++            for target in dict.fromkeys(neighbors):
++                if scene.expired():
++                    return None
++                b = xy(target)
++                if target == key or math.dist(scene.origin, b) > RADIUS:
++                    continue
++                slots, chain = stopped_edge(scene, a, b, depart*TICK)
++                reached = depart+slots
++                if chain is None or reached > last:
++                    continue
++                next_state = (target, interval_start(target, reached))
++                if reached >= arrivals.get(next_state, math.inf):
++                    continue
++                arrivals[next_state] = reached
++                prior = histories[state].copy()
++                if depart > arrival:
++                    prior.append((a, depart*TICK))
++                histories[next_state] = prior+chain[1:]
++                estimate = min(math.dist(b, xy(goal))/scene.speed for goal in lattice)
++                heapq.heappush(queue, (reached*TICK+estimate, reached, next_state))
++                # Keep a fully checked terminal solution even if the budget
++                # expires before its queue entry can be expanded.
++                if target in lattice and scene.hold(b, reached*TICK):
++                    candidate = scene.result(lattice[target], histories[next_state])
++                    return candidate
++    return None
++
++
++def bidirectional(scene):
++    """Fixed-budget two-tree space-time search inspired by ST-RRT*."""
++    forward = [[(scene.origin, 0.)]]
++    best = next(direct_plans(scene), None)
++    backward = [[(point, arrival)] for _, point in scene.goals()
++                for arrival in (2.4, HORIZON) if scene.hold(point, arrival)]
++    sides = {point: side for side, point in scene.goals()}
++    for k in range(scene.expansions):
++        if scene.expired() or not backward:
++            break
++        scene.stats['expanded'] += 1
++        backwards = bool(k % 2)
++        active, opposite = (backward, forward) if backwards else (forward, backward)
++        random_time = scene.rng.uniform(.15, HORIZON-.15)
++        sample = step_from(scene.origin, scene.rng.uniform(-math.pi, math.pi),
++                           RADIUS*math.sqrt(scene.rng.random()))
++        nodes = [path for path in active if (path[0 if backwards else -1][1] > random_time)
++                 == backwards and path[0 if backwards else -1][1] != random_time]
++        if not nodes:
++            continue
++        end_index = 0 if backwards else -1
++        parent = min(nodes, key=lambda path: math.dist(path[end_index][0], sample)
++                     + abs(path[end_index][1]-random_time)*scene.speed)
++        point, stamp = parent[end_index]
++        delta = random_time-stamp
++        fraction = min(1., .6/abs(delta))
++        arrival = stamp + delta*fraction
++        distance = math.dist(point, sample)
++        new_point = lerp(point, sample, min(fraction, .16/max(distance, 1e-9),
++                                             scene.speed*abs(arrival-stamp)/max(distance, 1e-9)))
++        node = (new_point, arrival)
++        first, last = (node, parent[0]) if backwards else (parent[-1], node)
++        if not scene.segment(first[0], last[0], first[1], last[1]):
++            continue
++        path = [node]+parent if backwards else parent+[node]
++        active.append(path)
++        connections = []
++        for other in opposite:
++            left, right = (other, path) if backwards else (path, other)
++            a, ta = left[-1]
++            b, tb = right[0]
++            if tb > ta and math.dist(a, b) <= scene.speed*(tb-ta):
++                connections.append((math.dist(a, b), left, right))
++        for _, left, right in sorted(connections, key=lambda row: row[0])[:3]:
++            a, ta = left[-1]
++            b, tb = right[0]
++            if scene.segment(a, b, ta, tb):
++                terminal = right[-1][0]
++                candidate = scene.result(sides[terminal], left+right)
++                if best is None or (scene.goal_score(candidate.goal), candidate.arrival_times[-1]) < (
++                        scene.goal_score(best.goal), best.arrival_times[-1]):
++                    best = candidate
++                break
++    return best
++
++
++def corridor_candidates(scene):
++    """Straight, left-bent and right-bent seeds sampled independently."""
++    for side, goal in scene.goals():
++        midpoint = lerp(scene.origin, goal, .5)
++        angle = math.atan2(goal[1]-scene.origin[1], goal[0]-scene.origin[0])
++        yield side, 'direct', [goal]
++        for sign, label in ((1, 'left_bend'), (-1, 'right_bend')):
++            for width in (.10, .20):
++                via = step_from(midpoint, angle+sign*math.pi/2, width)
++                yield side, label, [via, goal]
++
++
++def topology(scene):
++    best_by_class = {}
++    nearest = scene.obstacles[0] if scene.obstacles else None
++    for side, label, points in corridor_candidates(scene):
++        if scene.expired():
++            break
++        scene.stats['expanded'] += 1
++        chain = timed_guide(scene, points)
++        if feasible(scene, chain):
++            if nearest:
++                closest, stamp = min(chain[1:], key=lambda row:
++                                     math.dist(row[0], predicted(nearest, row[1])))
++                obstacle = predicted(nearest, stamp)
++                bearing = (points[-1][0]-scene.origin[0], points[-1][1]-scene.origin[1])
++                cross = bearing[0]*(closest[1]-obstacle[1])-bearing[1]*(closest[0]-obstacle[0])
++                label = side, 'left' if cross > 0. else 'right'
++            else:
++                label = side, label
++            length = sum(math.dist(a[0], b[0]) for a, b in zip(chain, chain[1:]))
++            score = (scene.goal_score(points[-1]), length)
++            incumbent = best_by_class.get(label)
++            if incumbent is None or score < incumbent[0]:
++                best_by_class[label] = score, scene.result(side, chain)
++    scene.stats['feasible_classes'] = sorted(best_by_class)
++    best = min(best_by_class.values(), key=lambda row: row[0], default=None)
++    return best[1] if best else None
++
++
++def local_agents(scene):
++    return tuple((other, 1.) for other in scene.obstacles[:6]) + tuple(
++        (peer.agent, .5) for peer in scene.peers)
++
++
++def barrier_plane(scene, other):
++    delta = np.subtract(scene.origin, other.position)
++    distance = float(np.linalg.norm(delta))
++    if distance < 1e-8:
++        return None
++    normal = delta/distance
++    radius = scene.radius+other.radius
++    return normal, float(normal @ other.velocity)-2.*(distance**2-radius**2)/(2.*distance)
++
++
++def accelerate(scene, velocity, duration):
++    """Transition to the sampled velocity under the same translational limit."""
++    origin = scene.origin
++    current = np.asarray(scene.velocity)
++    target = np.asarray(velocity)
++    ramp = np.linalg.norm(target-current)/ACCELERATION
++    end = max(duration, ramp)
++    times = sorted({0., float(ramp), end, *(end*k/8 for k in range(1, 8))})
++
++    def position(t):
++        first = min(t, ramp)
++        return tuple(np.asarray(origin) + current*first
++                     + (target-current)*(.5*first**2/max(ramp, 1e-9))
++                     + target*max(0., t-ramp))
++
++    return [(position(t), t) for t in times]
++
++
++def velocity_guide(scene, method):
++    own = Agent(scene.origin, scene.velocity, scene.radius)
++    nearby = local_agents(scene)
++    if method == 'barrier_guidance':
++        planes = [barrier_plane(scene, other) for other, _ in nearby]
++        if any(plane is None for plane in planes):
++            return None
++    elif method == 'orca_guidance':
++        planes = [orca_plane(own, other, responsibility) for other, responsibility in nearby]
++    else:
++        planes = []
++    horizon = 1.8
++    best = None
++    for _, endpoint in scene.goals():
++        if scene.expired():
++            break
++        angle = math.atan2(endpoint[1]-scene.origin[1], endpoint[0]-scene.origin[0])
++        preferred = step_from((0., 0.), angle, scene.speed)
++        if method == 'avo_guidance':
++            velocities = [step_from((0., 0.), angle+offset, scene.speed*scale)
++                          for offset in (0., .30, -.30, .60, -.60) for scale in (1., .65)]
++        else:
++            proposed = project_velocity(preferred, scene.speed, planes)
++            velocities = [] if proposed is None else [proposed]
++        for velocity in velocities:
++            if scene.expired():
++                break
++            scene.stats['expanded'] += 1
++            if method == 'avo_guidance':
++                chain = accelerate(scene, velocity, horizon)
++            else:
++                end = tuple(p+v*horizon for p, v in zip(scene.origin, velocity))
++                chain = [(scene.origin, 0.), (end, horizon)]
++            target = chain[-1][0]
++            if math.dist(scene.origin, target) < .09 or not feasible(scene, chain):
++                continue
++            cost = (scene.goal_score(target), math.dist(velocity, preferred))
++            if best is None or cost < best[0]:
++                bearing = math.atan2(target[1]-scene.origin[1], target[0]-scene.origin[0])
++                lateral = math.sin(bearing-scene.pose[2])
++                side = ('left' if lateral > .5 else 'right' if lateral < -.5 else
++                        'rear' if math.cos(bearing-scene.pose[2]) < 0. else 'front')
++                best = cost, scene.result(side, chain)
++    return best[1] if best else None
++
++
++def predicted(agent, t):
++    return tuple(p+t*v for p, v in zip(agent.position, agent.velocity))
++
++
++def group_guide(scene):
++    """Approximate group envelopes with capsules between co-moving tracks."""
++    groups = [(a, b) for a, b in itertools.combinations(scene.obstacles[:6], 2)
++              if math.dist(a.position, b.position) < 1.25 and
++              math.dist(a.velocity, b.velocity) < .35 and
++              math.hypot(*a.velocity) > .12 and math.hypot(*b.velocity) > .12]
++    scene.stats['co_moving_pairs'] = len(groups)
++    best = None
++    for side, _, points in corridor_candidates(scene):
++        if scene.expired():
++            break
++        chain = timed_guide(scene, points)
++        scene.stats['expanded'] += 1
++        if not feasible(scene, chain):
++            continue
++        penalty = 0.
++        held_chain = chain+[(chain[-1][0], chain[-1][1]+.6)]
++        for (a, start), (b, end) in zip(held_chain, held_chain[1:]):
++            for fraction in (.25, .5, .75, 1.):
++                point = lerp(a, b, fraction)
++                t = start+(end-start)*fraction
++                for p, q in groups:
++                    radius = max(p.radius, q.radius)+scene.radius+.12
++                    gap = segment_distance(point, predicted(p, t), predicted(q, t))
++                    penalty += max(0., radius-gap)
++        if penalty > 1e-9:
++            continue
++        score = scene.goal_score(points[-1]), chain[-1][1]
++        if best is None or score < best[0]:
++            best = score, scene.result(side, chain)
++    return best[1] if best else None
++
++
++def scenarios(scene):
++    """Stress-test each path under constant velocity, heading and speed changes."""
++    moving = tuple(o for o in scene.obstacles[:4] if math.hypot(*o.velocity) > .08)
++    samples = tuple((rotation, scale) for rotation, scale in
++                    ((0., 1.), (-.35, 1.), (.35, 1.), (0., .65), (0., 1.30)))
++    scene.stats['motion_scenarios'] = len(samples)
++    best = None
++    for side, _, points in corridor_candidates(scene):
++        if scene.expired():
++            break
++        chain = timed_guide(scene, points)
++        scene.stats['expanded'] += 1
++        if not feasible(scene, chain):
++            continue
++        safe = True
++        for turn, scale in samples:
++            if scene.expired():
++                return best[1] if best else None
++            for obstacle in moving:
++                vx, vy = obstacle.velocity
++                velocity = (scale*(vx*math.cos(turn)-vy*math.sin(turn)),
++                            scale*(vx*math.sin(turn)+vy*math.cos(turn)))
++                probe = Agent(obstacle.position, velocity, obstacle.radius)
++                held_chain = chain+[(chain[-1][0], chain[-1][1]+.6)]
++                if any(swept_separation(a, b, predicted(probe, ta), predicted(probe, tb))
++                       < scene.radius+probe.radius for (a, ta), (b, tb) in zip(held_chain, held_chain[1:])):
++                    safe = False
++                    break
++            if not safe:
++                break
++        if safe:
++            score = scene.goal_score(points[-1]), chain[-1][1]
++            if best is None or score < best[0]:
++                best = score, scene.result(side, chain)
++    return best[1] if best else None
++
++
++def peer_contact(scene, chain):
++    """Return the first conflicting traversal against the published peer intent."""
++    for (a, start), (b, end) in zip(chain, chain[1:]):
++        sections = max(1, math.ceil((end-start)/TICK))
++        for i in range(sections):
++            ta, tb = start+(end-start)*i/sections, start+(end-start)*(i+1)/sections
++            for peer in scene.peers:
++                if swept_separation(lerp(a, b, i/sections), lerp(a, b, (i+1)/sections),
++                                    peer.at(scene.now+ta), peer.at(scene.now+tb)) < .42:
++                    return ta, tb
++    return None
++
++
++def conflicts(scene):
++    """Retiming around peer reservations, a local adaptation of CCBS."""
++    best = None
++    for side, _, points in corridor_candidates(scene):
++        wait = 0.
++        for _ in range(4):
++            if scene.expired():
++                return best[1] if best else None
++            chain = timed_guide(scene, points, wait)
++            scene.stats['expanded'] += 1
++            if chain[-1][1] > HORIZON:
++                break
++            conflict = peer_contact(scene, chain)
++            if conflict is None:
++                if feasible(scene, chain):
++                    rank = chain[-1][1], scene.goal_score(chain[-1][0])
++                    if best is None or rank < best[0]:
++                        best = rank, scene.result(side, chain)
++                break
++            # Waiting cannot resolve a conflict in the occupied starting pocket.
++            if conflict[1] <= wait+1e-8:
++                break
++            wait += max(TICK, conflict[1]-conflict[0])
++    return best[1] if best else None
++
++
++def merge(scene):
++    """Rank temporary pockets by a feasible reconnect to the shared reference."""
++    best = None
++    for side, _, points in corridor_candidates(scene):
++        if scene.expired():
++            break
++        chain = timed_guide(scene, points)
++        scene.stats['expanded'] += 1
++        if not feasible(scene, chain):
++            continue
++        point, arrival = chain[-1]
++        reconnect = []
++        for target, end in scene.reference:
++            distance = math.dist(point, target)
++            if end-arrival >= max(TICK, distance/scene.speed)-1e-9 and scene.segment(point, target, arrival, end):
++                reconnect.append(end)
++        rank = min(reconnect, default=math.inf), scene.goal_score(point), arrival
++        if best is None or rank < best[0]:
++            best = rank, scene.result(side, chain)
++    if best:
++        scene.stats['reconnect_found'] = math.isfinite(best[0][0])
++        return best[1]
++    return None
++
++
++PLANNERS = {
++    'sipp_ip': sipp,
++    'bidirectional_space_time': bidirectional,
++    'topology_guidance': topology,
++    'orca_guidance': lambda scene: velocity_guide(scene, 'orca_guidance'),
++    'avo_guidance': lambda scene: velocity_guide(scene, 'avo_guidance'),
++    'group_prediction': group_guide,
++    'safe_horizon_scenarios': scenarios,
++    'barrier_guidance': lambda scene: velocity_guide(scene, 'barrier_guidance'),
++    'conflict_intervals': conflicts,
++    'formation_merge': merge,
++}
++
++
++def experimental_escape(method, scene):
++    scene.stats.update(edge_checks=0, expanded=0)
++    plan = PLANNERS[method](scene)
++    scene.stats['status'] = 'found' if plan is not None else 'deadline' if scene.expired() else 'no_plan'
++    return plan
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/escape_methods.py
+@@ -0,0 +1,18 @@
++"""Names shared by the numbered runner, ROS launch arguments and replay metadata."""
++
++METHODS = {
++    'ne1': 'astar',
++    'ne2': 'space_time_rrt_star',
++    'ne3': 'sipp_ip',
++    'ne4': 'bidirectional_space_time',
++    'ne5': 'topology_guidance',
++    'ne6': 'orca_guidance',
++    'ne7': 'avo_guidance',
++    'ne8': 'group_prediction',
++    'ne9': 'safe_horizon_scenarios',
++    'ne10': 'barrier_guidance',
++    'ne11': 'conflict_intervals',
++    'ne12': 'formation_merge',
++}
++ESCAPE_PLANNERS = tuple(METHODS.values())
++BENCHMARK_GOAL = (3.5, 7.0, 20.0)
+--- a/social_navigation_planner/social_navigation_planner/local_escape.py
++++ b/social_navigation_planner/social_navigation_planner/local_escape.py
+@@ -7,6 +7,7 @@
+ import heapq
+ import math
+ import time
++from bisect import bisect_right
+ 
+ 
+ @dataclass(frozen=True)
+@@ -21,6 +22,16 @@
+         nearest = min(range(len(self.points)), key=lambda i:math.dist(pose[:2],self.points[i]))
+         index = min(nearest+2,len(self.points)-1)
+         return math.atan2(self.points[index][1]-pose[1],self.points[index][0]-pose[0])
++
++    def scheduled_point(self, stamp):
++        index = bisect_right(self.arrival_times, stamp)
++        if index == 0:
++            return self.points[0]
++        if index == len(self.points):
++            return self.points[-1]
++        start, end = self.arrival_times[index-1:index+1]
++        fraction = (stamp-start)/(end-start)
++        return tuple(a+(b-a)*fraction for a, b in zip(self.points[index-1], self.points[index]))
+ 
+ 
+ def plan_escape(pose, now, max_speed, edge_safe, holding_safe, max_expansions=1200, deadline=None, escape_angles=None, goal_score=None, prefer_rear=False):
+--- /dev/null
++++ b/social_navigation_planner/test/test_escape_experiments.py
+@@ -0,0 +1,66 @@
++"""Regression coverage for the numbered escape adapters and timed guidance."""
++
++import math
++import random
++import time
++
++import pytest
++
++from social_navigation_planner.escape_experiments import (
++    PLANNERS, PeerForecast, Scene, experimental_escape, peer_contact, timed_guide,
++)
++from social_navigation_planner.escape_methods import METHODS
++from social_navigation_planner.local_escape import EscapePlan
++from social_navigation_planner.social_benchmark.orca import Agent
++
++
++def scene(**changes):
++    values = dict(pose=(0., 0., 0.), now=10., speed=.28, velocity=(0., 0.),
++                  radius=.15, obstacles=(), peers=(), reference=(),
++                  angles=(('right', 0.),), edge_safe=lambda *_: True,
++                  holding_safe=lambda *_: True, goal_score=lambda p: math.hypot(*p),
++                  deadline=time.perf_counter()+1., expansions=160, rng=random.Random(0), stats={})
++    return Scene(**dict(values, **changes))
++
++
++@pytest.mark.parametrize('method', list(PLANNERS))
++def test_numbered_adapter_returns_time_ordered_bounded_guide(method):
++    trial = scene()
++    plan = experimental_escape(method, trial)
++    assert plan is not None
++    assert plan.points[0] == (0., 0.)
++    assert plan.points[-1] == plan.goal
++    assert len(plan.points) == len(plan.arrival_times)
++    assert plan.arrival_times[0] == 10.
++    assert plan.arrival_times[-1] <= 13.+1.e-8
++    for a, b, start, end in zip(plan.points, plan.points[1:],
++                                plan.arrival_times, plan.arrival_times[1:]):
++        assert end > start
++        assert math.dist(a, b) <= trial.speed*(end-start)+1e-8
++
++
++def test_numbered_modes_preserve_baseline_dispatch():
++    assert METHODS['ne1'] == 'astar'
++    assert METHODS['ne2'] == 'space_time_rrt_star'
++    assert tuple(METHODS.values())[2:] == tuple(PLANNERS)
++
++
++def test_guide_holds_before_its_timed_departure():
++    plan = EscapePlan('right', (.4, 0.), ((0., 0.), (0., 0.), (.4, 0.)), 10., (10., 11., 13.))
++    assert plan.scheduled_point(10.5) == (0., 0.)
++    assert plan.scheduled_point(12.) == (.2, 0.)
++    assert plan.scheduled_point(14.) == (.4, 0.)
++
++
++def test_conflict_depends_on_arrival_time_not_only_path_geometry():
++    peer = PeerForecast(Agent((.55, -.65), (0., .55), .15),
++                        lambda t: (.55, -.65+.55*(t-10.)))
++    trial = scene(peers=(peer,))
++    same_path = [(.56, 0.)]
++    assert peer_contact(trial, timed_guide(trial, same_path)) is not None
++    assert peer_contact(trial, timed_guide(trial, same_path, wait=1.)) is None
++
++
++def test_sipp_does_not_treat_clear_endpoint_as_safe_traversal():
++    trial = scene(edge_safe=lambda a, b, *_: a == b)
++    assert experimental_escape('sipp_ip', trial) is None
+--- a/social_navigation_sim/launch/dstar_mpc.launch.py
++++ b/social_navigation_sim/launch/dstar_mpc.launch.py
+@@ -13,6 +13,7 @@
+ from launch.substitutions import LaunchConfiguration, PythonExpression
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
++from social_navigation_planner.escape_methods import ESCAPE_PLANNERS
+ 
+ 
+ _graphics = load_python_launch_file_as_module(
+@@ -186,7 +187,7 @@
+             DeclareLaunchArgument('planning_map_topic', default_value='/map',
+                                   description='Map shared by the coordinator and all three MPC nodes.'),
+             DeclareLaunchArgument('social_observation_enabled', default_value='false', choices=['true', 'false']),
+-            DeclareLaunchArgument('escape_planner', default_value='astar', choices=['astar','space_time_rrt_star']),
++            DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+             DeclareLaunchArgument('escape_random_seed', default_value='0'),
+             DeclareLaunchArgument('observation_angular_speed', default_value='0.75'),
+             DeclareLaunchArgument('observation_dwell', default_value='0.8'),
+--- a/social_navigation_sim/launch/social_navigation.launch.py
++++ b/social_navigation_sim/launch/social_navigation.launch.py
+@@ -10,6 +10,7 @@
+ from launch.substitutions import LaunchConfiguration, PythonExpression, EnvironmentVariable, PathJoinSubstitution
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
++from social_navigation_planner.escape_methods import ESCAPE_PLANNERS
+ 
+ 
+ def generate_launch_description():
+@@ -34,8 +35,14 @@
+         DeclareLaunchArgument('simulation', default_value='true'),
+         DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']),
+         DeclareLaunchArgument('motion_enabled', default_value='true', choices=['true', 'false']),
+-        DeclareLaunchArgument('escape_planner', default_value='astar', choices=['astar','space_time_rrt_star']),
++        DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+         DeclareLaunchArgument('escape_random_seed', default_value='0'),
++        DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
++        Node(
++            package='social_navigation_planner', executable='escape_benchmark_goal',
++            condition=IfCondition(LaunchConfiguration('escape_benchmark_goal')),
++            output='screen',
++        ),
+         DeclareLaunchArgument('leader_robot', default_value='robot3', choices=['robot1', 'robot2', 'robot3']),
+         DeclareLaunchArgument('leader_camera', default_value='true', choices=['true', 'false']),
+         DeclareLaunchArgument('person_detection', default_value='true', choices=['true', 'false'],

@@ -1,0 +1,1148 @@
+--- a/README.md
++++ b/README.md
+@@ -59,7 +59,7 @@
+ - [2. Map tĩnh](#2-map-tĩnh)
+ - [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
+ - [3B. Lô 1 controller nghiên cứu vùng xã hội](#3b-lô-1--năm-controller-nghiên-cứu-vùng-xã-hội)
+-- [3C. Lô 2–3 controller nghiên cứu vùng xã hội](#3c-lô-2--robot-đồng-hành-điều-phối-và-ds-rnn)
++- [3C. Lô 2–4 controller nghiên cứu vùng xã hội](#3c-lô-2--điều-phối-và-ds-rnn)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ 
+ ## 1. Map động
+@@ -969,13 +969,12 @@
+ 
+ Trạng thái hiện tại là đã tích hợp mã và kiểm thử số học. Cần xác nhận
+ Gazebo, thời gian tính khi chạy thật và kết quả benchmark lặp.
+-[Danh mục 30 nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
+-
+-## 3C. Lô 2 — Robot đồng hành, điều phối và DS-RNN
++[Danh mục nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
++
++## 3C. Lô 2 — Điều phối và DS-RNN
+ 
+ | Mã | Controller trên ba robot omni | Nguồn |
+ |---|---|---|
+-| `sp09` | Leader chọn người đang đi cùng hướng, giữ mục tiêu lệch 1 m sang một bên. Lực xã hội và ORCA tạo lệnh vận tốc từ đường A* và mục tiêu đồng hành. Quy tắc chọn người và các hệ số dùng trong dự án là bản chuyển thể. | [Ferrer et al., IROS 2013](https://doi.org/10.1109/IROS.2013.6696576), [bài mở rộng của tác giả](https://www.iri.upc.edu/files/scidoc/1837-Robot-social-aware-navigation-framework-to-accompany-people-walking-side-by-side.pdf) |
+ | `sp23` | Khi tuyến dự đoán giao nhau, ưu tiên đi về bên phải hướng tiến. Chọn đồng thời ba lệnh rời rạc thỏa ràng buộc khoảng cách và điều kiện rào cản rời rạc. Đây là bản chuyển thể mini-game Right-Hand cho xe omni. | [Social Mini-Games, mục 4.1.2](https://arxiv.org/html/2508.13459v3), [mã tác giả](https://github.com/CRAL-UVA/SMGLib) |
+ | `sp25` | Chấm các thứ tự qua lối hẹp bằng trạng thái ý kiến cập nhật qua hàm tanh. Robot được ưu tiên tiến trước. Robot còn lại nhường nếu lệnh phù hợp với khoảng trống. Đây là bản chuyển thể NOD dùng đường A* và tập vận tốc rời rạc. | [Alghamdi và Park, phương trình 8–10](https://arxiv.org/html/2504.20947v1) |
+ | `sp17` | DS-RNN suy luận CPU bằng checkpoint holonomic của tác giả. Mỗi robot có trạng thái hồi tiếp riêng, tối đa 5 người do camera định vị, đích cục bộ từ A* và lệnh XY lấy theo trung bình đầu ra của policy. Giới hạn tốc độ và bộ kiểm tra lệnh của dự án áp dụng sau suy luận. | [Bài DS-RNN](https://arxiv.org/abs/2011.04820), [checkpoint và mã MIT](https://github.com/Shuijing725/CrowdNav_DSRNN/tree/91fb53c0f81964bbce8dd47960419fa8ab2fa810), [giấy phép dự án tham chiếu](docs/references/DSRNN_LICENSE.txt) |
+@@ -995,7 +994,6 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ 
+-bash scripts/run_simulation.sh sp09 social_scene:=walkers
+ bash scripts/run_simulation.sh sp23 social_scene:=corridor
+ bash scripts/run_simulation.sh sp25 social_scene:=corridor
+ ```
+@@ -1041,7 +1039,7 @@
+ 
+ Ca suy luận checkpoint cần PyTorch và file model. Các nhóm còn thiếu adapter,
+ model hoặc nguồn được ghi theo mã trong
+-[danh mục 30 nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
++[danh mục nghiên cứu](docs/references/SOCIAL_PAPER_CATALOG.md).
+ 
+ ### 3C.1. Lô 3 — SARL, AttnGraph và đối chứng CADRL
+ 
+@@ -1162,6 +1160,75 @@
+   social_navigation_planner/test/test_independent_papers.py
+ ```
+ 
++### 3C.2. Lô 4 — HEIGHT và RL-RVO
++
++| Mã | Đối chứng và phần chuyển sang xe omni |
++|---|---|
++| `sp19` | HEIGHT chạy bằng checkpoint random-env `237800.pt` của tác giả. Đầu vào gồm 180 ô góc LiDAR, người từ camera, pose và đích cục bộ. Xe omni thực thi lệnh tiến/lùi và quay của policy TurtleBot. Mẫu đo vận tốc thực là mốc áp chín mức tăng/giảm vận tốc. LiDAR Gazebo có thể chứa phản xạ người, còn cảnh huấn luyện loại người khỏi tia vật cản. [Mã và cấu hình tác giả](https://github.com/Shuijing725/CrowdNav_HEIGHT/tree/65451bcdd1f3fbebaf6e96a0de73aaa56d74ca05) |
++| `sp21` | RL-RVO dùng checkpoint actor biGRU của tác giả. Đầu vào gồm trạng thái xe và tối đa năm hình nón vận tốc. Dùng RVO cho xe đồng đội đang di chuyển, VO cho người và cụm LiDAR. Đầu ra trung bình được chuyển thành vận tốc XY theo trần xe. Các cụm LiDAR được xấp xỉ hình tròn. [Mã và model tác giả](https://github.com/hanruihua/rl_rvo_nav/tree/8f3c34c943e3b9d55fae8955d62ee5497805742b) |
++
++Hai chế độ dùng chung kiểm tra map, vùng xã hội, khoảng cách liên robot
++và cơ chế ghi replay. Chọn goal bằng `2D Goal Pose` và dừng bằng Ctrl+C
++để runner hoàn tất bản ghi. Runner kiểm SHA-256 checkpoint trước khi chạy.
++
++#### sp19 — HEIGHT
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++social_model_dir="$HOME/.local/share/three-robot-rescue/social-papers"
++mkdir -p "$social_model_dir"
++/usr/bin/python3 -m pip install --target "$social_model_dir/torch-cpu" \
++  'torch==2.8.0+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
++export PYTHONPATH="$social_model_dir/torch-cpu${PYTHONPATH:+:$PYTHONPATH}"
++export SOCIAL_SP19_CHECKPOINT="$social_model_dir/height_237800.pt"
++curl --fail --location \
++  'https://drive.usercontent.google.com/download?id=1dVavBMrn38v84QxhneoyZb1cir4GWjDz&export=download&confirm=t' \
++  --output "$social_model_dir/HEIGHT.zip"
++unzip -p "$social_model_dir/HEIGHT.zip" HEIGHT/checkpoints/237800.pt > "$SOCIAL_SP19_CHECKPOINT"
++bash scripts/run_simulation.sh sp19 social_scene:=dynamic
++```
++
++#### sp21 — RL-RVO
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF
++source install/setup.bash
++export ROS_DOMAIN_ID=31
++social_model_dir="$HOME/.local/share/three-robot-rescue/social-papers"
++mkdir -p "$social_model_dir"
++/usr/bin/python3 -m pip install --target "$social_model_dir/torch-cpu" \
++  'torch==2.8.0+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
++export PYTHONPATH="$social_model_dir/torch-cpu${PYTHONPATH:+:$PYTHONPATH}"
++export SOCIAL_SP21_CHECKPOINT="$social_model_dir/rl_rvo_1000.pt"
++curl --fail --location \
++  'https://raw.githubusercontent.com/hanruihua/rl_rvo_nav/8f3c34c943e3b9d55fae8955d62ee5497805742b/rl_rvo_nav/pre_trained_model/pre_trained/pre_train_check_point_1000.pt' \
++  --output "$SOCIAL_SP21_CHECKPOINT"
++bash scripts/run_simulation.sh sp21 social_scene:=dynamic
++```
++
++#### Test offline Lô 4
++
++Các ca dùng checkpoint cần biến `SOCIAL_SP19_CHECKPOINT`,
++`SOCIAL_SP21_CHECKPOINT` và `PYTHONPATH` chứa PyTorch CPU như ở hai khối trên.
++
++```bash
++cd ~/three-robot-rescue
++python3 -m pytest -q -p no:cacheprovider \
++  scripts/tests/test_social_papers_batch4.py scripts/tests/test_social_benchmark.py
++```
++
+ ## 4. Test — không mở Gazebo
+ 
+ Kiểm tra nguồn ba map mới và lịch xuất hiện người trong hành lang bằng
+@@ -1368,9 +1435,9 @@
+ 
+ ## 6. Thuật toán thực sự có trong dự án và nguồn gốc
+ 
+-### Đánh giá offline và danh mục 30 nghiên cứu bổ sung
+-
+-Danh mục `sp01`–`sp30` ghi nguồn, trạng thái kiểm chứng và kế hoạch các lô tiếp theo.
++### Đánh giá offline và danh mục nghiên cứu bổ sung
++
++Danh mục giữ mã SP gốc của từng công trình và ghi trạng thái kiểm chứng của 27 mục đang theo dõi.
+ Các mục `sp` hiện ở giai đoạn nghiên cứu. [Danh mục và kế hoạch](docs/references/SOCIAL_PAPER_CATALOG.md).
+ 
+ Bộ đo lấy pose Gazebo đã ghi trong `world_frames.jsonl` cùng metadata
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8820,3 +8820,16 @@
+ AttnGraph. Cần chạy Gazebo trên cùng map, goal và điều kiện ban đầu để
+ đo thời gian, khoảng hở và tỷ lệ hoàn thành bằng bộ đo #30.
+ [Minh chứng và giới hạn](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
++
++### Thêm đối chứng HEIGHT dùng LiDAR và RL-RVO theo hình nón vận tốc
++
++Lô trước có policy nhận vị trí người và dự báo từ camera. Lô này thêm hai
++đối chứng dùng checkpoint tác giả. HEIGHT gom LiDAR thành 180 góc và dùng
++vị trí người để chọn một trong chín lệnh thay đổi tốc độ tịnh tiến và góc.
++RL-RVO biểu diễn xe, người và cụm LiDAR bằng hình nón vận tốc, sau đó chọn
++lệnh XY từ mạng biGRU. Hai adapter dùng chung guard vật lý và vùng xã hội.
++
++Đã xác minh checkpoint, cấu hình và cấu trúc tensor. Cần kiểm thử
++inference, mô phỏng và so độ trễ, va chạm, thời gian hoàn thành với
++baseline trước khi kết luận về hiệu quả.
++[Minh chứng và giới hạn](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,17 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK234 — adapter RL và đối chứng luật Lô 3
++### Mới nhất NK235 — rút gọn danh mục, thêm HEIGHT và RL-RVO
++
++Danh mục hoạt động có 27 mục với mã giữ nguyên theo danh sách gốc.
++Tổng cộng 13 mã đã nối runner. `sp19` dùng `height.py` với 180 ô LiDAR,
++người từ camera và checkpoint HEIGHT thật. `sp21` dùng `rvo_rl.py` với
++các hình nón vận tốc và checkpoint RL-RVO thật. `sp22` có đủ ba actor
++xác minh được, đang chờ giấy phép. Cách tải model, build, chạy và test
++nằm ở README 3C.2. Lượt này đã kiểm SHA/cấu trúc tensor và tĩnh nguồn.
++Chưa chạy pytest, build hoặc Gazebo. [Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK234 — adapter RL và đối chứng luật Lô 3
+ 
+ `social_benchmark/crowd_value.py` có adapter chấm hành động CADRL/SARL.
+ `sp14` chỉ chạy test offline vì nguồn ghim thiếu checkpoint và giấy phép.
+@@ -11471,3 +11481,24 @@
+ Paper1–8. Offline, độ lệch tuyệt đối lớn nhất với mã gốc là `2.38e-07`
+ cho giá trị SARL và `1.43e-06` cho action mean AttnGraph. Chưa chạy build,
+ Gazebo hay benchmark. [Bàn giao và minh chứng](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
++
++### NK235 — 29/11/2026 — Thu hẹp danh mục và hoàn thiện hai adapter
++
++Loại `sp09`, `sp26`, `sp28` theo mức ưu tiên thấp ở lượt đánh giá.
++Loại mã, nhánh controller và ca test cũ của sp09. Hồ sơ, bản ghi và mã SP
++cũ còn lại giữ để đối chiếu. Snapshot trước sửa
++`backups/20261129_124351_113913_nk235_prune_and_extend_social_papers`
++đã verify SHA/manifest với 1249 file.
++
++- `sp19` lấy HEIGHT random-env `237800.pt` từ thư mục tác giả. Adapter ghép
++  scan 2°, pose, đích cục bộ và người, suy luận GRU riêng cho từng robot,
++  chuyển action rời rạc thành lệnh tịnh tiến và yaw có giới hạn.
++- `sp21` lấy checkpoint RL-RVO `pre_train_check_point_1000.pt`. Các xe đi
++  gần biểu diễn RVO, người và cụm LiDAR dùng VO. Actor biGRU trả vận tốc
++  XY theo trần xe. Hai mã dùng guard của adapter và ghi metadata SHA.
++- `sp22` đã xác minh ba checkpoint actor, nguồn ghim thiếu giấy phép rõ.
++  `sp27` xác định được repo tác giả, còn thiếu checkpoint và giấy phép.
++
++Đã đọc tensor thật qua PyTorch ở chế độ chỉ trọng số, kiểm cú pháp, đối
++chiếu patch với snapshot. Đã viết ca pytest nhưng chưa chạy. Chưa build,
++mở Gazebo hoặc benchmark. [Handoff](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
+--- a/docs/references/30_social_multi_robot_papers.md
++++ b/docs/references/30_social_multi_robot_papers.md
+@@ -1,3 +1,5 @@
++Lưu danh sách gốc 30 mục đã nhận. Danh mục đang dùng cho thí nghiệm ở [SOCIAL_PAPER_CATALOG.md](SOCIAL_PAPER_CATALOG.md).
++
+ --- DANH SÁCH 30 BÀI BÁO ---
+ Nhóm 1 (Hình học / Truyền thống):
+ 1. An Approach of Social Navigation Based on Proxemics for Crowded Environments of Humans and Robots (Micromachines MDPI, 2021) — Proxemic Gaussian Costmaps + A* + ORCA + Social Momentum.
+--- /dev/null
++++ b/docs/references/HEIGHT_LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2021 Shuijing725
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- /dev/null
++++ b/docs/references/RVO_RL_LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2022 Ruihua Han <hanrh@connect.hku.hk>
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- a/docs/references/SOCIAL_PAPER_CATALOG.md
++++ b/docs/references/SOCIAL_PAPER_CATALOG.md
+@@ -1,6 +1,6 @@
+ # Danh mục nghiên cứu vùng xã hội và đa robot
+ 
+-Danh sách gốc được lưu nguyên văn trong [30_social_multi_robot_papers.md](30_social_multi_robot_papers.md). Mã `sp01`–`sp30` nằm trong `social_navigation_planner.social_benchmark.catalog`, có namespace riêng với Paper1–8.
++Danh sách gốc được lưu nguyên văn trong [30_social_multi_robot_papers.md](30_social_multi_robot_papers.md). 27 mục đang theo dõi giữ mã gốc trong `social_navigation_planner.social_benchmark.catalog`, có namespace riêng với Paper1–8.
+ 
+ Kiểm chứng bước đầu ngày 29/11/2026. **Có nguồn** nghĩa là đã tìm được bài, trang tác giả hoặc kho chính thức. **Có nguồn liên quan** nghĩa là nguồn xác nhận tên phương pháp, còn bản xuất bản đúng như mô tả cần kiểm tra tiếp. **Chưa phân giải** nghĩa là chưa tìm được đúng tài liệu gốc. Trường DOI và tác giả để trống nếu chưa ghi nhận trực tiếp. Link repo hoặc mô tả checkpoint là bằng chứng về sự công bố, chưa xác nhận tương thích hay chạy được trong dự án.
+ 
+@@ -14,7 +14,6 @@
+ | sp06 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2306.10477) |
+ | sp07 | `math_candidate` | Đã cài bản chuyển thể omni. Nửa mặt phẳng ORCA với chiếu tối ưu vào đĩa vận tốc. Robot chia trách nhiệm 50/50. Robot tự chịu phần tránh người và vật cản. DOI `10.1007/978-3-642-19457-3_1`. | [ORCA](https://gamma-web.iacs.umd.edu/ORCA/), [Chương STAR](https://doi.org/10.1007/978-3-642-19457-3_1) |
+ | sp08 | `math_candidate` | Đã cài bản chuyển thể omni. Lực kéo mục tiêu, lực tương tác và lực đẩy vật cản. Dùng track LiDAR của dự án và giữ cụm gần nhất mỗi sector 15°. Bản thảo 2024 dẫn DOI tạp chí `10.1109/TASE.2025.3604178`. | [arXiv](https://arxiv.org/abs/2409.10049) |
+-| sp09 | `math_candidate` | Đã cài điều khiển đồng hành với mục tiêu lệch ngang, lực xã hội, A* và ORCA. Tham số chuyển thể cục bộ. DOI `10.1109/IROS.2013.6696576`. | [Nguồn IROS](https://doi.org/10.1109/IROS.2013.6696576), [nhóm tác giả](https://www.iri.upc.edu/groups/lrobots/robot_companion/iros2013.php) |
+ | sp10 | `survey_or_metric` | Có nguồn. Taxonomy paper found. No controller implementation planned. | [Nguồn 1](https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2026.1800762/full) |
+ | sp11 | `learning_needs_upstream` | Có nguồn. Purdue SAMARL project page found. Exact source repository, checkpoint and license remain unresolved. | [Nguồn 1](https://sites.google.com/view/samarl) |
+ | sp12 | `learning_needs_upstream` | Có nguồn. Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and upstream. | [Nguồn 1](https://arxiv.org/abs/2409.11561) |
+@@ -24,16 +23,14 @@
+ | sp16 | `learning_needs_upstream` | Bật kiến trúc SARL CrowdNav, checkpoint MIT do RAISE-Lab huấn luyện lại (curriculum + diverse). Revision, SHA, env ở catalog Python. Đã test inference CPU. | [CrowdNav](https://github.com/vita-epfl/CrowdNav/tree/20d678085c06831e658a65b9e20c8bb6f6ecdc10), [RAISE-Lab](https://github.com/RAISE-Lab/soc-nav-training/tree/8491d9c02eb7c802d7d0c3db0c4e350434998299) |
+ | sp17 | `learning_needs_upstream` | Đã cài adapter và chạy inference CPU với checkpoint holonomic `27776.pt` của tác giả. Dùng tối đa 5 vị trí người cho từng robot. Ghim revision và SHA-256 trong catalog Python. | [Bài DS-RNN](https://arxiv.org/abs/2011.04820), [repo và checkpoint](https://github.com/Shuijing725/CrowdNav_DSRNN/tree/91fb53c0f81964bbce8dd47960419fa8ab2fa810) |
+ | sp18 | `learning_needs_upstream` | Bật policy non-rand `41200.pt` và GST khớp cấu hình `epoch_100.pt`, cùng revision MIT. Đã test CPU từ lịch sử đến lệnh omni. Tên env, SHA và nguồn ở catalog Python. | [Bài báo](https://arxiv.org/abs/2203.01821), [repo tác giả](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph/tree/390773137be04ed14e27620dc5fd7c5e1a5b1f62) |
+-| sp19 | `learning_needs_upstream` | README tác giả công bố liên kết file model. Cần xác minh file, định dạng quan sát và adapter tương tác theo từng loại tác tử. | [Bài HEIGHT](https://arxiv.org/abs/2411.12150), [repo tác giả](https://github.com/Shuijing725/CrowdNav_HEIGHT) |
++| sp19 | `learning_needs_upstream` | Đã nối adapter HEIGHT, đúng tensor checkpoint `237800.pt`. Dùng 180 ô góc LiDAR, người từ camera và giới hạn lệnh theo xe omni. Chờ chạy kiểm chứng. | [Nguồn HEIGHT](https://github.com/Shuijing725/CrowdNav_HEIGHT) |
+ | sp20 | `learning_needs_upstream` | Có nguồn. Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR metadata needs confirmation. | [Nguồn 1](https://arxiv.org/abs/1808.03841) |
+-| sp21 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2203.10229) |
+-| sp22 | `learning_needs_upstream` | Có nguồn. Primary title adds Coordinated Exploration. Supplied RL detail and executable upstream need inspection. | [Nguồn 1](https://arxiv.org/abs/2512.13293) |
++| sp21 | `learning_needs_upstream` | Đã nối adapter với checkpoint `pre_train_check_point_1000.pt` của tác giả. Hình nón VO/RVO được suy ra từ track LiDAR, người và xe. Chờ chạy kiểm chứng. | [Nguồn RL-RVO](https://github.com/hanruihua/rl_rvo_nav) |
++| sp22 | `learning_needs_upstream` | Đã ghim nguồn và xác minh ba actor đọc được ở chế độ chỉ trọng số. Runtime tắt khi chưa có giấy phép sử dụng rõ trong nguồn ghim. | [Bài CEMRRL](https://arxiv.org/abs/2512.13293), [repo tác giả](https://github.com/czxhunzi/CEMRRL) |
+ | sp23 | `math_candidate` | Đã cài bản chuyển thể Right-Hand với chọn tập lệnh chung cho 3 xe và rào cản rời rạc. Phạm vi paper còn có các phương pháp social-ORCA và social-iMPC-DR. | [Bài, mục 4.1.2](https://arxiv.org/html/2508.13459v3), [repo tác giả](https://github.com/CRAL-UVA/SMGLib), [bản tạp chí](https://doi.org/10.1007/s10514-026-10251-w) |
+ | sp24 | `learning_needs_upstream` | Có nguồn. Primary title is Diffusion for Long-Horizon Multi-Robot Path Planning in Human-Shared Environments. Preprint confirms MRRD and conflict-based search. Public checkpoint remains unverified. | [Nguồn 1](https://arxiv.org/abs/2607.09911) |
+ | sp25 | `math_candidate` | Đã cài bản chuyển thể NOD cho thứ tự qua lối. Dùng A* của dự án và lệnh omni thay cho kế hoạch PRM* trong bài. | [Bản thảo, phương trình 8–10](https://arxiv.org/html/2504.20947v1) |
+-| sp26 | `learning_needs_upstream` | Có nguồn. Project and IEEE title found without NaviDIFF prefix. No executable checkpoint verified. | [Nguồn 1](https://sites.google.com/view/NaviDIFF), [Nguồn 2](https://ieeexplore.ieee.org/document/11128561/) |
+-| sp27 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2410.10646), [Nguồn 2](https://machinelearning.apple.com/research/dr-mpc-deep-residual) |
+-| sp28 | `math_candidate` | Poster ba trang mô tả phối hợp robot chăm sóc khác loại, gồm UAV, xe đẩy, robot dọn và robot trợ giúp xã hội. Chưa có mô tả policy đủ để chạy tái lập. | [Poster](https://arxiv.org/html/2507.02521v1) |
++| sp27 | `learning_needs_upstream` | Đã ghim repo tác giả chứa mô hình và mã huấn luyện. Chưa có file trọng số hoặc giấy phép rõ trong cây nguồn đã kiểm. | [Bài DR-MPC](https://machinelearning.apple.com/research/dr-mpc-deep-residual), [repo tác giả](https://github.com/James-R-Han/DR-MPC) |
+ | sp29 | `math_candidate` | Chưa tìm được nguồn đúng cho robot mặt đất. Tài liệu gần nhất nghiên cứu safe zone cho UAV. | [Nguồn UAV liên quan](https://doi.org/10.1145/3686038.3686067) |
+ | sp30 | `survey_or_metric` | Có nguồn. Review supports distinguishing safety, comfort, social norms and contextual evaluation. Concrete metrics/thresholds here are project engineering definitions. | [Nguồn 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/) |
+ 
+@@ -44,11 +41,12 @@
+ | Phạm vi | Mã | Trạng thái |
+ |---|---|---|
+ | Lô 1 | `sp01`, `sp02`, `sp04`, `sp07`, `sp08` | Đã nối runner và có test số học. |
+-| Lô 2 | `sp09`, `sp17`, `sp23`, `sp25` | Đã nối runner. Có test số học và inference checkpoint DS-RNN trên CPU. |
++| Lô 2 | `sp17`, `sp23`, `sp25` | Đã nối runner. Có test số học và inference checkpoint DS-RNN trên CPU. |
+ | Lô 3 | `sp15`, `sp16`, `sp18` | Đã nối runner. sp15 là đối chứng luật, sp16 dùng model huấn luyện lại, sp18 dùng đủ hai checkpoint gốc. |
++| Lô 4 | `sp19`, `sp21` | Đã nối runner và xác minh cấu trúc checkpoint từ tác giả. |
+ | Adapter offline | `sp14` | Chưa có checkpoint hoặc giấy phép ở nguồn ghim. |
+-| Tìm model và chuyển adapter | `sp06`, `sp11`–`sp13`, `sp19`–`sp22`, `sp24`, `sp26`, `sp27` | Điều kiện chưa hoàn thành thay đổi theo từng mã, gồm model tương thích, license, observation adapter hoặc chạy được suy luận. |
+-| Thiếu đặc tả controller | `sp28`, `sp29` | sp28 có poster. sp29 cần xác định chính xác tài liệu. |
++| Tìm model và chuyển adapter | `sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` | Điều kiện chưa hoàn thành thay đổi theo từng mã, gồm model tương thích, license, observation adapter hoặc chạy được suy luận. |
++| Thiếu đặc tả controller | `sp29` | Cần xác định chính xác tài liệu. |
+ | Tài liệu đánh giá | `sp03`, `sp05`, `sp10`, `sp30` | Tham chiếu tình huống và đánh giá. sp30 có bộ đo offline. |
+ 
+ Các chế độ runtime cần xác nhận trên Gazebo và benchmark lặp.
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -85,6 +85,12 @@
+     elif paper == 'sp18':
+         from social_navigation_planner.social_benchmark.attngraph import load_attngraph
+         load_attngraph()
++    elif paper == 'sp19':
++        from social_navigation_planner.social_benchmark.height import load_height
++        load_height()
++    elif paper == 'sp21':
++        from social_navigation_planner.social_benchmark.rvo_rl import load_rvo_actor
++        load_rvo_actor()
+     elif paper == 'sp17':
+         from social_navigation_planner.social_benchmark.dsrnn import load_model
+         load_model()
+@@ -166,15 +172,19 @@
+     names = ['social_paper_node', 'paper_experiment_node', 'paper_behavior', 'grid_clearance',
+              'social_benchmark.catalog', 'social_benchmark.controllers',
+              'social_benchmark.orca', 'social_benchmark.planning', 'social_benchmark.coordination']
+-    if sys.argv[3] in ('sp17', 'sp18'):
++    if sys.argv[3] in ('sp17', 'sp18', 'sp19', 'sp21'):
+         names += ['social_benchmark.dsrnn']
+-    if sys.argv[3] in ('sp15', 'sp16'):
++    if sys.argv[3] in ('sp15', 'sp16', 'sp21'):
+         names += ['social_benchmark.crowd_value']
+     if sys.argv[3] == 'sp15':
+         names += ['social_benchmark.social_norms']
+     if sys.argv[3] == 'sp18':
+         names += ['social_benchmark.attngraph']
+-    if sys.argv[3] in ('sp16', 'sp18'):
++    if sys.argv[3] == 'sp19':
++        names += ['social_benchmark.height']
++    if sys.argv[3] == 'sp21':
++        names += ['social_benchmark.rvo_rl']
++    if sys.argv[3] in ('sp16', 'sp18', 'sp19', 'sp21'):
+         names += ['social_benchmark.checkpoints']
+ if sys.argv[3] == 'paper1':
+     names += ['paper1_gwo_woa_node', 'paper1_gwo_woa_core']
+@@ -200,7 +210,7 @@
+     if sys.argv[3] == 'sp17':
+         from social_navigation_planner.social_benchmark.dsrnn import REVISION, SHA256
+         config['policy_checkpoint'] = {'upstream_revision': REVISION, 'sha256': SHA256}
+-    elif sys.argv[3] in ('sp15', 'sp16', 'sp18'):
++    elif sys.argv[3] in ('sp15', 'sp16', 'sp18', 'sp19', 'sp21'):
+         from social_navigation_planner.social_benchmark.catalog import require_controller
+         paper = require_controller(sys.argv[3])
+         config['policy_status'] = paper['implementation_status']
+--- a/scripts/tests/test_social_benchmark.py
++++ b/scripts/tests/test_social_benchmark.py
+@@ -90,13 +90,17 @@
+ 
+ def test_catalog_categories_and_runtime_boundary():
+     entries = papers()
+-    assert [entry['id'] for entry in entries] == [f'sp{i:02}' for i in range(1, 31)]
+-    assert [entry['number'] for entry in entries if entry['category'] == 'math_candidate'] == [1, 2, 4, 7, 8, 9, 23, 25, 28, 29]
++    removed = {9, 26, 28}
++    assert [entry['id'] for entry in entries] == [f'sp{i:02}' for i in range(1, 31) if i not in removed]
++    for number in removed:
++        with pytest.raises(ValueError, match='Unknown social-paper identifier'):
++            require_controller(f'sp{number:02}')
++    assert [entry['number'] for entry in entries if entry['category'] == 'math_candidate'] == [1, 2, 4, 7, 8, 23, 25, 29]
+     assert [entry['number'] for entry in entries if entry['category'] == 'survey_or_metric'] == [3, 5, 10, 30]
+-    assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 16
++    assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 15
+     assert get_paper('sp29')['primary_sources'] == []
+     assert {entry['id'] for entry in entries if entry['runtime_enabled']} == {
+-        'sp01', 'sp02', 'sp04', 'sp07', 'sp08', 'sp09', 'sp15', 'sp16', 'sp17', 'sp18', 'sp23', 'sp25'}
++        'sp01', 'sp02', 'sp04', 'sp07', 'sp08', 'sp15', 'sp16', 'sp17', 'sp18', 'sp19', 'sp21', 'sp23', 'sp25'}
+     assert require_controller('sp07')['implementation_status'] == 'implemented_omni_adaptation'
+     with pytest.raises(RuntimeError, match='not implemented'):
+         require_controller('sp30')
+--- /dev/null
++++ b/scripts/tests/test_social_papers_batch4.py
+@@ -0,0 +1,64 @@
++"""Offline fixtures for the HEIGHT and RL-RVO author checkpoints."""
++from dataclasses import replace
++import math
++import os
++
++import numpy as np
++import pytest
++
++from test_social_papers_followup import make_state
++from social_navigation_planner.social_benchmark.height import (
++    HUMAN_SLOTS, Height, height_action, load_height, people_in_height_frame, scan_bins)
++from social_navigation_planner.social_benchmark.planning import ZERO
++from social_navigation_planner.social_benchmark.rvo_rl import (
++    RvoPolicy, approach_time, load_rvo_actor, rvo_observation)
++
++
++def situation():
++    state = make_state([(-1.8, -1.8), (0., 0.), (1.5, 1.5)],
++                       [(.23, 0.), (.2, .05), ZERO], [(.7, 1.15, -.1, .10)])
++    rays = np.linspace(2., 8., 180)
++    return replace(state, targets=[(-1., -1.8), (.8, .2), (1.5, 1.5)],
++                   headings=[0., .2, -.1], yaw_rates=[0.] * 3, scan_rays=[rays] * 3)
++
++
++def test_height_scan_transform_and_action_limits():
++    rays = scan_bins([1., 2., math.inf], 0., math.pi/2, .05, 12., 0., 0., math.pi/2)
++    assert rays.shape == (180,)
++    assert rays[[45, 90, 135]] == pytest.approx([1., 2., 12.])
++    assert scan_bins([math.nan], 0., 1., .05, 12., 0., 0., 0.) is None
++    rows, seen = people_in_height_frame((0., 0.), 0., [(1., 0., .2, 0.)])
++    assert rows.shape == (HUMAN_SLOTS, 4) and seen.sum() == 1
++    assert rows[0] == pytest.approx([0., 1., 0., .2])
++    xy, spin = height_action(0, (0., .24), .98, math.pi/2, .25)
++    assert xy == pytest.approx([0., .25])
++    assert spin == 1.
++
++
++def test_rvo_features_and_collision_time():
++    assert approach_time(1., 0., .2, 0., .4) == pytest.approx(3.)
++    assert approach_time(1., 0., -.2, 0., .4) == math.inf
++    own, neighbors = rvo_observation(situation(), 0)
++    assert own.shape == (6,) and neighbors.shape[1] == 8
++    assert len(neighbors) <= 5 and np.isfinite(neighbors).all()
++
++
++@pytest.mark.parametrize('env,loader,policy_type', [
++    ('SOCIAL_SP19_CHECKPOINT', load_height, Height),
++    ('SOCIAL_SP21_CHECKPOINT', load_rvo_actor, RvoPolicy),
++])
++def test_author_checkpoint_outputs_bounded_omni_motion(env, loader, policy_type):
++    pytest.importorskip('torch')
++    if not os.environ.get(env):
++        pytest.skip(f'set {env} to exercise the pinned checkpoint')
++    model = loader()
++    policy = policy_type(model)
++    state = situation()
++    commands, reasons = policy(state)
++    assert np.shape(commands) == (3, 2)
++    assert np.isfinite(commands).all() and len(reasons) == 3
++    assert (np.linalg.norm(commands, axis=1) <= np.array(state.limits) + 1e-6).all()
++    assert commands[2] == ZERO
++    if policy_type is Height:
++        assert np.isfinite(policy.hidden.numpy()).all()
++        assert policy(replace(state, scan_rays=[None] * 3))[0] == [ZERO] * 3
+--- a/scripts/tests/test_social_papers_followup.py
++++ b/scripts/tests/test_social_papers_followup.py
+@@ -1,4 +1,4 @@
+-"""Offline scenarios for the four follow-up social policies."""
++"""Offline scenarios for the remaining follow-up social policies."""
+ from dataclasses import replace
+ from pathlib import Path
+ import math
+@@ -14,7 +14,7 @@
+ from social_navigation_planner.paper_models.environment import separated
+ from social_navigation_planner.social_benchmark.controllers import State, advance
+ from social_navigation_planner.social_benchmark.coordination import (
+-    HORIZON, Companion, CorridorOpinions, right_hand_minigame)
++    HORIZON, CorridorOpinions, right_hand_minigame)
+ from social_navigation_planner.social_benchmark.dsrnn import (
+     DSRNN, SLOTS, human_slots, load_model, verified_checkpoint)
+ from social_navigation_planner.social_benchmark.planning import PEER_DISTANCE, ZERO
+@@ -32,29 +32,6 @@
+ def head_on():
+     return make_state([(-.45, 0.), (.5, 0.), (0., 2.)],
+                       [(.25, 0.), (-.25, 0.), ZERO])
+-
+-
+-def test_companion_keeps_lateral_side_and_releases_crossing_person():
+-    state = make_state([(0., 0.), (0., -2.), (2., 1.)], [(.2, 0.), ZERO, ZERO],
+-                       [(.1, 1.1, .22, 0.)])
+-    policy = Companion(0)
+-    target, feed = policy.companion_target(state)
+-    assert target == pytest.approx((.35, .1))
+-    assert feed == pytest.approx((.22, 0.))
+-    commands, modes = policy(state)
+-    assert modes[0] == 'sp09_companion_force'
+-    assert commands[0][0] > .1
+-    assert state.feasible(0, commands[0])
+-    commands, modes = policy(replace(state, people=[(.1, 1.1, 0., -.22)]))
+-    assert modes[0] == 'sp09_route_force'
+-    assert policy.last_person is None
+-
+-
+-def test_companion_target_cannot_enter_group_keepout():
+-    state = make_state([(0., 0.), (0., -2.), (2., 1.)], [(.2, 0.), ZERO, ZERO],
+-                       [(.9, 1.1, .22, 0.)],
+-                       [(x, y) for x in range(37, 44) for y in range(28, 34)])
+-    assert Companion(0).companion_target(state) is None
+ 
+ 
+ def test_right_hand_and_discrete_pair_barrier():
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
+@@ -1,4 +1,4 @@
+-"""Research candidates sp01..sp30, independent of the existing Paper1..8 registry.
++"""Selected social-navigation studies, independent of the existing Paper1..8 registry.
+ 
+ User claims are preserved in user_entry. A source found is not an audited
+ implementation. Null authors/DOI and checkpoint status prevent false attribution.
+@@ -128,21 +128,6 @@
+   'implementation_status': 'implemented_omni_adaptation',
+   'checked_on': '2026-11-29',
+   'notes': 'Preprint arXiv:2409.10049 links the journal DOI. Driving, peer and obstacle forces with existing LiDAR tracking and nearest-surface sector compression adapted to three omni robots.'},
+- {'id': 'sp09',
+-  'number': 9,
+-  'user_entry': 'Robot Companion: A Social-Force Based Approach with Human Awareness-Navigation in '
+-                'Crowded Environments (IEEE).',
+-  'category': 'math_candidate',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://www.iri.upc.edu/groups/lrobots/robot_companion/iros2013.php', 'https://www.iri.upc.edu/files/scidoc/1837-Robot-social-aware-navigation-framework-to-accompany-people-walking-side-by-side.pdf'],
+-  'authors': ['Gonzalo Ferrer', 'Anaís Garrell', 'Alberto Sanfeliu'],
+-  'doi': '10.1109/IROS.2013.6696576',
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': True,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Side-by-side social-force adaptation with directional companion selection, project A* and ORCA. Later journal extension gives additional modeling context.',
+-  'implementation_status': 'implemented_omni_adaptation'},
+  {'id': 'sp10',
+   'number': 10,
+   'user_entry': 'Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation (Frontiers in '
+@@ -330,10 +315,22 @@
+   'authors': None,
+   'doi': None,
+   'upstream_repository': 'https://github.com/Shuijing725/CrowdNav_HEIGHT',
+-  'checkpoint_status': 'upstream_model_archives_documented_not_run',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'The author repository README publishes model archive links. Verify weights, configuration and observation adapter before enabling.'},
++  'checkpoint_status': 'pinned_author_weights_verified',
++  'runtime_enabled': True,
++  'checked_on': '2026-11-29',
++  'notes': 'Author HEIGHT random-env benchmark model. Uses 180 LiDAR range bins, up to 11 camera-derived '
++           'human slots and one independent GRU state per robot. TurtleBot discrete speed increments are '
++           'anchored to measured speed and mapped to bounded forward and yaw commands on the omni base.',
++  'upstream_revision': '65451bcdd1f3fbebaf6e96a0de73aaa56d74ca05',
++  'upstream_license': 'MIT',
++  'implementation_status': 'implemented_discrete_turtlebot_action_omni_adapter',
++  'checkpoints': {'policy': {'env': 'SOCIAL_SP19_CHECKPOINT',
++                             'repository': 'https://github.com/Shuijing725/CrowdNav_HEIGHT',
++                             'revision': '65451bcdd1f3fbebaf6e96a0de73aaa56d74ca05',
++                             'path': 'HEIGHT/checkpoints/237800.pt',
++                             'sha256': '0687b60d8d4034274dc9810eeb80a311fbbd8b0ce5c3693b70dbea56adfdb473',
++                             'download': 'https://drive.google.com/file/d/1dVavBMrn38v84QxhneoyZb1cir4GWjDz/view'}},
++  'checkpoint_archive_sha256': '61e6524a072c1a7e57903e7b01a49e25f6c6dbb6637bac7df3c0cd330cbb878e'},
+  {'id': 'sp20',
+   'number': 20,
+   'user_entry': 'Distributed Multi-Robot Collision Avoidance via Deep RL for Navigation in Complex '
+@@ -359,12 +356,21 @@
+   'primary_sources': ['https://arxiv.org/abs/2203.10229'],
+   'authors': None,
+   'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
+-           'need verification before installation.'},
++  'upstream_repository': 'https://github.com/hanruihua/rl_rvo_nav',
++  'checkpoint_status': 'pinned_author_weights_verified',
++  'runtime_enabled': True,
++  'checked_on': '2026-11-29',
++  'notes': 'Author biGRU checkpoint tested by the upstream evaluation entrypoint. The adapter builds '
++           '8-feature RVO cones for peer robots and VO cones for people and LiDAR clusters, uses '
++           'deterministic actor mean in map XY, and keeps the common safety gate.',
++  'upstream_revision': '8f3c34c943e3b9d55fae8955d62ee5497805742b',
++  'upstream_license': 'MIT',
++  'implementation_status': 'implemented_rvo_omni_adapter',
++  'checkpoints': {'policy': {'env': 'SOCIAL_SP21_CHECKPOINT',
++                             'repository': 'https://github.com/hanruihua/rl_rvo_nav',
++                             'revision': '8f3c34c943e3b9d55fae8955d62ee5497805742b',
++                             'path': 'rl_rvo_nav/pre_trained_model/pre_trained/pre_train_check_point_1000.pt',
++                             'sha256': '6cd4f586878a51218f1630def892357ad40126fd675b2b093dd03b830edd0268'}}},
+  {'id': 'sp22',
+   'number': 22,
+   'user_entry': 'Intrinsic-Motivation Multi-Robot Social Formation Navigation with RL (arXiv, 2025).',
+@@ -373,12 +379,30 @@
+   'primary_sources': ['https://arxiv.org/abs/2512.13293'],
+   'authors': None,
+   'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title adds Coordinated Exploration. Supplied RL detail and executable upstream need '
+-           'inspection.'},
++  'upstream_repository': 'https://github.com/czxhunzi/CEMRRL',
++  'checkpoint_status': 'three_tensor_actors_verified_license_unresolved',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'All three author actors match their Git blobs and can be read with weights_only=True. The '
++           'pinned tree has no explicit license for the code and weights.',
++  'upstream_revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
++  'upstream_license': None,
++  'checkpoints': {'actor1': {'env': 'SOCIAL_SP22_ACTOR1',
++                             'repository': 'https://github.com/czxhunzi/CEMRRL',
++                             'revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
++                             'path': 'crowd_nav/data/output/Actor1.pt',
++                             'sha256': '73caa77ab997595a38e428231fb0b17f619ae8db0db1773925211b73ffe03dff'},
++                  'actor2': {'env': 'SOCIAL_SP22_ACTOR2',
++                             'repository': 'https://github.com/czxhunzi/CEMRRL',
++                             'revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
++                             'path': 'crowd_nav/data/output/Actor2.pt',
++                             'sha256': '4ef34d2e4f41cc7377962906394e81b0705aceb8a766aeca5da40e0c89ca9eb5'},
++                  'actor3': {'env': 'SOCIAL_SP22_ACTOR3',
++                             'repository': 'https://github.com/czxhunzi/CEMRRL',
++                             'revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
++                             'path': 'crowd_nav/data/output/Actor3.pt',
++                             'sha256': 'e75e86baf151b4a97a36b3f336704ee47c4444481f26457cb25bb35c599995f3'}},
++  'runtime_blocker': 'the author repository lacks an explicit usage license for the code and three actors'},
+  {'id': 'sp23',
+   'number': 23,
+   'user_entry': 'Multi-Robot Navigation in Social Mini-Games: Definitions, Taxonomy, and Algorithms '
+@@ -431,21 +455,6 @@
+   'checked_on': '2026-11-29',
+   'notes': 'Omni adaptation inspired by nonlinear opinion dynamics (eq. 8–10). Negotiates priority orders and checks joint rollouts around shared keepouts. Uses project A* in place of the original PRM*.',
+   'implementation_status': 'implemented_omni_adaptation'},
+- {'id': 'sp26',
+-  'number': 26,
+-  'user_entry': 'NaviDIFF: Human-Robot Cooperative Distribution Coupling for Hamiltonian-Constrained '
+-                'Social Navigation (IEEE ICRA, 2025).',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://sites.google.com/view/NaviDIFF',
+-                      'https://ieeexplore.ieee.org/document/11128561/'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Project and IEEE title found without NaviDIFF prefix. No executable checkpoint verified.'},
+  {'id': 'sp27',
+   'number': 27,
+   'user_entry': 'DR-MPC: Deep Residual Model Predictive Control for Real-world Social Navigation (IEEE '
+@@ -456,27 +465,15 @@
+                       'https://machinelearning.apple.com/research/dr-mpc-deep-residual'],
+   'authors': None,
+   'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
+-           'need verification before installation.'},
+- {'id': 'sp28',
+-  'number': 28,
+-  'user_entry': 'Safe and Socially Aware Multi-Robot Coordination in Multi-Human Social Care Settings '
+-                '(UKAIR / arXiv, 2025).',
+-  'category': 'math_candidate',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/2507.02521'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_applicable',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'The public three-page research poster describes heterogeneous aerial, cleaning, trolley and social robot roles. It lacks a specified policy suitable for faithful implementation.',
+-  'implementation_status': 'blocked_abstract_only'},
++  'upstream_repository': 'https://github.com/James-R-Han/DR-MPC',
++  'checkpoint_status': 'no_public_weights_in_pinned_tree',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': 'Author repository and training modules verified. The pinned tree contains no trained checkpoint '
++           'or explicit license.',
++  'upstream_revision': '29ae506bf11363f595d2bb1fb9b79aec8d55787d',
++  'upstream_license': None,
++  'runtime_blocker': 'trained DR-MPC weights and upstream usage license are unresolved'},
+  {'id': 'sp29',
+   'number': 29,
+   'user_entry': 'Safe Zones Around Co-Located Humans for Multi-Robot Path Planning (arXiv / IEEE, '
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/controllers.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/controllers.py
+@@ -27,6 +27,8 @@
+     targets: list | None = None
+     headings: list | None = None
+     people_capture: tuple | None = None
++    scan_rays: list | None = None
++    yaw_rates: list | None = None
+ 
+     def feasible(self, index, command, horizon=.5):
+         position = self.positions[index]
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/coordination.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/coordination.py
+@@ -1,14 +1,12 @@
+-"""Companion, right-hand mini-game, and corridor opinion adaptations."""
+-from dataclasses import replace
++"""Right-hand mini-game and corridor opinion adaptations."""
+ from itertools import combinations, permutations, product
+ import math
+ 
+ import numpy as np
+ 
+ from ..paper_models.environment import separated
+-from .controllers import advance, choose_orca, repulsion
+-from .planning import (PEER_DISTANCE, PERSONAL_DISTANCE, ZERO, candidate_velocities,
+-                       limit_velocity, segment_allowed, velocity_toward)
++from .controllers import advance
++from .planning import PEER_DISTANCE, ZERO, candidate_velocities, limit_velocity
+ 
+ HORIZON = 1.0
+ 
+@@ -54,66 +52,6 @@
+         if not separated(state.positions[i], ends[i], state.positions[j], ends[j], PEER_DISTANCE + .10):
+             conflicts.append((i, j))
+     return conflicts
+-
+-
+-class Companion:
+-    """Keep a side-by-side offset for a walking companion aligned with the route."""
+-
+-    def __init__(self, leader):
+-        self.leader = leader
+-        self.last_person = None
+-        self.side = 0
+-
+-    def companion_target(self, state):
+-        position = np.asarray(state.positions[self.leader])
+-        preferred = np.asarray(state.preferred[self.leader])
+-        route_speed = np.linalg.norm(preferred)
+-        candidates = []
+-        for x, y, vx, vy in state.people:
+-            speed = math.hypot(vx, vy)
+-            person = np.array([x, y])
+-            if route_speed < .03 or speed < .10 or np.linalg.norm(person - position) > 2.:
+-                continue
+-            heading = np.array([vx, vy]) / speed
+-            if float(heading @ preferred) < .45 * route_speed:
+-                continue
+-            candidates.append((person, heading, speed))
+-        if not candidates:
+-            self.last_person, self.side = None, 0
+-            return None
+-        person, heading, speed = min(candidates, key=lambda row: np.linalg.norm(
+-            row[0] - (position if self.last_person is None else self.last_person)))
+-        lateral = np.array([-heading[1], heading[0]])
+-        if self.last_person is None or np.linalg.norm(self.last_person - person) > .6:
+-            self.side = 1 if (position - person) @ lateral >= 0. else -1
+-        self.last_person = person
+-        for side in (self.side, -self.side):
+-            target = person + side * 1.0 * lateral + .25 * heading
+-            if segment_allowed(state.grid, position, target, state.people):
+-                self.side = side
+-                return target, heading * speed
+-        return None
+-
+-    def __call__(self, state):
+-        companion = self.companion_target(state)
+-        desired = [np.asarray(v) for v in state.preferred]
+-        if companion is not None:
+-            target, feedforward = companion
+-            leader_position = state.positions[self.leader]
+-            desired[self.leader] = .45 * desired[self.leader] + .55 * (
+-                feedforward + velocity_toward(leader_position, target, state.limits[self.leader]))
+-        preferences = []
+-        for i, position in enumerate(state.positions):
+-            force_velocity = desired[i].copy()
+-            for person in state.people:
+-                force_velocity += .35 * repulsion(position, person[:2], PERSONAL_DISTANCE, .45, .75)
+-            preferences.append(limit_velocity(force_velocity, state.limits[i]))
+-        planned = replace(state, preferred=preferences)
+-        commands = [choose_orca(planned, i) for i in range(len(preferences))]
+-        modes = ['sp09_route_force'] * len(preferences)
+-        if companion is not None:
+-            modes[self.leader] = 'sp09_companion_force'
+-        return commands, modes
+ 
+ 
+ def right_hand_minigame(state):
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/height.py
+@@ -0,0 +1,134 @@
++"""HEIGHT author policy evaluated with ROS2 LiDAR and an omni velocity adapter.
++
++Network equations follow CrowdNav_HEIGHT (MIT, revision 65451bcdd1f3).
++See docs/references/HEIGHT_LICENSE.txt.
++"""
++import math
++
++import numpy as np
++
++from .catalog import get_paper
++from .checkpoints import cpu_torch, load_weights
++from .dsrnn import Network
++from .planning import ZERO
++
++RAY_COUNT = 180
++HUMAN_SLOTS = 11
++MAX_SCAN_M = 25.
++LINEAR_DELTAS = (.05, 0., -.05)
++ANGULAR_DELTAS = (.10, 0., -.10)
++
++
++def scan_bins(ranges, angle_min, angle_step, minimum, maximum, x, y, yaw):
++    """Minimum distance per 2° base-frame bin, starting in front of the robot."""
++    distances = np.asarray(ranges, dtype=np.float64)
++    maximum = min(float(maximum), MAX_SCAN_M)
++    if not len(distances) or not math.isfinite(maximum) or maximum <= minimum:
++        return None
++    valid = (distances >= minimum) & (distances <= maximum) & np.isfinite(distances)
++    if not valid.any() and not np.isposinf(distances).any():
++        return None
++    angles = angle_min + np.flatnonzero(valid) * angle_step + yaw
++    endpoints_x = x + distances[valid] * np.cos(angles)
++    endpoints_y = y + distances[valid] * np.sin(angles)
++    bins = np.mod(np.rint(np.arctan2(endpoints_y, endpoints_x) * RAY_COUNT / math.tau).astype(int), RAY_COUNT)
++    output = np.full(RAY_COUNT, maximum, dtype=np.float32)
++    np.minimum.at(output, bins, np.hypot(endpoints_x, endpoints_y))
++    return output
++
++
++def people_in_height_frame(position, yaw, people):
++    # The training observation uses the forward axis as +Y rather than +X.
++    c, s = math.cos(math.pi / 2 - yaw), math.sin(math.pi / 2 - yaw)
++    neighbors = sorted(people, key=lambda row: math.dist(position, row[:2]))[:HUMAN_SLOTS]
++    rows = np.full((HUMAN_SLOTS, 4), 15., dtype=np.float32)
++    for i, (x, y, vx, vy) in enumerate(neighbors):
++        dx, dy = x - position[0], y - position[1]
++        rows[i] = (c*dx - s*dy, s*dx + c*dy, c*vx - s*vy, s*vx + c*vy)
++    return rows, np.arange(HUMAN_SLOTS) < max(1, len(neighbors))
++
++
++class HeightNetwork(Network):
++    def __init__(self, torch, weights):
++        super().__init__(torch, weights)
++        self.crowd_attention = torch.nn.MultiheadAttention(128, 8, batch_first=True).eval()
++        prefix = 'base.spatial_attn.multihead_attn.'
++        self.crowd_attention.load_state_dict(
++            {k.removeprefix(prefix): w for k, w in weights.items() if k.startswith(prefix)})
++
++    def forward(self, robot, humans, visible, scans, hidden):
++        torch = self.torch
++        nnf = torch.nn.functional
++        with torch.inference_mode():
++            robot = self.linear('base.robot_linear.0', torch.as_tensor(robot, dtype=torch.float32)).relu()
++            mask = torch.as_tensor(visible, dtype=torch.bool)
++            lidar = torch.as_tensor(scans, dtype=torch.float32).unsqueeze(1)
++            for layer in (0, 2, 4, 6):
++                name = f'base.lidar_embed.{layer}'
++                lidar = nnf.conv1d(lidar, self.weights[name + '.weight'],
++                                   self.weights[name + '.bias'], stride=2).relu()
++            lidar = self.linear('base.lidar_embed.9', lidar.flatten(1)).relu()
++            prefix = 'base.spatial_attn.'
++            human = self.linear(prefix + 'embedding_layer.0', torch.as_tensor(humans, dtype=torch.float32)).relu()
++            q, k, v = (self.linear(prefix + tag + '_linear', human) for tag in ('q', 'k', 'v'))
++            human, _ = self.crowd_attention(q, k, v, key_padding_mask=~mask, need_weights=False)
++            human = self.linear('base.spatial_linear.0', human).relu()
++            query = self.linear('base.attn.temporal_edge_layer.0', robot)
++            key = self.linear('base.attn.spatial_edge_layer.0', human)
++            scores = ((key * query[:, None, :]).sum(-1) * (HUMAN_SLOTS / math.sqrt(128))).masked_fill(~mask, -torch.inf)
++            context = (scores.softmax(dim=1)[..., None] * human).sum(1)
++            prefix = 'base.humanNodeRNN.'
++            features = torch.cat((
++                self.linear(prefix + 'robot_linear', robot).relu(),
++                self.linear(prefix + 'human_linear', context).relu(),
++                self.linear(prefix + 'lidar_linear', lidar).relu(),
++            ), dim=-1)
++            hidden = self.gru(prefix + 'gru', features, hidden)
++            features = hidden
++            for layer in ('base.actor.0', 'base.actor.2'):
++                features = self.linear(layer, features).tanh()
++            return self.linear('dist.linear', features).numpy(), hidden
++
++
++def load_height():
++    torch = cpu_torch()
++    return HeightNetwork(torch, load_weights(torch, get_paper('sp19')['checkpoints']['policy']))
++
++
++def height_action(action, velocity, yaw_rate, heading, limit):
++    delta_v, delta_w = LINEAR_DELTAS[action // 3], ANGULAR_DELTAS[action % 3]
++    forward = math.cos(heading), math.sin(heading)
++    # Anchor the original increments to measured motion, avoiding accumulating a vetoed command.
++    old_speed = sum(a * b for a, b in zip(velocity, forward))
++    speed = float(np.clip(old_speed + delta_v, -min(limit, .5), min(limit, .5)))
++    return tuple(speed * axis for axis in forward), float(np.clip(yaw_rate + delta_w, -1., 1.))
++
++
++class Height:
++    def __init__(self, model):
++        self.model = model
++        self.hidden = model.torch.zeros((3, 128))
++        self.angular = [0.] * 3
++
++    def __call__(self, state):
++        self.angular = [0.] * 3
++        if state.scan_rays is None or any(rays is None for rays in state.scan_rays):
++            self.hidden = self.model.torch.zeros_like(self.hidden)
++            return [ZERO] * 3, ['sp19_wait_lidar'] * 3
++        inputs = [[*position, *target, heading % math.tau]
++                  for position, target, heading in zip(state.positions, state.targets, state.headings)]
++        data = [people_in_height_frame(p, h, state.people) for p, h in zip(state.positions, state.headings)]
++        humans, visible = zip(*data)
++        logits, self.hidden = self.model.forward(inputs, np.stack(humans), np.stack(visible),
++                                                 np.stack(state.scan_rays), self.hidden)
++        if logits.shape != (3, 9) or not np.isfinite(logits).all():
++            raise ValueError('sp19: invalid categorical action scores')
++        commands, modes = [], []
++        for i, action in enumerate(logits.argmax(axis=1)):
++            command, spin = height_action(action, state.velocities[i], state.yaw_rates[i],
++                                          state.headings[i], state.limits[i])
++            allowed = math.hypot(*state.preferred[i]) > .01 and state.feasible(i, command)
++            commands.append(command if allowed else ZERO)
++            self.angular[i] = spin if allowed else 0.
++            modes.append('sp19_height' if allowed else 'sp19_hold')
++        return commands, modes
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/rvo_rl.py
+@@ -0,0 +1,118 @@
++"""Deterministic actor for the released RL-RVO checkpoint on three omni robots.
++
++The observation and actor equations follow hanruihua/rl_rvo_nav
++(revision 8f3c34c943e3, MIT). See docs/references/RVO_RL_LICENSE.txt.
++"""
++import math
++
++import numpy as np
++
++from .catalog import get_paper
++from .checkpoints import cpu_torch, load_weights
++from .controllers import ROBOT_RADIUS
++from .crowd_value import HUMAN_RADIUS
++from .dsrnn import Network
++from .planning import ZERO, limit_velocity
++
++NEIGHBOR_RADIUS = 4.
++NEIGHBOR_COUNT = 5
++TIME_LIMIT = 5.
++
++
++def approach_time(dx, dy, vx, vy, radius):
++    # First contact of the relative motion ray with the combined disc.
++    clearance = dx * dx + dy * dy - radius * radius
++    if clearance <= 0.:
++        return 0.
++    closing = dx * vx + dy * vy
++    speed_sq = vx * vx + vy * vy
++    discriminant = closing * closing - speed_sq * clearance
++    if closing <= 0. or discriminant <= 0.:
++        return math.inf
++    return clearance / (closing + math.sqrt(discriminant))
++
++
++def cone_observation(position, velocity, neighbor, reciprocal):
++    x, y, vx, vy, radius = neighbor
++    dx, dy = x - position[0], y - position[1]
++    distance = math.hypot(dx, dy)
++    combined = ROBOT_RADIUS + radius
++    heading = math.atan2(dy, dx)
++    half_angle = math.asin(combined / max(combined, distance))
++    left, right = heading + half_angle, heading - half_angle
++    if reciprocal and math.hypot(vx, vy) > 0.:
++        apex = ((vx + velocity[0]) / 2., (vy + velocity[1]) / 2.)
++        relative = (-2. * apex[0], -2. * apex[1])
++    else:
++        apex = (vx, vy)
++        relative = (-vx, -vy)
++    t = approach_time(dx, dy, *relative, combined)
++    urgency = 1. / (t + .2) if t < TIME_LIMIT else 0.
++    return (*apex, math.cos(left), math.sin(left), math.cos(right), math.sin(right),
++            distance - radius, urgency)
++
++
++def rvo_observation(state, index):
++    position = state.positions[index]
++    velocity = state.velocities[index]
++    peers = [((*other, *state.velocities[i], ROBOT_RADIUS), True)
++             for i, other in enumerate(state.positions) if i != index]
++    humans = [((*row, HUMAN_RADIUS), False) for row in state.people]
++    obstacles = [(row, False) for row in state.obstacles[index]
++                 if all(math.dist(row[:2], p[:2]) > max(row[4], HUMAN_RADIUS) for p in state.people)]
++    cones = [cone_observation(position, velocity, neighbor, reciprocal)
++             for neighbor, reciprocal in (*peers, *humans, *obstacles)
++             if math.dist(position, neighbor[:2]) <= NEIGHBOR_RADIUS]
++    cones.sort(key=lambda row: (row[-1], -row[-2]))
++    neighbors = cones[-NEIGHBOR_COUNT:] or [tuple([0.] * 8)]
++    heading = state.headings[index] if state.headings is not None else 0.
++    self_state = (*velocity, *state.preferred[index], heading, ROBOT_RADIUS)
++    return np.round(self_state, 2), np.round(neighbors, 2)
++
++
++class RvoActor(Network):
++    def __init__(self, torch, weights):
++        super().__init__(torch, weights)
++        self.gru_reader = torch.nn.GRU(8, 256, batch_first=True, bidirectional=True).eval()
++        prefix = 'pi.rnn_reader.rnn_net.'
++        self.gru_reader.load_state_dict(
++            {key.removeprefix(prefix): tensor for key, tensor in weights.items() if key.startswith(prefix)})
++
++    def forward(self, observations):
++        torch = self.torch
++        nnf = torch.nn.functional
++        tensors = [torch.as_tensor(cones, dtype=torch.float32) for _, cones in observations]
++        padded = torch.nn.utils.rnn.pad_sequence(tensors, batch_first=True)
++        seq = torch.nn.utils.rnn.pack_padded_sequence(
++            padded, [len(t) for t in tensors], batch_first=True, enforce_sorted=False)
++        with torch.inference_mode():
++            _, hidden = self.gru_reader(seq)
++            own = torch.as_tensor(np.stack([row for row, _ in observations]), dtype=torch.float32)
++            x = torch.cat((own, hidden.sum(dim=0)), dim=-1)
++            x = nnf.layer_norm(x, (262,), self.weights['pi.rnn_reader.ln.weight'],
++                               self.weights['pi.rnn_reader.ln.bias'])
++            for layer in ('pi.net_out.0', 'pi.net_out.2'):
++                x = self.linear(layer, x).relu()
++            return self.linear('pi.net_out.4', x).tanh().numpy()
++
++
++def load_rvo_actor():
++    torch = cpu_torch()
++    asset = get_paper('sp21')['checkpoints']['policy']
++    return RvoActor(torch, load_weights(torch, asset)['model_state'])
++
++
++class RvoPolicy:
++    def __init__(self, actor):
++        self.actor = actor
++
++    def __call__(self, state):
++        estimates = self.actor.forward([rvo_observation(state, i) for i in range(3)])
++        if estimates.shape != (3, 2) or not np.isfinite(estimates).all():
++            raise ValueError('sp21: invalid actor means')
++        actions = [limit_velocity(estimate * speed, speed)
++                   for estimate, speed in zip(estimates, state.limits)]
++        allowed = [math.hypot(*p) > .01 and state.feasible(i, cmd)
++                   for i, (p, cmd) in enumerate(zip(state.preferred, actions))]
++        return ([cmd if ok else ZERO for cmd, ok in zip(actions, allowed)],
++                ['sp21_rvo_actor' if ok else 'sp21_hold' for ok in allowed])
+--- a/social_navigation_planner/social_navigation_planner/paper_experiment_node.py
++++ b/social_navigation_planner/social_navigation_planner/paper_experiment_node.py
+@@ -156,6 +156,7 @@
+             points.append(p)
+         self.shared.observe(i,points,pose,captured)
+         self.scan_times[i]=captured;self.scan_wall[i]=time.monotonic()
++        return extrinsic
+ 
+     def set_goal(self,msg):
+         if msg.header.frame_id.lstrip('/') not in ('','map'):
+--- a/social_navigation_planner/social_navigation_planner/social_paper_node.py
++++ b/social_navigation_planner/social_navigation_planner/social_paper_node.py
+@@ -9,12 +9,12 @@
+ from rclpy.executors import ExternalShutdownException
+ 
+ from .goal_history import GoalHistory
+-from .paper_experiment_node import PaperExperiment, seconds
++from .paper_experiment_node import PaperExperiment, seconds, yaw
+ from .paper_models.environment import associate
+ from .paper_models.kinematic import wrap
+ from .social_benchmark.catalog import require_controller
+ from .social_benchmark.controllers import CONTROLLERS, State
+-from .social_benchmark.coordination import Companion, CorridorOpinions, right_hand_minigame
++from .social_benchmark.coordination import CorridorOpinions, right_hand_minigame
+ from .social_benchmark.planning import (PEER_DISTANCE, ZERO, astar_route, lookahead,
+                                        person_clear, proxemic_cost, velocity_toward)
+ 
+@@ -22,6 +22,7 @@
+ class SocialPaperExperiment(PaperExperiment):
+     def __init__(self):
+         super().__init__('social_paper_experiment')
++        self.height_scans = [None] * 3
+         self.people = []
+         self.people_stamp = -math.inf
+         self.goal_history = GoalHistory.from_environment()
+@@ -39,8 +40,6 @@
+         return self.paper
+ 
+     def make_policy(self):
+-        if self.paper == 'sp09':
+-            return Companion(self.leader)
+         if self.paper == 'sp23':
+             return right_hand_minigame
+         if self.paper == 'sp25':
+@@ -58,6 +57,16 @@
+             if not hasattr(self, 'attngraph_models'):
+                 self.attngraph_models = load_attngraph()
+             return AttnGraph(*self.attngraph_models)
++        if self.paper == 'sp19':
++            from .social_benchmark.height import Height, load_height
++            if not hasattr(self, 'height_model'):
++                self.height_model = load_height()
++            return Height(self.height_model)
++        if self.paper == 'sp21':
++            from .social_benchmark.rvo_rl import RvoPolicy, load_rvo_actor
++            if not hasattr(self, 'rvo_actor'):
++                self.rvo_actor = load_rvo_actor()
++            return RvoPolicy(self.rvo_actor)
+         if self.paper == 'sp17':
+             from .social_benchmark.dsrnn import DSRNN, load_model
+             if not hasattr(self, 'dsrnn_weights'):
+@@ -70,6 +79,14 @@
+         payload['controller'] = 'social_paper_adapter'
+         payload['status'] = self.entry['implementation_status']
+         return payload
++
++    def scan(self, msg, i):
++        extrinsic = super().scan(msg, i)
++        if self.paper == 'sp19' and extrinsic is not None:
++            from .social_benchmark.height import scan_bins
++            self.height_scans[i] = scan_bins(
++                msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min, msg.range_max,
++                extrinsic.translation.x, extrinsic.translation.y, yaw(extrinsic.rotation))
+ 
+     def on_people(self, msg):
+         stamp = seconds(msg.header.stamp)
+@@ -174,6 +191,7 @@
+             self.pose_times = [-math.inf] * 3
+             self.scan_times = [-math.inf] * 3
+             self.scan_wall = [-math.inf] * 3
++            self.height_scans = [None] * 3
+             self.goal = self.destinations = None
+             self.policy = self.make_policy()
+             self.team_routes = [[], [], []]
+@@ -209,20 +227,26 @@
+                       for i in range(3)]
+             preferred = [velocity_toward(pos, target, speed)
+                          for pos, target, speed in zip(positions, targets, speeds)]
+-            velocities = [self.history.velocity(i, now)[:2] for i in range(3)]
++            motion = [self.history.velocity(i, now) for i in range(3)]
++            velocities = [row[:2] for row in motion]
+             state = State(positions, velocities, preferred, speeds, people, obstacles, self.social, step,
+                           targets=targets, headings=[p[2] for p in self.poses],
+                           people_capture=(self.people_stamp, self.people, elapsed)
+-                          if self.paper == 'sp18' and 0. <= elapsed <= .55 else None)
++                          if self.paper == 'sp18' and 0. <= elapsed <= .55 else None,
++                          scan_rays=self.height_scans if self.paper == 'sp19' else None,
++                          yaw_rates=[row[2] for row in motion])
+             planar, modes = self.policy(state)
+             # Reject any outgoing motion which would enter the measured personal buffer.
+             raw = []
+             for index, (position, velocity) in enumerate(zip(positions, planar)):
+                 vx, vy = map(float, velocity)
+                 if not person_clear(position, (position[0]+.4*vx, position[1]+.4*vy), people, .4):
+-                    vx, vy = ZERO
+-                heading = self.poses[index][2]
+-                spin = wrap(math.atan2(vy, vx) - heading) if math.hypot(vx, vy) > .02 else 0.
++                    vx, vy, spin = 0., 0., 0.
++                elif self.paper == 'sp19':
++                    spin = self.policy.angular[index]
++                else:
++                    heading = self.poses[index][2]
++                    spin = wrap(math.atan2(vy, vx) - heading) if math.hypot(vx, vy) > .02 else 0.
+                 raw.append((vx, vy, spin))
+             commands, reasons = self.shared.gate(self.poses, raw, obstacles, self.social)
+             for i, reason in enumerate(reasons):

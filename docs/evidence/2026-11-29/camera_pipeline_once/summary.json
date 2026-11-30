@@ -1,0 +1,90 @@
+{
+  "captures": 18,
+  "map_success": 15,
+  "projection_failures": [
+    {
+      "capture_ns": 2825000000,
+      "people_2d": 3,
+      "people_map": 0,
+      "inference_ms": 607.2558930000014,
+      "projection": "RGB only: capture-time TF failed: Could not find a connection between 'map' and 'robot3/leader_camera_optical_frame' because they are not part of the same tree.Tf has two or more unconnected trees.",
+      "rejected_boxes": [
+        0,
+        1,
+        2
+      ],
+      "optical_points": {},
+      "map_points": {}
+    },
+    {
+      "capture_ns": 2837000000,
+      "people_2d": 3,
+      "people_map": 0,
+      "inference_ms": 905.7855279997966,
+      "projection": "RGB only: capture-time TF failed: Lookup would require extrapolation at time 2.837000, but only time 2.925000 is in the buffer, when looking up transform from frame [robot3/leader_camera_optical_frame] to frame [map]",
+      "rejected_boxes": [
+        0,
+        1,
+        2
+      ],
+      "optical_points": {},
+      "map_points": {}
+    },
+    {
+      "capture_ns": 2841000000,
+      "people_2d": 3,
+      "people_map": 0,
+      "inference_ms": 925.7822569998098,
+      "projection": "RGB only: capture-time TF failed: Lookup would require extrapolation into the past.  Requested time 2.841000 but the earliest data is at time 2.925000, when looking up transform from frame [robot3/leader_camera_optical_frame] to frame [map]",
+      "rejected_boxes": [
+        0,
+        1,
+        2
+      ],
+      "optical_points": {},
+      "map_points": {}
+    }
+  ],
+  "first_success": {
+    "capture_ns": 3154000000,
+    "people_2d": 3,
+    "people_map": 3,
+    "inference_ms": 1244.1645250000875,
+    "projection": "RGB-D + capture-time TF",
+    "rejected_boxes": [],
+    "optical_points": {
+      "0": [
+        0.4491932226703083,
+        -0.26543235885063676,
+        2.581913948059082
+      ],
+      "1": [
+        -0.7612327810150868,
+        -0.29434334199250034,
+        2.5669503211975098
+      ],
+      "2": [
+        -3.4719700887090523,
+        0.24171943655569356,
+        5.55750846862793
+      ]
+    },
+    "map_points": {
+      "0": [
+        3.9512206163447576,
+        0.3457523645024425,
+        0.9733012385564899
+      ],
+      "1": [
+        2.7407792637105244,
+        0.32695963004112194,
+        0.9991745923659905
+      ],
+      "2": [
+        0.032462224215783486,
+        3.3673284732782403,
+        0.9905607844604685
+      ]
+    }
+  }
+}

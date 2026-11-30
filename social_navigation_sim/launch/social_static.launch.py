@@ -15,7 +15,6 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(
                 os.path.join(share, 'launch', 'social_navigation.launch.py')),
             launch_arguments={
-                'navigation_backend': 'baseline',
                 'social_scene': 'static',
             }.items(),
         ),

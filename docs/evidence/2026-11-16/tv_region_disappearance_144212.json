@@ -1,0 +1,534 @@
+{
+  "session": "dynamic_astar_20261116_144212_730411473",
+  "scope": "TV region disappearance, perception windows 12–32s and world pose samples",
+  "tv_transitions": [
+    {
+      "t": 0.0,
+      "count": 0,
+      "status": "usable_orientations=0, provisional_regions=0, confirmed_regions=0, color_regions=0, tv_regions=0, color_targets=0, remembered_people=0, remembered_viewers=0, tv_tracks=0, tv_raw_tracks=0, person_tracks=0, search=idle; no group region: need a direction towards a nearby peer, or one heading towards a nearby TV/colour target"
+    },
+    {
+      "t": 13.440000000000001,
+      "count": 1,
+      "status": "usable_orientations=3, provisional_regions=0, confirmed_regions=2, color_regions=0, tv_regions=1, color_targets=1, remembered_people=9, remembered_viewers=3, tv_tracks=1, tv_raw_tracks=1, person_tracks=4, search=Recovery / obstacle clearance takes priority over observation.; social keepout active on D* Lite and all three MPC maps"
+    },
+    {
+      "t": 15.838000000000001,
+      "count": 0,
+      "status": "usable_orientations=2, provisional_regions=0, confirmed_regions=2, color_regions=0, tv_regions=0, color_targets=1, remembered_people=8, remembered_viewers=2, tv_tracks=1, tv_raw_tracks=1, person_tracks=4, search=Waiting for fresh processed camera frames.; social keepout active on D* Lite and all three MPC maps"
+    },
+    {
+      "t": 22.434,
+      "count": 1,
+      "status": "usable_orientations=3, provisional_regions=0, confirmed_regions=2, color_regions=0, tv_regions=1, color_targets=1, remembered_people=8, remembered_viewers=3, tv_tracks=1, tv_raw_tracks=1, person_tracks=3, search=completed: search exhausted; evidence unresolved; social keepout active on D* Lite and all three MPC maps"
+    },
+    {
+      "t": 29.633000000000003,
+      "count": 0,
+      "status": "usable_orientations=4, provisional_regions=0, confirmed_regions=3, color_regions=0, tv_regions=0, color_targets=1, remembered_people=9, remembered_viewers=4, tv_tracks=1, tv_raw_tracks=1, person_tracks=3, search=completed: search exhausted; evidence unresolved; social keepout active on D* Lite and all three MPC maps"
+    }
+  ],
+  "viewer_samples": [
+    {
+      "t": 12.020000000000001,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        0.4364189665090835,
+        -3.7347909636265526
+      ],
+      "target_position": [
+        0.23984992907200697,
+        -0.8733379711850628
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 0.5459999999999994,
+      "direction_age": null,
+      "target_age": 0.5459999999999994,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 12.020000000000001,
+      "person": "10",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        -0.8316362382290794,
+        -3.697528860222484
+      ],
+      "target_position": [
+        0.23984992907200697,
+        -0.8733379711850628
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 1.0440000000000005,
+      "direction_age": null,
+      "target_age": 0.5459999999999994,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 14.012,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        0.4386078889285777,
+        -3.764750055370425
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 0.3879999999999999,
+      "direction_age": null,
+      "target_age": 1.218,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 14.012,
+      "person": "10",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "geometry_supported",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        -0.866797181044787,
+        -3.7375195140951725
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        0.37975857901164334,
+        0.9250856293700911
+      ],
+      "miss_degrees": 0.0,
+      "visible": true,
+      "person_age": 0.7200000000000006,
+      "direction_age": 0.7200000000000006,
+      "target_age": 1.218,
+      "stable_hits": 4,
+      "confirmed": true,
+      "measured_screen": true
+    },
+    {
+      "t": 16.019000000000002,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        0.45534910594521755,
+        -3.589519829090665
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 0.5619999999999994,
+      "direction_age": null,
+      "target_age": 3.218,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 18.007,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        0.45534910594521755,
+        -3.589519829090665
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 2.5619999999999994,
+      "direction_age": null,
+      "target_age": 5.218,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 20.018,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "person_heading_missing",
+      "heading_uncertainty_deg": 12.0,
+      "position": [
+        0.45534910594521755,
+        -3.589519829090665
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": null,
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 4.561999999999999,
+      "direction_age": null,
+      "target_age": 7.218,
+      "stable_hits": 0,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 22.011000000000003,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "geometry_supported",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        0.45919632176253133,
+        -3.5657472639068857
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        0.05885654530105515,
+        0.9982664509414432
+      ],
+      "miss_degrees": 1.9895376034247367,
+      "visible": true,
+      "person_age": 0.4200000000000017,
+      "direction_age": 0.4200000000000017,
+      "target_age": 9.218,
+      "stable_hits": 3,
+      "confirmed": false,
+      "measured_screen": true
+    },
+    {
+      "t": 24.01,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "geometry_supported",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        0.46233313139370535,
+        -3.5711409061873587
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        0.031232042993899336,
+        0.9995121607516475
+      ],
+      "miss_degrees": 0.474289315170485,
+      "visible": true,
+      "person_age": 0.26200000000000045,
+      "direction_age": 0.5940000000000012,
+      "target_age": 11.218,
+      "stable_hits": 8,
+      "confirmed": true,
+      "measured_screen": true
+    },
+    {
+      "t": 26.017000000000003,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "geometry_supported",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        0.4615655532825018,
+        -3.578920537130953
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        0.031232042993899336,
+        0.9995121607516475
+      ],
+      "miss_degrees": 0.4618549596410037,
+      "visible": true,
+      "person_age": 0.2699999999999996,
+      "direction_age": 2.594000000000001,
+      "target_age": 13.218,
+      "stable_hits": 8,
+      "confirmed": true,
+      "measured_screen": true
+    },
+    {
+      "t": 28.015,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "geometry_supported",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        0.4735077612303302,
+        -3.648197883559697
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        -0.05611804167686424,
+        0.9984241410334356
+      ],
+      "miss_degrees": 0.0,
+      "visible": true,
+      "person_age": 0.7759999999999998,
+      "direction_age": 0.44399999999999906,
+      "target_age": 15.218,
+      "stable_hits": 10,
+      "confirmed": true,
+      "measured_screen": true
+    },
+    {
+      "t": 30.014000000000003,
+      "person": "9",
+      "target": "('tv', 2)",
+      "source": "tv",
+      "geometry_reason": "heading_misses_screen",
+      "heading_uncertainty_deg": 20.0,
+      "position": [
+        0.45541186517024823,
+        -3.686884112320703
+      ],
+      "target_position": [
+        0.24758250471368565,
+        -0.8668072805904039
+      ],
+      "heading": [
+        -0.5675214845159587,
+        0.8233585881089736
+      ],
+      "miss_degrees": null,
+      "visible": true,
+      "person_age": 0.6179999999999986,
+      "direction_age": 0.6179999999999986,
+      "target_age": 0.6179999999999986,
+      "stable_hits": 12,
+      "confirmed": false,
+      "measured_screen": true
+    }
+  ],
+  "world_reference": [
+    {
+      "t": 13.401,
+      "objects": [
+        {
+          "id": 63,
+          "name": "tv_viewer_a",
+          "kind": "model",
+          "p": [
+            -1,
+            -3.85,
+            0.24325,
+            0,
+            0,
+            1.352995
+          ]
+        },
+        {
+          "id": 99,
+          "name": "tv_viewer_b",
+          "kind": "model",
+          "p": [
+            0.35,
+            -3.85,
+            0,
+            0,
+            0,
+            1.788597
+          ]
+        },
+        {
+          "id": 156,
+          "name": "tv_viewer_a_walking",
+          "kind": "model",
+          "p": [
+            0,
+            0,
+            -50,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "t": 15.801,
+      "objects": [
+        {
+          "id": 63,
+          "name": "tv_viewer_a",
+          "kind": "model",
+          "p": [
+            0,
+            0,
+            -50,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 99,
+          "name": "tv_viewer_b",
+          "kind": "model",
+          "p": [
+            0.35,
+            -3.85,
+            0,
+            0,
+            0,
+            1.788597
+          ]
+        },
+        {
+          "id": 156,
+          "name": "tv_viewer_a_walking",
+          "kind": "model",
+          "p": [
+            -0.866514399706,
+            -3.24684416206,
+            0,
+            0,
+            0,
+            1.352995
+          ]
+        }
+      ]
+    },
+    {
+      "t": 28.001,
+      "objects": [
+        {
+          "id": 63,
+          "name": "tv_viewer_a",
+          "kind": "model",
+          "p": [
+            0,
+            0,
+            -50,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 99,
+          "name": "tv_viewer_b",
+          "kind": "model",
+          "p": [
+            0.35,
+            -3.85,
+            0,
+            0,
+            0,
+            1.788597
+          ]
+        },
+        {
+          "id": 156,
+          "name": "tv_viewer_a_walking",
+          "kind": "model",
+          "p": [
+            1.6,
+            -2.5,
+            0,
+            0,
+            0,
+            0.688133075148
+          ]
+        }
+      ]
+    },
+    {
+      "t": 29.601,
+      "objects": [
+        {
+          "id": 63,
+          "name": "tv_viewer_a",
+          "kind": "model",
+          "p": [
+            0,
+            0,
+            -50,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 99,
+          "name": "tv_viewer_b",
+          "kind": "model",
+          "p": [
+            0.35,
+            -3.85,
+            0,
+            0,
+            0,
+            1.788597
+          ]
+        },
+        {
+          "id": 156,
+          "name": "tv_viewer_a_walking",
+          "kind": "model",
+          "p": [
+            1.6,
+            -2.34875945063,
+            0,
+            0,
+            0,
+            1.570796
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "World poses are diagnostic references only",
+    "No explicit region-deletion event or full screen geometry is recorded",
+    "Cannot isolate heading-estimation error from screen boundary error"
+  ]
+}

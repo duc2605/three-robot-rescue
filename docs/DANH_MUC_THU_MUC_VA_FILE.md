@@ -1000,7 +1000,9 @@ Regression trong test_goal_scan_rotation.py mở rộng, chưa chạy. Evidence:
 Camera coverage là ảnh processed ở hướng đo, không là bằng chứng nhãn xã hội.
 
 
-## Bổ sung hiện hành NK120 — Paper độc lập
+## Lịch sử NK120 — Paper độc lập
+
+Các backend Paper, SP và map ngã tư dưới đây thuộc lịch sử trước NK253.
 
 Danh mục lịch sử bên trên không có nghĩa prototype cũ còn được chạy.
 `social_navigation_planner/social_navigation_planner/paper_experiment_node.py`
@@ -1015,7 +1017,7 @@ lưu nguồn/giới hạn; `static_checks.json` ghi SHA bảo toàn baseline và
 Các README Paper3–12 được viết lại theo trạng thái, chỉ3/4/7 có lệnh chạy.
 
 
-## Bổ sung hiện hành NK121 — thay nguồn Paper5/6/7
+## Lịch sử NK121 — thay nguồn Paper5/6/7
 
 - `social_navigation_planner/social_navigation_planner/paper_models/upstream_sources.py`: tên, URL, commit và loại nguồn của ba mục mới.
 - `paper_models/ho_mpc.py`: cầu nối tới HO-MPC/HierarchicalQP tác giả ở cache ngoài repo, cấu hình3omni/horizon4 và task hierarchy.
@@ -1039,7 +1041,7 @@ Danh sách28file đã xóa: `docs/evidence/2026-11-04/nk122_remove_skipped/delet
 Lịch sử evidence ở danh mục này vẫn được giữ, không phải file runtime.
 
 
-## Số/tên hiện hành NK123
+## Số/tên lịch sử NK123
 
 HO-MPC=Paper5, DifferentDrivetrains=Paper6, Robile=Paper7, DEFORM=Paper8.
 Các alias và prototype trùng backstepping/sliding/observer đã xóa.
@@ -1049,7 +1051,7 @@ lịch sử giữ theo thời điểm. Danh sách đổi/xóa ở
 `docs/evidence/2026-11-04/nk123_names/changes.json`.
 
 
-## Lưu trữ hiện hành NK124
+## Lưu trữ lịch sử NK124
 
 Hướng dẫn chạy tập trung ở README gốc; docs chứa tài liệu chuyên đề và minh chứng.
 Backups hiện giữ3mốc: đầu01/11, NK094/NK095 và nguồn hiện tại trước dọn

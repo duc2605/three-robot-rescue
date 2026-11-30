@@ -1,0 +1,717 @@
+{
+  "runs": [
+    {
+      "recording": "recordings/Dynamic_Astar_16-11-2026_17h31m06s_83.85s",
+      "goal": {
+        "t": 2.74,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -6.032565116882324,
+          -2.993256092071533
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "escape_planner": "astar",
+      "first_distance_times_sim_s": {
+        "0.2": 81.501,
+        "0.12": 82.201,
+        "0.05": 82.501
+      },
+      "elapsed_selected_goal_to_20cm_s": 78.76100000000001,
+      "recording_end": 83.851,
+      "end_pose": [
+        -5.99667548366,
+        -3.00102859992,
+        0.0168693335303,
+        -0.000198991475371,
+        0.00368785850898,
+        2.78394131884
+      ],
+      "end_goal_distance": 0.03672162375341609,
+      "minimum_goal_distance": 0.004800280750275945,
+      "actual_path_to_20cm_5hz_m": 11.199079960231526,
+      "slow_translation_to_20cm_5hz_s": 12.400000000000006,
+      "camera_spans": [
+        {
+          "start": 3.5,
+          "end": 5.800000000000001,
+          "kind": "inspect_person"
+        },
+        {
+          "start": 17.700000000000003,
+          "end": 20.072000000000003,
+          "kind": "inspect_person"
+        },
+        {
+          "start": 20.101000000000003,
+          "end": 20.8,
+          "kind": "find_screen"
+        },
+        {
+          "start": 38.1,
+          "end": 38.5,
+          "kind": "inspect_obstacle"
+        }
+      ],
+      "camera_time_before20cm_s": 5.770999999999997,
+      "recorded_controller_reason_duration_to20cm_s": {
+        "watchdog_wall_freshness": 1.557999999999998,
+        "mpc_tracking_command": 37.86900000000001,
+        "mpc_sensor_data_expired_before_publish": 12.301000000000007,
+        "missing_or_stale_reference": 2.0660000000000003,
+        "mpc_state_expired_before_publish": 1.2999999999999936,
+        "invalid_or_empty_reference": 0.21400000000000574,
+        "checked_escape_command": 2.5530000000000044,
+        "escape_requires_fresh_sensors_map_and_peers": 0.8999999999999986,
+        "escape_measured_speed_exceeds_command_limits": 0.09999999999999787,
+        "mpc_beam_empty_step_1": 0.7999999999999972
+      },
+      "controller_unobserved_gaps_s": 19.099999999999994,
+      "escapes_20_40s": [
+        {
+          "t": 23.3,
+          "pose": [
+            1.8675334670003827,
+            -2.760162115524644,
+            -2.172752723272328
+          ],
+          "command": [
+            0.2604515901822878,
+            0.07824410229271944,
+            0.0
+          ],
+          "selected_escape_goal": [
+            1.7875334670003826,
+            -3.480162115524644
+          ],
+          "selected_escape_source": "planner",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.65m/s band=fast TTC=1.08s; astar proposal=rear",
+          "escape_search": {
+            "planner": "astar",
+            "stamp": 23.3,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true
+              }
+            ],
+            "elapsed_ms": 5.055346000517602,
+            "random_seed": 2,
+            "arrival_times": []
+          },
+          "rejected_checks": {
+            "astar.peer": 2,
+            "astar.corridor": 2,
+            "escape.peer": 4,
+            "escape.corridor": 2
+          }
+        },
+        {
+          "t": 23.400000000000002,
+          "pose": [
+            1.8513221536947992,
+            -2.7844014570043703,
+            -2.1671024319210646
+          ],
+          "command": [
+            0.2450651398367894,
+            0.13543661704566784,
+            0.0
+          ],
+          "selected_escape_goal": [
+            1.7875334670003826,
+            -3.480162115524644
+          ],
+          "selected_escape_source": "refuge",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.65m/s band=fast TTC=0.95s; astar proposal=rear",
+          "escape_search": {
+            "planner": "astar",
+            "stamp": 23.3,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true
+              }
+            ],
+            "elapsed_ms": 5.055346000517602,
+            "random_seed": 2,
+            "arrival_times": []
+          },
+          "rejected_checks": {
+            "escape.peer": 2
+          }
+        },
+        {
+          "t": 25.1,
+          "pose": [
+            1.814807267756461,
+            -3.1020954277731474,
+            -2.0136866912265745
+          ],
+          "command": [
+            0.18197375278300026,
+            0.08235004923946238,
+            0.0
+          ],
+          "selected_escape_goal": [
+            1.814807267756461,
+            -3.8220954277731476
+          ],
+          "selected_escape_source": "planner",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.34m/s band=slow TTC=1.64s; astar proposal=rear",
+          "escape_search": {
+            "planner": "astar",
+            "stamp": 25.1,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true
+              }
+            ],
+            "elapsed_ms": 4.570527000396396,
+            "random_seed": 2,
+            "arrival_times": []
+          },
+          "rejected_checks": {
+            "astar.peer": 2,
+            "astar.moving": 2,
+            "escape.moving": 2
+          }
+        },
+        {
+          "t": 25.200000000000003,
+          "pose": [
+            1.812483440435477,
+            -3.1236143260683886,
+            -2.000148250467853
+          ],
+          "command": [
+            0.2539440405146163,
+            0.1172825224388879,
+            0.0
+          ],
+          "selected_escape_goal": [
+            1.814807267756461,
+            -3.8220954277731476
+          ],
+          "selected_escape_source": "refuge",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.34m/s band=slow TTC=1.60s; astar proposal=rear",
+          "escape_search": {
+            "planner": "astar",
+            "stamp": 25.1,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true
+              }
+            ],
+            "elapsed_ms": 4.570527000396396,
+            "random_seed": 2,
+            "arrival_times": []
+          },
+          "rejected_checks": {
+            "escape.moving": 2
+          }
+        }
+      ],
+      "sources": {
+        "dstar_mpc_controller": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py",
+          "sha256": "43ac266c5c9e15db158f13c2e53133342140cd2e2c6578a837506607ce65dfe1"
+        },
+        "stop_diagnostics": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/stop_diagnostics.py",
+          "sha256": "ece7678cb5fbc02de94a4aa71a50e789d12a95e4f504d7636a26b89924617e93"
+        },
+        "moving_obstacles": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/moving_obstacles.py",
+          "sha256": "e08c41df8c43e83e7982fbdb950dd9329d2a9b413e05ab7bdf522202fd304d08"
+        },
+        "local_escape": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/local_escape.py",
+          "sha256": "d184f5b4444fc8de5334d2bd42489077682fe06efdd822ac0b12f6179f06f189"
+        },
+        "space_time_rrt_star": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/space_time_rrt_star.py",
+          "sha256": "5a5a74ca66f173106e64884acc41f125b0e70d495edf293bf4926b6b2f453e1c"
+        },
+        "scan_pose_history": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/scan_pose_history.py",
+          "sha256": "4e1219aa9478cc4b3b7bccc0dafa9ee72512d37f0fd9a9f6b1b4d81bd4d843ff"
+        },
+        "robot_motion": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/robot_motion.py",
+          "sha256": "e41cbfc93f8474d1b7360928286641b722d2a83c709dd14d5d97bb745056bb9f"
+        }
+      }
+    },
+    {
+      "recording": "recordings/Dynamic_RRT_17-11-2026_00h37m36s_132.75s",
+      "goal": {
+        "t": 4.223,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -5.963489532470703,
+          -3.0393059253692627
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "escape_planner": "space_time_rrt_star",
+      "first_distance_times_sim_s": {
+        "0.2": 117.301,
+        "0.12": null,
+        "0.05": null
+      },
+      "elapsed_selected_goal_to_20cm_s": 113.078,
+      "recording_end": 132.751,
+      "end_pose": [
+        -5.86597172808,
+        -2.86656935242,
+        0.016574551003,
+        -0.00126999740961,
+        -0.00372956144713,
+        -1.29156815439
+      ],
+      "end_goal_distance": 0.1983624102682749,
+      "minimum_goal_distance": 0.17925687297386547,
+      "actual_path_to_20cm_5hz_m": 12.959824613809307,
+      "slow_translation_to_20cm_5hz_s": 30.600000000000023,
+      "camera_spans": [
+        {
+          "start": 5.1000000000000005,
+          "end": 8.3,
+          "kind": "inspect_person"
+        },
+        {
+          "start": 8.3,
+          "end": 13.100000000000001,
+          "kind": "find_screen"
+        },
+        {
+          "start": 19.301000000000002,
+          "end": 24.8,
+          "kind": "inspect_person"
+        },
+        {
+          "start": 42.501000000000005,
+          "end": 43.800000000000004,
+          "kind": "find_screen"
+        },
+        {
+          "start": 74.20100000000001,
+          "end": 75.40100000000001,
+          "kind": "inspect_obstacle"
+        },
+        {
+          "start": 106.0,
+          "end": 106.7,
+          "kind": "inspect_person"
+        },
+        {
+          "start": 106.7,
+          "end": 111.70100000000001,
+          "kind": "find_screen"
+        },
+        {
+          "start": 117.60100000000001,
+          "end": 132.56900000000002,
+          "kind": "full",
+          "unfinished": true
+        }
+      ],
+      "camera_time_before20cm_s": 21.69900000000001,
+      "recorded_controller_reason_duration_to20cm_s": {
+        "invalid_or_empty_reference": 0.256000000000002,
+        "missing_or_stale_reference": 2.1189999999999944,
+        "mpc_tracking_command": 58.60699999999994,
+        "mpc_sensor_data_expired_before_publish": 18.580000000000062,
+        "mpc_state_expired_before_publish": 0.3000000000000007,
+        "mpc_compute_budget_exhausted": 0.20000000000000107,
+        "checked_escape_command": 3.5910000000000046,
+        "escape_requires_fresh_sensors_map_and_peers": 0.9189999999999898,
+        "watchdog_wall_freshness": 1.090000000000007,
+        "motion_disabled_or_missing_map_pose_or_stale_state": 0.015999999999998238
+      },
+      "controller_unobserved_gaps_s": 27.4,
+      "escapes_20_40s": [
+        {
+          "t": 24.700000000000003,
+          "pose": [
+            2.4078590064447805,
+            -2.275035438519653,
+            -2.535823348130835
+          ],
+          "command": [
+            -0.07871280563448681,
+            -0.014293153226201793,
+            0.0
+          ],
+          "selected_escape_goal": [
+            2.972130217831649,
+            -1.7107642271327865
+          ],
+          "selected_escape_source": "sampled_rollout",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.35m/s band=slow TTC=2.90s; space_time_rrt_star proposal=rear",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 24.700000000000003,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 44,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 5.302976998791564,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.68818602136341
+              }
+            ],
+            "elapsed_ms": 5.478906001371797,
+            "random_seed": 2,
+            "arrival_times": [
+              24.700000000000003,
+              25.000000000000004,
+              25.300000000000004,
+              25.6,
+              25.900000000000002,
+              26.200000000000003,
+              26.500000000000004,
+              26.800000000000004,
+              27.1,
+              27.400000000000002
+            ]
+          },
+          "rejected_checks": {
+            "astar.corridor": 2,
+            "escape.corridor": 8,
+            "escape.peer": 1
+          }
+        },
+        {
+          "t": 24.8,
+          "pose": [
+            2.40831485282092,
+            -2.273231085757887,
+            -2.5223396019664004
+          ],
+          "command": [
+            -0.15770273246864464,
+            -0.02696562175976384,
+            0.0
+          ],
+          "selected_escape_goal": [
+            2.972130217831649,
+            -1.7107642271327865
+          ],
+          "selected_escape_source": "refuge",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.35m/s band=slow TTC=2.77s; space_time_rrt_star proposal=rear",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 24.700000000000003,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 44,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 5.302976998791564,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.68818602136341
+              }
+            ],
+            "elapsed_ms": 5.478906001371797,
+            "random_seed": 2,
+            "arrival_times": [
+              24.700000000000003,
+              25.000000000000004,
+              25.300000000000004,
+              25.6,
+              25.900000000000002,
+              26.200000000000003,
+              26.500000000000004,
+              26.800000000000004,
+              27.1,
+              27.400000000000002
+            ]
+          },
+          "rejected_checks": {}
+        },
+        {
+          "t": 27.0,
+          "pose": [
+            2.7386211715444166,
+            -1.9320570476404633,
+            -2.569241748698749
+          ],
+          "command": [
+            -0.21711581106444372,
+            -0.10666611552648567,
+            0.0
+          ],
+          "selected_escape_goal": [
+            3.0627139492821596,
+            -1.1637123626157844
+          ],
+          "selected_escape_source": "sampled_rollout",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.33m/s band=slow TTC=2.32s; space_time_rrt_star proposal=reactive fallback",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 26.700000000000003,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 46,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 8.060528001806233,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.7547184905645282
+              }
+            ],
+            "elapsed_ms": 8.204851001210045,
+            "random_seed": 2,
+            "arrival_times": [
+              26.700000000000003,
+              26.970000000000002,
+              27.240000000000002,
+              27.51,
+              27.78,
+              28.050000000000004,
+              28.320000000000004,
+              28.590000000000003,
+              28.860000000000003,
+              29.130000000000003,
+              29.400000000000002
+            ]
+          },
+          "rejected_checks": {
+            "astar.endpoint_approach_corridor": 3,
+            "escape.peer": 1
+          }
+        },
+        {
+          "t": 27.1,
+          "pose": [
+            2.75304732027255,
+            -1.9209891367055276,
+            -2.5974684520720497
+          ],
+          "command": [
+            -0.22483760187119678,
+            -0.16687735851459673,
+            0.0
+          ],
+          "selected_escape_goal": [
+            3.0627139492821596,
+            -1.1637123626157844
+          ],
+          "selected_escape_source": "refuge",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.33m/s band=slow TTC=2.27s; space_time_rrt_star proposal=reactive fallback",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 26.700000000000003,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 46,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 8.060528001806233,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.7547184905645282
+              }
+            ],
+            "elapsed_ms": 8.204851001210045,
+            "random_seed": 2,
+            "arrival_times": [
+              26.700000000000003,
+              26.970000000000002,
+              27.240000000000002,
+              27.51,
+              27.78,
+              28.050000000000004,
+              28.320000000000004,
+              28.590000000000003,
+              28.860000000000003,
+              29.130000000000003,
+              29.400000000000002
+            ]
+          },
+          "rejected_checks": {}
+        },
+        {
+          "t": 30.8,
+          "pose": [
+            2.746809400832502,
+            -1.6591503183446243,
+            -2.9624099225449694
+          ],
+          "command": [
+            0.07975742651392775,
+            -0.00745569361663362,
+            0.0
+          ],
+          "selected_escape_goal": [
+            3.4667873029366527,
+            -1.526471509084292
+          ],
+          "selected_escape_source": "sampled_rollout",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.33m/s band=slow TTC=0.00s; space_time_rrt_star proposal=rear",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 30.8,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 26,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 8.255254000687273,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.7375635565834306
+              }
+            ],
+            "elapsed_ms": 8.37119499919936,
+            "random_seed": 2,
+            "arrival_times": [
+              30.8,
+              31.07,
+              31.34,
+              31.61,
+              31.88,
+              32.15,
+              32.42,
+              32.69,
+              32.96,
+              33.230000000000004,
+              33.5
+            ]
+          },
+          "rejected_checks": {}
+        },
+        {
+          "t": 31.200000000000003,
+          "pose": [
+            2.709769028061221,
+            -1.6721507436338587,
+            -2.948698821794184
+          ],
+          "command": [
+            -0.1599993818648971,
+            0.0004447503241563622,
+            0.0
+          ],
+          "selected_escape_goal": [
+            3.4667873029366527,
+            -1.526471509084292
+          ],
+          "selected_escape_source": "refuge",
+          "safety_status": "moving_obstacle: yielding with checked local escape; speed=0.30m/s band=slow TTC=0.00s; space_time_rrt_star proposal=rear",
+          "escape_search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 31.200000000000003,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 47,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 8.049534000747371,
+                "arrival_seconds": 2.6999999999999997,
+                "path_length_m": 0.7375635565834312
+              }
+            ],
+            "elapsed_ms": 8.220128001994453,
+            "random_seed": 2,
+            "arrival_times": [
+              31.200000000000003,
+              31.470000000000002,
+              31.740000000000002,
+              32.010000000000005,
+              32.28,
+              32.550000000000004,
+              32.82,
+              33.09,
+              33.36,
+              33.63,
+              33.900000000000006
+            ]
+          },
+          "rejected_checks": {
+            "escape.peer": 2
+          }
+        }
+      ],
+      "sources": {
+        "dstar_mpc_controller": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py",
+          "sha256": "185cffa38770bb0a504b135eadafd0053550bb11f7824e23a68e9769e5fd7c83"
+        },
+        "stop_diagnostics": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/stop_diagnostics.py",
+          "sha256": "ece7678cb5fbc02de94a4aa71a50e789d12a95e4f504d7636a26b89924617e93"
+        },
+        "moving_obstacles": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/moving_obstacles.py",
+          "sha256": "e08c41df8c43e83e7982fbdb950dd9329d2a9b413e05ab7bdf522202fd304d08"
+        },
+        "local_escape": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/local_escape.py",
+          "sha256": "d184f5b4444fc8de5334d2bd42489077682fe06efdd822ac0b12f6179f06f189"
+        },
+        "space_time_rrt_star": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/space_time_rrt_star.py",
+          "sha256": "5a5a74ca66f173106e64884acc41f125b0e70d495edf293bf4926b6b2f453e1c"
+        },
+        "scan_pose_history": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/scan_pose_history.py",
+          "sha256": "4e1219aa9478cc4b3b7bccc0dafa9ee72512d37f0fd9a9f6b1b4d81bd4d843ff"
+        },
+        "robot_motion": {
+          "path": "/home/duc/three-robot-rescue/social_navigation_planner/social_navigation_planner/robot_motion.py",
+          "sha256": "e41cbfc93f8474d1b7360928286641b722d2a83c709dd14d5d97bb745056bb9f"
+        }
+      }
+    }
+  ],
+  "goal_difference_m": 0.08301821190892796,
+  "elapsed_to20cm_increase_s": 34.31699999999999,
+  "path_length_increase_m": 1.760744653577781,
+  "camera_increase_pre20cm_s": 15.928000000000011,
+  "methodology": [
+    "Goal-relative comparison uses first Gazebo root pose within .2m after selected goal.",
+    "Path length and near-stationary duration use approximately .2s samples; near-stationary means XY speed <.02m/s.",
+    "Camera spans come from coordinator diagnostics, which are conditional stop windows and can have gaps.",
+    "Controller reason durations exclude gaps >.5s, so these durations do not cover the full runs.",
+    "These are two user-started runs with different local planners and source versions, not a repeated controlled benchmark.",
+    "Ground-truth poses are evaluation-only, never navigation/perception inputs."
+  ],
+  "findings": [
+    "Camera observation time before reaching20cm increased from5.771 to21.699s.",
+    "New run enters20cm at117.301s and begins a full goal scan at117.601s, which remains unfinished at the end.",
+    "New run selects sampled_rollout rear escapes from24.7s, retreating toward positive X/Y, then takes the rear side of TV.",
+    "At24.7s the RRT direct search itself takes about5.48ms; the selected command source is sampled_rollout."
+  ]
+}

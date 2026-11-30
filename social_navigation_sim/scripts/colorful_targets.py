@@ -112,9 +112,21 @@ def locate_colorful_regions(regions, depth, info, transform, transform_point):
         boundary = cv2.convexHull(trimmed[:, :2].astype(np.float32)).reshape(-1, 2)
         if len(boundary) > 16:
             boundary = boundary[np.linspace(0, len(boundary) - 1, 16, dtype=int)]
+        center = np.median(trimmed, axis=0)
+        _, _, axes = np.linalg.svd(trimmed[:, :2]-center[:2], full_matrices=False)
+        axis = axes[0]
+        normal = np.array([-axis[1], axis[0]])
+        camera = transform_point(np.zeros((1, 3)), transform)[0]
+        if normal @ (camera[:2]-center[:2]) < 0:
+            normal = -normal
+        extent = np.percentile((trimmed[:, :2]-center[:2]) @ axis, [2, 98])
+        planar = np.percentile(abs((trimmed[:, :2]-center[:2]) @ normal), 90) < .06
+        segment = center[:2]+extent[:, None]*axis
         located.append(dict(position=np.median(trimmed, axis=0).astype(float).tolist(),
                             footprint=boundary.astype(float).tolist(), hue_groups=colours,
-                            box=list(map(float, region['box'])), source='rgbd_multicolour_surface'))
+                            box=list(map(float, region['box'])), source='rgbd_multicolour_surface',
+                            screen_segment=segment.tolist() if planar else None,
+                            front=normal.tolist() if planar else None))
     return located
 
 
@@ -122,15 +134,16 @@ def locate_tv_screens(boxes, depth, info, transform, transform_point, display_re
     """Project bounded interior TV samples onto a coherent measured plane.
 
     A detector rectangle alone does not measure a screen. Reject missing depth,
-    mixed/background surfaces and clipped rectangles; never invent their width.
+    mixed/background surfaces. Clipped rectangles retain only measured extent.
     Returned endpoints are the visible horizontal extent, not a world annotation.
     """
     located = []
     if depth is None or info is None or transform is None or info.k[0] <= 0 or info.k[4] <= 0:
         return located
     for x1, y1, x2, y2, score in boxes:
-        if (x1 < 2 or y1 < 2 or x2 > depth.shape[1]-3 or y2 > depth.shape[0]-3
-                or min(x2-x1, y2-y1) < 12):
+        x1, y1 = max(2., x1), max(2., y1)
+        x2, y2 = min(depth.shape[1]-3., x2), min(depth.shape[0]-3., y2)
+        if min(x2-x1, y2-y1) < 12:
             continue
         # Require visible display content in this same RGB capture before
         # orienting the measured plane toward the observing camera.

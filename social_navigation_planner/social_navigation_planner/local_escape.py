@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import heapq
 import math
 import time
+from bisect import bisect_right
 
 
 @dataclass(frozen=True)
@@ -15,11 +16,22 @@ class EscapePlan:
     goal: tuple
     points: tuple
     stamp: float
+    arrival_times: tuple = ()
 
     def heading(self, pose):
         nearest = min(range(len(self.points)), key=lambda i:math.dist(pose[:2],self.points[i]))
         index = min(nearest+2,len(self.points)-1)
         return math.atan2(self.points[index][1]-pose[1],self.points[index][0]-pose[0])
+
+    def scheduled_point(self, stamp):
+        index = bisect_right(self.arrival_times, stamp)
+        if index == 0:
+            return self.points[0]
+        if index == len(self.points):
+            return self.points[-1]
+        start, end = self.arrival_times[index-1:index+1]
+        fraction = (stamp-start)/(end-start)
+        return tuple(a+(b-a)*fraction for a, b in zip(self.points[index-1], self.points[index]))
 
 
 def plan_escape(pose, now, max_speed, edge_safe, holding_safe, max_expansions=1200, deadline=None, escape_angles=None, goal_score=None, prefer_rear=False):

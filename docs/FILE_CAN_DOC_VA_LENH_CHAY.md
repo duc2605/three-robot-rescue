@@ -15,12 +15,13 @@ tra cấu trúc tài liệu có thể tiến hành trong tác vụ sửa tương
 |---|---|---|
 | Hướng dẫn chạy | Phần tương ứng `README.md`, `scripts/run_simulation.sh` và runner được gọi | Launch của chế độ nếu hỏi tham số |
 | Xe dừng, né sai, va chạm | `<bản ghi>/stop_analysis.json`, `goals.jsonl`, `diagnostics_config.json` | Đoạn `navigation.jsonl`, `world_frames.jsonl`, `stop_*.jsonl` quanh thời điểm lỗi |
-| Chọn/chẩn đoán method01/02/03/04/05/06 | `README.md` mục1/2/3 theo map và README riêng của paper, `/comparison/robotN/status`, bản ghi đúng method | `paper_experiment_node.py`, `paper_models/catalog.py`, `kinematic.py`, `deform.py`, `ho_mpc.py`, `drivetrains.py` hoặc `robile.py`; prototype cũ không còn chạy |
-| Lỗi chọn điểm né | Đoạn `yield_to_moving_obstacles` trong `social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py` | `local_escape.py`, test liên quan |
+| Lỗi chọn điểm né | Đoạn `yield_to_moving_obstacles` trong `social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py` | `local_escape.py`, `space_time_rrt_star.py` khi chọn RRT*, test liên quan |
 | Vận tốc vật động sai | `moving_obstacles.py` cùng track/scan trong đoạn bản ghi lỗi | `scan_pose_history.py`, cấu hình LiDAR |
 | Vùng TV/xã hội | `social_navigation_sim/scripts/social_costmap.py`, trạng thái/marker trong `perception.jsonl` | Node nhận diện tương ứng, planning map và launch |
 | Người đi sai/quay sai | Kịch bản và `social_navigation_sim/src/social_scenario_motion.cpp` | World, `scenario_motion.py` khi cần đối chiếu |
+| Ba map walkers/conversations/corridor | README phần chạy nhanh và mục 3A, `social_navigation_sim/scripts/generate_isolated_social_worlds.py` | World/map/scene/bridge cùng tiền tố `social_walkers`, `social_conversations`, `social_corridor`; plugin và `scenario_motion.py` cho lịch trễ từng người |
 | Giao diện bản ghi | `scripts/view_replay.py`, `scripts/replay_viewer.html` | `scripts/replay_data.py`, `perception.jsonl` nếu lỗi dữ liệu |
+| Tên bản ghi và thời lượng mô phỏng | `scripts/recording_names.py`, `scripts/record_replay_media.py` | `scene.json`, `world_frames.jsonl`, `recordings/.recording_aliases/` |
 | Build lỗi | Đoạn lỗi terminal, `package.xml`/`setup.py` hoặc `CMakeLists.txt` của package lỗi | File được traceback/compiler chỉ tên |
 | Tiếp nhận sửa dự án | `AGENTS.md`, phần bàn giao đầu nhật ký, phần tiến độ liên quan | Chỉ mục NK/minh chứng liên quan đến yêu cầu |
 
@@ -58,14 +59,3 @@ bản NK094; không tìm các helper home/intents mới đã gỡ. Lỗi chờ f
 về goal đọc coordinator `start_independent_goal` và
 `independent_goal_progress.py`, test_independent_goal_progress.py.
 Giao diện/replay giữ hiện tại, không restore các file đó để sửa điều hướng.
-
-
-Map thứ ba NK136: chỉ đọc launch/street_intersection.launch.py,
-src/street_traffic.cpp + street_traffic_math.hh,
-scripts/generate_street_intersection.py và config/street_intersection_scene.json
-trong social_navigation_sim; runner scripts/run_street.sh. Lỗi pha đèn/người
-đổi tốc độ đọc traffic.jsonl của đúng lượt. Đây là trạng thái kịch bản,
-không là perception. Không sửa social_static/social_dynamic hoặc controller
-để thay đổi ngã tư. README mục3 có đầy đủ build/chạy/ghi/viewer cho baseline và Paper1–8.
-Backend ngã tư chọn bằng navigation_backend:=baseline|paper1..paper8;
-Paper3–8 dùng paper_experiment riêng, không dùng adapter prototype đã nghỉ.

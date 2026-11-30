@@ -8,6 +8,7 @@ and consumes the latest RGB frame; camera and TF callbacks never wait for DNN.
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Empty, SimpleQueue
 import math
 import json
 import time
@@ -30,7 +31,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
 from visualization_msgs.msg import Marker, MarkerArray
 from head_pose_estimation import estimate_heads
-from body_pose_estimation import estimate_bodies, locate_joints, torso_orientation, visibility, PAIRS
+from body_pose_estimation import estimate_bodies, focused_body_index, locate_joints, orientation_measurement, torso_position, visibility, PAIRS
 from colorful_targets import colorful_regions, locate_colorful_regions, locate_tv_screens
 from rgbd_pairing import newest_pair
 from vision_regions import unrotate_box, suppress_boxes
@@ -181,6 +182,7 @@ class LeaderPersonDetector(Node):
         self.info = None
         self.future = None
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='person_dnn')
+        self.early_targets = SimpleQueue()
         self.next_inference = 0.0
         self.last_image_wall = time.monotonic()
         self.last_status = 0.0
@@ -201,6 +203,9 @@ class LeaderPersonDetector(Node):
         self.pub_status = self.create_publisher(String, '/leader/people/status', 1)
         self.pub_frame_stamp = self.create_publisher(Header, '/leader/people/observation_stamp', 1)
         self.pub_bodies = self.create_publisher(String, '/leader/people/body_observations', 1)
+        self.pose_focus = None
+        self.create_subscription(String, '/social_navigation/search', self.on_pose_search, 10)
+        self.create_subscription(String, '/social_navigation/search_status', self.on_pose_search_status, 10)
         self.create_subscription(Image, opts['rgb_topic'], self.on_rgb, qos_profile_sensor_data)
         self.create_subscription(Image, opts['depth_topic'], self.depths.append, qos_profile_sensor_data)
         self.create_subscription(CameraInfo, opts['camera_info_topic'], self.on_info, qos_profile_sensor_data)
@@ -219,6 +224,39 @@ class LeaderPersonDetector(Node):
 
     def on_info(self, msg):
         self.info = msg
+
+    def on_pose_search(self, msg):
+        try:
+            data = json.loads(msg.data)
+            if not isinstance(data, dict):
+                return
+            now = self.get_clock().now().nanoseconds*1e-9
+            if (data.get('version') != 1 or data.get('frame_id') != 'map'
+                    or not 0 <= now-float(data['stamp']) < 1.
+                    or not isinstance(data.get('id'), str)):
+                return
+            command = data.get('command')
+            if command == 'focus' or (command == 'start' and data.get('kind') == 'inspect_person'):
+                point = np.asarray(data['point'], float)
+                if point.shape == (2,) and np.isfinite(point).all():
+                    self.pose_focus = dict(id=data['id'], point=point, until=now+8.)
+            elif command == 'start' or (self.pose_focus is not None and data['id'] == self.pose_focus['id']
+                                       and command in ('complete', 'cancel')):
+                self.pose_focus = None
+        except (ValueError, TypeError, KeyError):
+            return
+
+    def on_pose_search_status(self, msg):
+        try:
+            data = json.loads(msg.data)
+            if not isinstance(data, dict):
+                return
+            if (self.pose_focus is not None and data.get('version') == 1
+                    and data.get('id') == self.pose_focus['id']
+                    and data.get('state') in ('completed', 'aborted', 'cancelled', 'rejected', 'focus_rejected')):
+                self.pose_focus = None
+        except (ValueError, TypeError):
+            return
 
     def status(self, text):
         now = time.monotonic()
@@ -254,8 +292,22 @@ class LeaderPersonDetector(Node):
             self.info = None
             self.tf_buffer.clear()
             self.generation += 1
+            self.pose_focus = None
             self.empty()
         self.last_clock = ros_now
+        # Measured screen geometry can arrive before the body/head estimators.
+        while not self.early_targets.empty():
+            try:
+                generation, early = self.early_targets.get_nowait()
+            except Empty:
+                break
+            if generation == self.generation and self.fresh(early['rgb']):
+                _, _, transform, depth_context = self.locate(
+                    early['rgb'], [], early.get('depth'))
+                screens = locate_tv_screens(early['targets'], *depth_context, transform,
+                    transform_point, display_regions=early['colours'])
+                header = Header(stamp=early['rgb'].header.stamp, frame_id=self.options['map_frame'])
+                self.publish_tv_screens(header, screens)
         if self.future is not None and self.future.done():
             try:
                 result = self.future.result()
@@ -282,7 +334,17 @@ class LeaderPersonDetector(Node):
         pair = newest_pair(self.rgbs, self.depths, self.info, ros_now,
                            self.options['max_frame_age'], self.options['depth_sync_tolerance'])
         if pair is None:
-            self.status('Waiting for a fresh matched RGB-D capture; inference held')
+            depth = min(self.depths, key=lambda d: abs(stamp_ns(d.header)-stamp_ns(self.rgb.header)), default=None)
+            self.status('RGB-D pairing blocked: ' + json.dumps(dict(
+                rgb_frame=self.rgb.header.frame_id,
+                depth_frame=depth.header.frame_id if depth else None,
+                info_frame=self.info.header.frame_id if self.info else None,
+                rgb_size=[self.rgb.width, self.rgb.height],
+                depth_size=[depth.width, depth.height] if depth else None,
+                rgb_age=(ros_now-stamp_ns(self.rgb.header))/1e9,
+                pair_delta=abs(stamp_ns(depth.header)-stamp_ns(self.rgb.header))/1e9 if depth else None,
+                tolerance=self.options['depth_sync_tolerance'],
+                depth_encoding=depth.encoding if depth else None)))
             return
         frame, depth = pair
         self.last_capture_ns = stamp_ns(frame.header)
@@ -294,7 +356,11 @@ class LeaderPersonDetector(Node):
                 self.options['map_frame'], frame.header.frame_id, Time.from_msg(frame.header.stamp)).transform
         except TransformException:
             pass
-        self.future = self.worker.submit(self.process, frame, self.info, depth, camera_transform)
+        focus_point = None
+        if self.pose_focus is not None and 0 <= self.pose_focus['until']-ros_now*1e-9 <= 8.:
+            focus_point = self.pose_focus['point'].copy()
+        self.future = self.worker.submit(self.process, frame, self.info, depth, camera_transform,
+                                         focus_point, self.generation)
         self.next_inference = wall_now + 1.0 / self.options['inference_rate']
 
     def locate(self, frame, boxes, paired_depth=None):
@@ -319,8 +385,8 @@ class LeaderPersonDetector(Node):
                     self.options['map_frame'], frame.header.frame_id,
                     Time.from_msg(frame.header.stamp)).transform
                 reason = 'RGB-D + capture-time TF'
-            except TransformException:
-                reason = 'RGB only: no map -> camera TF at image timestamp'
+            except TransformException as exc:
+                reason = 'RGB only: capture-time TF failed: ' + str(exc)
         else:
             depth = None
         depth_image = None
@@ -342,19 +408,24 @@ class LeaderPersonDetector(Node):
                         located[index] = (position, box[4], optical)
         return located, reason, transform, (depth_image, info)
 
-    def process(self, rgb, info, depth=None, camera_transform=None):
+    def process(self, rgb, info, depth=None, camera_transform=None, pose_focus=None, generation=None):
         started = time.monotonic()
         bgr = self.bridge.imgmsg_to_cv2(rgb, desired_encoding='bgr8').copy()
         boxes, targets = person_boxes(self.detector, bgr, self.options['confidence'],
                                       self.options['nms_threshold'], self.options['input_size'])
+        colours = colorful_regions(bgr, boxes) if self.options['colorful_targets_enabled'] else []
+        self.early_targets.put((generation, dict(rgb=rgb, depth=depth, targets=targets,
+                                               colours=colours)))
         self.process_sequence += 1
         interval = int(self.options['horizontal_scan_every'])
         scan_posture = interval > 0 and self.process_sequence % interval == 0
         posture_boxes, posture_points = [], {}
-        if scan_posture and depth is not None and self.body_detector is not None:
+        depth_image = None
+        if depth is not None and (scan_posture or pose_focus is not None) and depth.encoding in ('16UC1', '32FC1'):
             depth_image = self.bridge.imgmsg_to_cv2(depth, desired_encoding='passthrough')
             if depth.encoding == '16UC1':
                 depth_image = depth_image.astype(np.float32)*.001
+        if scan_posture and depth_image is not None and self.body_detector is not None:
             posture_boxes = low_surface_boxes(depth_image, info, camera_transform, transform_point)
         # A valid geometric crop already supplies the local rotated pose pass;
         # avoid two redundant full-frame detector passes on that same capture.
@@ -367,16 +438,27 @@ class LeaderPersonDetector(Node):
                     if mapped[2]-mapped[0] > 1.3*(mapped[3]-mapped[1]):
                         boxes.append(mapped)
             boxes = suppress_boxes(boxes)
-        colours = colorful_regions(bgr, boxes) if self.options['colorful_targets_enabled'] else []
         heads, head_error = {}, ''
         bodies, body_error = {}, ''
+        body_priority = None
+        if (pose_focus is not None and depth_image is not None and camera_transform is not None
+                and info is not None and info.k[0] > 0 and info.k[4] > 0):
+            locations = {}
+            for index, box in enumerate(boxes):
+                point = depth_position(depth_image, box, info,
+                                       self.options['min_depth'], self.options['max_depth'])
+                if point is not None:
+                    locations[index] = transform_point(point, camera_transform)[:2]
+            body_priority = focused_body_index(boxes, locations, pose_focus)
         if self.body_detector is not None:
             try:
                 bodies = estimate_bodies(self.body_detector, bgr, boxes,
-                    self.options['body_input_size'], max(1, self.options['body_max_people']-len(posture_boxes)))
+                    self.options['body_input_size'], max(1, self.options['body_max_people']-len(posture_boxes)),
+                    offset=self.process_sequence-1, priority_index=body_priority)
                 if posture_boxes:
                     posture_points = estimate_bodies(self.body_detector, bgr, posture_boxes,
-                                                    self.options['body_input_size'], maximum=1)
+                                                    self.options['body_input_size'], maximum=1,
+                                                    offset=self.process_sequence-1)
             except (cv2.error, ValueError) as exc:
                 body_error = str(exc)
         if (self.head_detector is not None and info is not None
@@ -395,7 +477,8 @@ class LeaderPersonDetector(Node):
         return dict(rgb=rgb, depth=depth, bgr=bgr, boxes=boxes, targets=targets, heads=heads,
                     posture_boxes=posture_boxes, posture_points=posture_points,
                     head_error=head_error, bodies=bodies, body_error=body_error,
-                    colours=colours, started=started, ms=ms)
+                    colours=colours, started=started, ms=ms,
+                    pose_focus=None if pose_focus is None else pose_focus.tolist(), body_priority=body_priority)
 
     def publish_color_targets(self, header, objects):
         self.pub_color_targets.publish(String(data=json.dumps(dict(
@@ -422,6 +505,25 @@ class LeaderPersonDetector(Node):
         all_boxes = result['boxes'] + result['targets'] + [h[1][1] for h in heads] + result['posture_boxes']
         all_located, reason, transform, depth_context = self.locate(result['rgb'], all_boxes, result.get('depth'))
         located = {i: p for i, p in all_located.items() if i < count}
+        self.get_logger().info('Perception capture: ' + json.dumps(dict(
+            capture_ns=stamp_ns(header), people_2d=count, people_map=len(located),
+            inference_ms=result['ms'], projection=reason,
+            rejected_boxes=[i for i in range(count) if i not in located],
+            optical_points={str(i): p[2].tolist() for i, p in located.items()},
+            map_points={str(i): p[0].tolist() for i, p in located.items()}), allow_nan=False))
+        joint_captures = {}
+        for index, points in result['bodies'].items():
+            if index not in located:
+                continue
+            measurements = {}
+            joints = locate_joints(points, *depth_context, transform, transform_point,
+                                    located[index][2][2], measurements=measurements)
+            anchor = torso_position(joints)
+            position_source = 'visible_surface'
+            if anchor is not None and np.linalg.norm(anchor[:2]-located[index][0][:2]) <= .45:
+                located[index] = (anchor, located[index][1], located[index][2])
+                position_source = 'shoulder_midpoint'
+            joint_captures[index] = (joints, measurements, position_source)
         bgr = result['bgr']
         detections = Detection2DArray(header=header)
         for index, (x1, y1, x2, y2, score) in enumerate(result['boxes']):
@@ -538,10 +640,20 @@ class LeaderPersonDetector(Node):
                              tuple(round(v) for v in points[b][:2]), (245, 170, 40), 2)
             if index not in located:
                 continue
-            joints = locate_joints(points, *depth_context, transform, transform_point, located[index][2][2])
-            heading, quality = torso_orientation(joints, head_angles.get(index))
+            joints, measurements, position_source = joint_captures[index]
+            orientation = orientation_measurement(joints, head_angles.get(index))
             bodies.append(dict(position=list(map(float, located[index][0])), keypoints=joints,
-                               heading=heading, heading_quality=quality, visibility=visibility(joints),
+                               position_source=position_source, keypoint_measurements=measurements,
+                               heading=orientation['heading'], heading_quality=orientation['quality'],
+                               heading_source=orientation['source'],
+                               heading_method=orientation.get('method', orientation['source']),
+                               profile_fit=orientation.get('profile_fit'),
+                               heading_uncertainty_deg=orientation['uncertainty_deg'],
+                               torso_heading=orientation['torso_heading'],
+                               head_heading=orientation['heading'] if orientation['source'] == 'head' else None,
+                               pnp_head_heading=head_angles.get(index),
+                               detection_index=index, box=list(map(float, result['boxes'][index][:4])),
+                               visibility=visibility(joints),
                                person_confidence=float(result['boxes'][index][4])))
         lying_count = 0
         for index, points in result['posture_points'].items():
@@ -564,10 +676,16 @@ class LeaderPersonDetector(Node):
             cv2.rectangle(bgr, (round(x1), round(y1)), (round(x2), round(y2)), (255, 200, 40), 2)
             cv2.putText(bgr, 'lying posture candidate', (round(x1), max(18, round(y1)-5)),
                         cv2.FONT_HERSHEY_SIMPLEX, .45, (255, 200, 40), 1, cv2.LINE_AA)
+        camera_info = depth_context[1]
+        camera = dict(frame_id=header.frame_id,
+            intrinsics=None if camera_info is None else list(camera_info.k),
+            translation=None if transform is None else [transform.translation.x, transform.translation.y, transform.translation.z],
+            rotation_xyzw=None if transform is None else [transform.rotation.x, transform.rotation.y, transform.rotation.z, transform.rotation.w])
         self.pub_bodies.publish(String(data=json.dumps(dict(
             version=1, frame_id=self.options['map_frame'],
             stamp=dict(sec=header.stamp.sec, nanosec=header.stamp.nanosec),
-            people=bodies, source='yolo_or_low_surface_openpose_rgbd'), allow_nan=False)))
+            camera=camera, people=bodies, pose_focus=result.get('pose_focus'),
+            body_priority=result.get('body_priority'), source='yolo_or_low_surface_openpose_rgbd'), allow_nan=False)))
         cv2.rectangle(bgr, (0, 0), (bgr.shape[1], 28), (25, 30, 35), -1)
         cv2.putText(bgr, f"People: {len(poses.poses)} | Lying: {lying_count} | TV: {len(target_poses.poses)} | {result['ms']:.0f} ms",
                     (8, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (235, 235, 235), 1, cv2.LINE_AA)

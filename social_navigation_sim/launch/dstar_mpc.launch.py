@@ -10,9 +10,12 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.launch_description_sources.python_launch_file_utilities import (
     load_python_launch_file_as_module,
 )
-from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from social_navigation_planner.escape_methods import BENCHMARK_SPAWN_POSES, ESCAPE_PLANNERS
+from social_navigation_planner.global_route_methods import GLOBAL_ROUTES
+from social_navigation_planner.escape_reference_routes import FIXED_ESCAPE_ROUTES
 
 
 _graphics = load_python_launch_file_as_module(
@@ -26,6 +29,8 @@ def _launch_rviz(context, rviz_config):
         LaunchConfiguration('rviz_rendering').perform(context)
     )
     actions = []
+    wait_for_goal = all(LaunchConfiguration(name).perform(context) == 'true'
+                        for name in ('simulation', 'start_on_goal'))
     if diagnostic:
         actions.append(LogInfo(msg=diagnostic))
 
@@ -37,6 +42,7 @@ def _launch_rviz(context, rviz_config):
             name='three_robot_dstar_mpc_rviz',
             output='screen',
             arguments=['-d', rviz_config],
+            remappings=[('/goal_pose', '/simulation_start_goal')] if wait_for_goal else [],
             parameters=[{'use_sim_time': ParameterValue(
                 LaunchConfiguration('simulation'), value_type=bool)}],
             additional_env=environment,
@@ -86,11 +92,7 @@ def generate_launch_description():
     controller = Node(
         condition=IfCondition(LaunchConfiguration('navigation_enabled')),
         package='social_navigation_planner',
-        executable=PythonExpression([
-            "'paper2_controller' if '", LaunchConfiguration('navigation_backend'),
-            "' == 'paper2' else 'paper1_controller' if '", LaunchConfiguration('navigation_backend'),
-            "' == 'paper1' else 'three_robot_dstar_mpc'",
-        ]),
+        executable='three_robot_dstar_mpc',
         name='three_robot_dstar_mpc',
         output='screen',
         remappings=[('/map', LaunchConfiguration('planning_map_topic')),
@@ -100,12 +102,10 @@ def generate_launch_description():
                 'use_sim_time': ParameterValue(LaunchConfiguration('simulation'), value_type=bool),
                 'require_gazebo_pose': True,
                 'robot_names': ['robot1', 'robot2', 'robot3'],
-                'spawn_poses': [
-                    4.0, -2.9, 1.57,
-                    3.0, -2.9, 1.57,
-                    3.5, -2.2, 1.57,
-                ],
+                'spawn_poses': [value for pose in BENCHMARK_SPAWN_POSES for value in pose],
                 'leader_robot': LaunchConfiguration('leader_robot'),
+                'fixed_escape_route': ParameterValue(LaunchConfiguration('fixed_escape_route'), value_type=str),
+                'global_route_mode': ParameterValue(LaunchConfiguration('global_route_mode'), value_type=str),
                 'social_observation_enabled': ParameterValue(
                     LaunchConfiguration('social_observation_enabled'), value_type=bool),
                 'observation_angular_speed': ParameterValue(
@@ -137,27 +137,20 @@ def generate_launch_description():
     robot_controllers = [
         Node(
             package='social_navigation_planner',
-            executable=PythonExpression([
-                "'comparison_robot_controller' if '", LaunchConfiguration('navigation_backend'),
-                "'.startswith('compare') else 'robot_distributed_mpc'",
-            ]),
+            executable='robot_distributed_mpc',
             name=f'{robot_name}_distributed_mpc',
-            condition=IfCondition(PythonExpression([
-                "'", LaunchConfiguration('navigation_enabled'), "' == 'true' and ('",
-                LaunchConfiguration('navigation_backend'), "' == 'baseline' or '",
-                LaunchConfiguration('navigation_backend'), "'.startswith('compare'))",
-            ])),
+            condition=IfCondition(LaunchConfiguration('navigation_enabled')),
             output='screen',
             parameters=[
                 {
                     'use_sim_time': ParameterValue(LaunchConfiguration('simulation'), value_type=bool),
                     'robot_name': robot_name,
-                    'comparison_method': LaunchConfiguration('navigation_backend'),
-                    'comparison_leader': LaunchConfiguration('leader_robot'),
                     'planning_map_topic': LaunchConfiguration('planning_map_topic'),
                     'robot_names': ['robot1', 'robot2', 'robot3'],
                     'robot_radius': 0.15,
                     'preferred_clearance': 0.22,
+                    'escape_planner': LaunchConfiguration('escape_planner'),
+                    'escape_random_seed': ParameterValue(LaunchConfiguration('escape_random_seed'), value_type=int),
                     'motion_enabled': ParameterValue(
                         LaunchConfiguration('motion_enabled'), value_type=bool
                     ),
@@ -177,13 +170,16 @@ def generate_launch_description():
         [
             DeclareLaunchArgument('navigation_enabled', default_value='true', choices=['true','false']),
             DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']),
+            DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
             DeclareLaunchArgument('world', default_value='social_static'),
-            DeclareLaunchArgument('navigation_backend', default_value='baseline',
-                                  choices=['baseline', 'paper1', 'paper2']),
             DeclareLaunchArgument('map_yaml', default_value=map_yaml),
             DeclareLaunchArgument('planning_map_topic', default_value='/map',
                                   description='Map shared by the coordinator and all three MPC nodes.'),
             DeclareLaunchArgument('social_observation_enabled', default_value='false', choices=['true', 'false']),
+            DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+            DeclareLaunchArgument('global_route_mode', default_value='off', choices=['off', *GLOBAL_ROUTES]),
+            DeclareLaunchArgument('escape_random_seed', default_value='0'),
+            DeclareLaunchArgument('fixed_escape_route', default_value='off', choices=['off', *FIXED_ESCAPE_ROUTES]),
             DeclareLaunchArgument('observation_angular_speed', default_value='0.75'),
             DeclareLaunchArgument('observation_dwell', default_value='0.8'),
             DeclareLaunchArgument('observation_analysis_time', default_value='0.0'),
@@ -263,14 +259,15 @@ def generate_launch_description():
                     'bridge_config': LaunchConfiguration('bridge_config'),
                     'gazebo_rendering': LaunchConfiguration('gazebo_rendering'),
                     'gazebo_gui': LaunchConfiguration('gazebo_gui'),
+                    'start_on_goal': LaunchConfiguration('start_on_goal'),
                     'leader_robot': LaunchConfiguration('leader_robot'),
                     'leader_camera': LaunchConfiguration('leader_camera'),
                     'camera_width': LaunchConfiguration('camera_width'),
                     'camera_height': LaunchConfiguration('camera_height'),
                     'camera_rate': LaunchConfiguration('camera_rate'),
-                    'robot1_x': '4.0', 'robot1_y': '-2.9', 'robot1_yaw': '1.57',
-                    'robot2_x': '3.0', 'robot2_y': '-2.9', 'robot2_yaw': '1.57',
-                    'robot3_x': '3.5', 'robot3_y': '-2.2', 'robot3_yaw': '1.57',
+                    **{f'robot{i}_{axis}': str(value)
+                       for i, pose in enumerate(BENCHMARK_SPAWN_POSES, 1)
+                       for axis, value in zip(('x', 'y', 'yaw'), pose)},
                 }.items(),
             ),
             map_server,

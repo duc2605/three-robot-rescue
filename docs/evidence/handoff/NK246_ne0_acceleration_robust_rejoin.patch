@@ -1,0 +1,600 @@
+--- a/README.md
++++ b/README.md
+@@ -62,7 +62,7 @@
+ - [3C. Lô 2–4 controller nghiên cứu vùng xã hội](#3c-lô-2--điều-phối-và-ds-rnn)
+ - [3C.3. Lệnh chạy từng bài SP](#3c3-lệnh-chạy-từng-bài-sp-trong-một-terminal)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+-- [3A.4. Đối chứng Né 1–12](#3a4-đối-chứng-né-112-trên-cùng-hành-lang)
++- [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012-trên-cùng-hành-lang)
+ 
+ ## 1. Map động
+ 
+@@ -910,10 +910,11 @@
+ contact vật lý, cảm biến và camera qua wrapper như các map trước.
+ Nguồn đã được kiểm cấu trúc, chạy Gazebo và đánh giá né còn chờ thực hiện.
+ 
+-### 3A.4. Đối chứng Né 1–12 trên cùng hành lang
+-
+-Cả 12 chế độ dùng map `corridor`, robot3 làm leader, cùng LiDAR, RGB-D,
+-vùng xã hội, D* Lite, MPC và bộ bám đội hình hiện tại. Gazebo mở ở trạng
++### 3A.4. Đối chứng Né 0–12 trên cùng hành lang
++
++Khi chạy không kèm tùy chọn, cả 13 chế độ dùng map `corridor` với robot3
++làm leader, cùng LiDAR, RGB-D, vùng xã hội, D* Lite, MPC và bộ bám đội hình.
++Gazebo mở ở trạng
+ thái tạm dừng để bạn chọn đích. Trong RViz, dùng **2D Goal Pose**, bấm
+ và kéo mũi tên rồi thả. Goal đầu tiên hợp lệ bắt đầu đồng hồ Gazebo,
+ kịch bản người đi bộ và quá trình kích hoạt bộ điều khiển ba xe. Có thể
+@@ -933,6 +934,7 @@
+ ```
+ 
+ ```bash
++bash scripts/run_simulation.sh ne0
+ bash scripts/run_simulation.sh ne1
+ bash scripts/run_simulation.sh ne2
+ bash scripts/run_simulation.sh ne3
+@@ -1021,7 +1023,7 @@
+ [Nghiên cứu khoảng cách khi robot đi qua](https://doi.org/10.1007/s12369-021-00805-6).
+ 
+ Sau khi chạy khối build và source ngay trên, chọn một lệnh cho mỗi lượt.
+-Đổi `ne1` sang `ne2` đến `ne12` để so bộ né tại cùng map và đích.
++Đổi mã bộ né để so cùng map và đích.
+ 
+ ```bash
+ bash scripts/run_simulation.sh ne1 --auto-goal goal static
+@@ -1029,7 +1031,9 @@
+ bash scripts/run_simulation.sh ne1 --auto-goal goal1 conversations
+ bash scripts/run_simulation.sh ne1 --auto-goal goal2 conversations
+ 
++bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
+ bash scripts/run_simulation.sh ne1 --fixed-route goal dynamic
++bash scripts/run_simulation.sh ne0 --fixed-route goal walkers
+ bash scripts/run_simulation.sh ne1 --fixed-route goal walkers
+ bash scripts/run_simulation.sh ne1 --fixed-route goal1 walkers
+ bash scripts/run_simulation.sh ne1 --fixed-route goal2 walkers
+@@ -1039,6 +1043,7 @@
+ 
+ | Chế độ | Bộ đề xuất đường né | Nguồn và phạm vi chuyển thể |
+ |---|---|---|
++| Né 0 | Lấy mẫu theo gia tốc, kiểm tra nhiều kịch bản và ưu tiên nối lại tuyến | Phát triển từ Né 7, Né 9 và Né 12 để đối chứng trên cùng xe và bộ điều khiển. |
+ | Né 1 | A* không gian–thời gian | Triển khai baseline hiện có. |
+ | Né 2 | RRT* không gian–thời gian một chiều | Triển khai baseline hiện có. |
+ | Né 3 | Tìm theo khoảng thời gian an toàn | Theo [SIPP-IP](https://arxiv.org/abs/2302.00776), bản cục bộ dùng đoạn tăng tốc–giảm tốc từ trạng thái dừng tới dừng và lưới thời gian 0,3 s. |
+@@ -1059,6 +1064,23 @@
+ 15 ms. Các thời điểm trong đường né mới được dùng để bám cả đoạn chờ.
+ Bản chuyển thể có phạm vi và bảo đảm thực nghiệm riêng. Tác vụ tích hợp
+ chưa chạy pytest, Gazebo hoặc benchmark.
++
++**Né 0** lấy mẫu tối đa sáu chuyển động theo hướng lùi hoặc sang hai bên.
++Xe tăng tốc và phanh với giới hạn **0,8 m/s²**, rồi kiểm tra khả năng
++chờ tại điểm né thêm **0,6 s**. Mỗi phương án được thử với tối đa hai
++track chuyển động có nguy cơ va chạm sớm nhất, theo năm kịch bản gồm
++giữ nguyên, đổi hướng ±20° hoặc đổi tốc độ về 65%/130%.
++Trong số phương án qua kiểm tra, điểm số cộng thời gian đến điểm né
++với khoảng cách đến đoạn tuyến phía trước chia cho vận tốc tối đa và
++điểm ưu tiên hướng né. Khoảng cách này dùng để xếp hạng. Bộ điều phối
++vẫn tính đường quay lại sau khi người đi qua.
++
++Xem trường `search.attempts` trong `navigation.jsonl` để lấy
++`robust_margin_m`, `rejoin_distance_m` và `rejoin_lower_bound_s` của
++điểm Né 0 đề xuất. MPC kiểm tra lại năm kịch bản trên quỹ đạo do
++phương án Né 0 dẫn hướng. Nếu MPC dùng nhánh an toàn chung, bản ghi
++sẽ hiện `refuge` hoặc `sampled_rollout`. Các nhánh này dùng kiểm tra
++chuyển động chung. Tên bản ghi hoàn tất chứa `Accel-Robust-Rejoin`.
+ 
+ ```bash
+ cd ~/three-robot-rescue
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8940,3 +8940,24 @@
+ giường. Còn cần chạy Gazebo để kiểm tỷ lệ camera nhận được tư thế, độ
+ ổn định của vùng trên mặt đỡ và khoảng hở khi xe bám tuyến thật.
+ [Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
++
++### Né 0 — Lấy mẫu theo gia tốc, dự báo và nối lại tuyến
++
++Né 7 xét khả năng đổi vận tốc, Né 9 kiểm tra các hướng đi có thể xảy ra
++và Né 12 tìm cách nhập lại tuyến. Né 0 dùng ba ý này trong một lần chọn
++điểm né. Phương án tăng tốc, phanh rồi chờ 0,6 s. Với tối đa hai track
++có nguy cơ đến sớm nhất, bộ né kiểm tra năm biến thể hướng hoặc tốc độ
++trên từng đoạn. Bán kính của robot và track được trừ khỏi khoảng cách
++tâm nhỏ nhất trong cùng khoảng thời gian.
++
++Với điểm trú `q` và đoạn tham chiếu phía trước `Γ`, ứng viên đã qua
++kiểm tra được xếp theo `T_né + d(q, Γ)/v_max + 0,1·P_hướng`.
++`d(q, Γ)/v_max` là ước lượng cận dưới của thời gian di chuyển về tuyến
++khi có thể đi thẳng. Khoảng hở giữa các quỹ đạo được dùng để phân hạng
++khi điểm số bằng nhau. Sau đó MPC kiểm tra lại quỹ đạo điều khiển do
++ứng viên Né 0 dẫn hướng và vẫn xử lý các phương án dự phòng chung.
++
++Đã kiểm cú pháp và patch. Chưa đo thời gian tới goal, thời gian thực
++tế để nhập lại tuyến hay số lần va chạm. Có thể đối chiếu các chỉ số
++này qua cùng tuyến cố định, cùng goal và nguồn lệnh `planner` trong
++bản ghi. [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,18 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK245 — cấu hình hình học và vùng bảo vệ phía giường
++### Mới nhất NK246 — Né 0 từ gia tốc, dự báo và nối lại tuyến
++
++`ne0` sinh chuyển động theo giới hạn gia tốc của Né 7, lọc bằng năm
++kịch bản chuyển động của Né 9 và ưu tiên điểm gần tuyến theo ý tưởng
++Né 12. MPC kiểm tra lại quỹ đạo do điểm né dẫn hướng. Mở bản ghi để
++xem khoảng hở dự báo, khoảng cách điểm né đến tuyến và nguồn lệnh
++MPC. Lệnh đối chứng trên map động là
++`bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic`.
++Chưa build, chạy pytest hoặc Gazebo.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK245 — cấu hình hình học và vùng bảo vệ phía giường
+ 
+ Tuyến chuẩn map động lấy footprint khung giường 2,15 × 0,95 m trong
+ bản đồ, bỏ hình chữ nhật chú giải phình quanh giường. `dynamic/goal`
+@@ -16,7 +27,7 @@
+ suy ra mặt đỡ từ độ cao cổ–hông cùng ô vật cản gốc. Thân nằm trên mặt
+ đỡ dùng bao lồi đo được với đệm 10 cm. Trường hợp chưa rõ mặt đỡ dùng
+ đệm 55 cm. Đã kiểm hình học, chưa chạy Gazebo.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+ 
+ ### NK244 — tăng độ đa dạng của hai map đối chứng
+ 
+@@ -11775,3 +11786,22 @@
+ - Tính lại tuyến chuẩn `dynamic/goal`, từ 15,22 m còn 11,85 m. Kiểm 12
+   tuyến và mặt cắt khe cùng hình học SDF/PGM. Chưa chạy build, pytest
+   hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
++
++### NK246 — 29/11/2026 — Tích hợp Né 0 để đối chứng
++
++- Yêu cầu là tạo một bộ né mới dùng các điểm mạnh từ những bộ đã có.
++  Chọn giới hạn gia tốc và phanh từ Né 7, kiểm năm kịch bản từ Né 9
++  và ưu tiên khả năng nối lại tuyến từ Né 12.
++- `escape_experiments.py` sinh tối đa sáu phương án, kiểm chuyển động
++  đến điểm trú và 0,6 s chờ, rồi xếp hạng theo thời gian né, khoảng
++  cách về đoạn tuyến phía trước và ưu tiên hướng. `dstar_mpc_controller.py`
++  lấy tuyến từng xe từ `/robotN/desired_path` và kiểm lại các kịch bản
++  trên lệnh do phương án Né 0 dẫn hướng.
++- Đăng ký `ne0` trong runner và cấu hình launch dùng chung. Trình
++  phát lại ghi đúng tên Né 0 và hiện khoảng cách đến tuyến, khoảng hở
++  trên các kịch bản. Xem lệnh chạy và cách đọc log ở README mục 3A.4.
++- Snapshot `backups/20261129_192744_183287_nk246_ne0_acceleration_robust_rejoin`
++  đã xác minh SHA-256 cho 1286 tệp trước khi sửa. Đã kiểm cú pháp và
++  đối chiếu patch với snapshot. Ca hồi quy đã viết. Build, pytest,
++  Gazebo và đo hiệu quả còn chờ lượt kiểm thử.
++  [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -7,6 +7,7 @@
+ 
+ 
+ ESCAPE_RECORDING_NAMES = {
++    'ne0': 'Accel-Robust-Rejoin',
+     'ne1': 'Astar',
+     'ne2': 'RRTstar',
+     'ne3': 'SIPP-IP',
+--- a/scripts/replay_viewer.html
++++ b/scripts/replay_viewer.html
+@@ -425,9 +425,17 @@
+   if(!$('escapePoints').checked)continue;
+   if(astar?.goal&&frame.t-astar.stamp<=.65){ctx.save();ctx.setLineDash([6,4]);line(astar.points.map(p=>xy(...p)),color,2);ctx.restore();
+    let base=poseAt(robot,astar.stamp,frame.epoch),side='';if(base){let a=Math.atan2(astar.goal[1]-base[1],astar.goal[0]-base[0])-base[5],x=Math.cos(a),y=Math.sin(a);side=Math.abs(y)>.6?(y>0?'trái':'phải'):(x>0?'trước':'sau')}
+-   const planner=(decision?.search?.planner||scene.escape_planner)==='space_time_rrt_star'?'RRT* không gian–thời gian':'A*';
++   const method=decision?.search?.planner||scene.escape_planner||'astar';
++   const labels={acceleration_robust_rejoin:'Né 0',astar:'A*',space_time_rrt_star:'RRT* không gian–thời gian'};
++   const planner=labels[method]||method;
+    marker(astar.goal,xy,color,`${robot} ${planner} ${side}`,true);status.push(`  ${planner} ${side}: (${astar.goal.map(v=>v.toFixed(2)).join(', ')}) @${astar.stamp.toFixed(2)}s`)}
+-  if(decision?.search?.planner){const search=decision.search;status.push(`  Bộ né: ${search.planner}; nguồn lệnh: ${search.selected_source||'chưa chọn'}; tìm đường: ${Number(search.elapsed_ms||0).toFixed(1)}ms`)}
++  if(decision?.search?.planner){const search=decision.search;status.push(`  Bộ né: ${search.planner}; nguồn lệnh: ${search.selected_source||'chưa chọn'}; tìm đường: ${Number(search.elapsed_ms||0).toFixed(1)}ms`);
++   if(search.planner==='acceleration_robust_rejoin'){
++    const proposal=search.attempts?.find(item=>item.found);
++    if(Number.isFinite(proposal?.rejoin_distance_m))status.push(`  Điểm né cách tuyến ${proposal.rejoin_distance_m.toFixed(2)} m`);
++    if(Number.isFinite(proposal?.robust_margin_m))status.push(`  Khoảng hở nhỏ nhất trong kịch bản thử ${proposal.robust_margin_m.toFixed(2)} m`);
++   }
++  }
+   if(decision?.goal&&frame.t-decision.stamp<=.35){marker(decision.goal,xy,color,`${robot} MPC ${decision.stops?'điểm dừng':'đang thoát'}`,false);status.push(`  MPC chọn: (${decision.goal.map(v=>v.toFixed(2)).join(', ')})${decision.terminal_safe?' · có chỗ chờ':' · chưa có chỗ chờ'}`)}
+  }
+  if(recorderStatus.error||recorderStatus.dropped)status.push(`Bộ ghi: ${recorderStatus.error||'đang ghi'}, bỏ do hàng đợi ${recorderStatus.dropped||0} mẫu`);
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -36,7 +36,7 @@
+ if [[ "${1:-}" == "--escape-experiment" ]]; then
+   if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 5 ||
+         ( "$#" -ge 3 && "$3" != "--auto-goal" && "$3" != "--fixed-route" ) ]]; then
+-    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal|--fixed-route [goal|goal1|goal2] [dynamic|static|walkers|conversations]]' >&2
++    echo 'Usage: bash scripts/run_simulation.sh ne0..ne12 [--auto-goal|--fixed-route [goal|goal1|goal2] [dynamic|static|walkers|conversations]]' >&2
+     exit 2
+   fi
+   escape_mode="$2"
+@@ -50,7 +50,7 @@
+ try:
+     print(METHODS[sys.argv[1]])
+ except KeyError:
+-    raise SystemExit('Select ne1..ne12')
++    raise SystemExit('Select ne0..ne12')
+ PYTHON
+ )"
+   goal_options=(start_on_goal:=true)
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,11 +2,11 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne1..ne12|paper1..paper8|sp01..sp30|compare01..compare06 [launch arguments]}"
++mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|paper1..paper8|sp01..sp30|compare01..compare06 [launch arguments]}"
+ shift
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+-  ne[1-9]|ne1[0-2])
++  ne[0-9]|ne1[0-2])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
+   dynamic|static|walkers|conversations|corridor|paper1|paper2|sp[0-9][0-9])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$mode" "$@" ;;
+@@ -16,5 +16,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne1..ne12, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac
+--- a/scripts/tests/test_recording_names.py
++++ b/scripts/tests/test_recording_names.py
+@@ -42,6 +42,7 @@
+ 
+ def test_numbered_escape_name_includes_algorithm_and_auto_goal(tmp_path):
+     cases = (
++        ('ne0', {'preset': 'goal'}, 'Accel-Robust-Rejoin_Goal'),
+         ('ne1', {'preset': 'goal'}, 'Astar_Goal'),
+         ('ne2', {'preset': 'goal1'}, 'RRTstar_Goal1'),
+         ('ne2', {'preset': 'goal2'}, 'RRTstar_Goal2'),
+--- a/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
++++ b/social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py
+@@ -44,9 +44,12 @@
+ from .moving_obstacles import MotionTracks, scan_clusters, collision_risk, escape_motion_free, select_lidar_tracks
+ from .local_escape import plan_escape
+ from .space_time_rrt_star import plan_escape_rrt_star
+-from .escape_methods import ESCAPE_PLANNERS
++from .escape_methods import ESCAPE_PLANNERS, NE0_PLANNER
+ from .escape_reference_routes import FIXED_ESCAPE_ROUTES
+-from .escape_experiments import PeerForecast, Scene as EscapeScene, experimental_escape
++from .escape_experiments import (
++    PeerForecast, Scene as EscapeScene, experimental_escape, local_rejoin_path,
++    motion_scenario_probes, robust_clearance,
++)
+ from .social_benchmark.orca import Agent
+ from .stop_diagnostics import StopDiagnostics
+ from .goal_history import GoalHistory
+@@ -2174,6 +2177,11 @@
+             self.create_subscription(PoseArray, '/leader/people/poses', self.people_callback, 1)
+         self.create_subscription(PoseArray, '/formation/robot_states', self.team_state_callback, 10)
+         self.create_subscription(PoseArray, '/formation/reference', self.reference_callback, 1)
++        self.desired_path = ()
++        self.escape_rejoin_path = ()
++        if self.escape_planner == NE0_PLANNER:
++            self.create_subscription(Path, f'/{self.robot_name}/desired_path',
++                                     self.desired_path_callback, 1)
+         self.create_subscription(LaserScan, f'/{self.robot_name}/scan', self.scan_callback,
+                                  qos_profile_sensor_data)
+         # Followers can be occluded from the leader camera. Each controller
+@@ -2421,6 +2429,12 @@
+         self.reference_time = self.stamp_seconds(msg.header)
+         self.reference_wall = time.monotonic()
+ 
++    def desired_path_callback(self, msg):
++        if msg.header.frame_id == 'map':
++            self.desired_path = tuple((p.pose.position.x, p.pose.position.y) for p in msg.poses)
++            if not self.desired_path:
++                self.escape_rejoin_path = ()
++
+     def prediction_callback(self, msg, index):
+         if msg.header.frame_id == 'map' and len(msg.poses) == self.mpc_horizon + 1:
+             self.peer_predictions[index] = self.poses_from(msg)
+@@ -2713,6 +2727,7 @@
+                 self.publish_escape_plan(None,now)
+             self.guard_active = False
+             self.refuge_goal = None
++            self.escape_rejoin_path = ()
+             self.safety_status('normal')
+             return False
+         self.moving_pause_until = now+1.25
+@@ -2777,6 +2792,15 @@
+             angles.append((side,a))
+         planner_name = getattr(self, 'escape_planner', 'astar')
+         timed_guide = planner_name not in ('astar', 'space_time_rrt_star')
++        ne0 = planner_name == NE0_PLANNER
++        if ne0:
++            # The coordinator can publish hold poses during avoidance. Keep the
++            # actual route segment captured at the start of the maneuver.
++            if not self.escape_rejoin_path:
++                self.escape_rejoin_path = local_rejoin_path(self.desired_path, self.own_pose[:2])
++            prioritized = sorted(risks, key=lambda item: item[1]['ttc'])
++            threat_agents = tuple(Agent(o.at(now), o.velocity, o.radius) for o, _ in prioritized)
++            probes = motion_scenario_probes(threat_agents)
+         if not 0 <= now-self.escape_plan_time < .4:
+             self.escape_plan_time = now
+             # Every backend uses the same ordered map passes and wall budget.
+@@ -2788,8 +2812,9 @@
+                 vx, vy, _ = initial_command
+                 world_velocity = (math.cos(yaw)*vx-math.sin(yaw)*vy,
+                                   math.sin(yaw)*vx+math.cos(yaw)*vy)
+-                measured = sorted((Agent(o.at(now), o.velocity, o.radius) for o in obstacles),
+-                                  key=lambda agent: math.dist(agent.position, self.own_pose[:2]))
++                measured = threat_agents if ne0 else tuple(sorted(
++                    (Agent(o.at(now), o.velocity, o.radius) for o in obstacles),
++                    key=lambda agent: math.dist(agent.position, self.own_pose[:2])))
+                 forecast = tuple(PeerForecast(
+                     Agent(tuple(self.peer_poses[i][:2]), self.measured_velocity(i)[:2],
+                           max(.01, .42-self.robot_radius)),
+@@ -2815,9 +2840,10 @@
+                                 or self.segment_free(point, point, self.inflation_radius)) and holding_safe(point, start, end)
+ 
+                     scene = EscapeScene(self.own_pose, now, self.max_linear_speed,
+-                                        world_velocity, self.robot_radius, tuple(measured), forecast,
++                                        world_velocity, self.robot_radius, measured, forecast,
+                                         references, tuple(angles), check, hold, endpoint_score,
+-                                        limit, 160, self.escape_rng, stats)
++                                        limit, 160, self.escape_rng, stats,
++                                        rejoin_path=self.escape_rejoin_path)
+                     self.escape_plan = experimental_escape(planner_name, scene)
+                 else:
+                     planner = plan_escape_rrt_star if planner_name == 'space_time_rrt_star' else plan_escape
+@@ -2950,6 +2976,12 @@
+                         # Requiring every cruise to park at the horizon end can
+                         # reject all collision-free exits from a close formation.
+                         if terminal_safe or not stop_at_goal:
++                            if ne0 and direction is None:
++                                chain = [(p[:2], k*self.mpc_dt) for k, p in enumerate(trajectory)]
++                                gap = robust_clearance(chain, probes, self.robot_radius, .6, stage_deadline)
++                                if not self.diagnostic_check('ne0.rollout_scenarios',
++                                                             gap is not None and gap >= 0.):
++                                    continue
+                             candidates.append((.3*travel+.2*change-margin-1.2*min(lateral,.7)+target_cost+crossing+.8*reversal
+                                                +(0. if terminal_safe else 2.),
+                                                first,trajectory,target,stop_at_goal,terminal_safe,
+@@ -3197,6 +3229,7 @@
+             self.last_scan_stamp = self.last_scan_time = -INF
+             self.escape_plan = None
+             self.escape_plan_time = -INF
++            self.desired_path = self.escape_rejoin_path = ()
+             self.moving_pause_until = -INF
+             self.recent_escape_threats = (-INF, ())
+             self.escape_commit_until = -INF
+--- a/social_navigation_planner/social_navigation_planner/escape_experiments.py
++++ b/social_navigation_planner/social_navigation_planner/escape_experiments.py
+@@ -15,6 +15,7 @@
+ import numpy as np
+ 
+ from .adaptive_structure import swept_separation
++from .escape_methods import NE0_PLANNER
+ from .local_escape import EscapePlan
+ from .social_benchmark.orca import Agent, orca_plane, project_velocity
+ 
+@@ -24,6 +25,7 @@
+ TICK = .3
+ CELL = .08
+ ACCELERATION = .8
++SCENARIO_SAMPLES = ((0., 1.), (-.35, 1.), (.35, 1.), (0., .65), (0., 1.30))
+ 
+ 
+ @dataclass(frozen=True)
+@@ -50,6 +52,7 @@
+     expansions: int
+     rng: object
+     stats: dict
++    rejoin_path: tuple = ()
+ 
+     @property
+     def origin(self):
+@@ -98,11 +101,15 @@
+     return point[0]+distance*math.cos(angle), point[1]+distance*math.sin(angle)
+ 
+ 
+-def segment_distance(point, a, b):
++def segment_projection(point, a, b):
+     delta = (b[0]-a[0], b[1]-a[1])
+     length2 = delta[0]**2 + delta[1]**2
+     fraction = 0. if length2 < 1e-12 else sum((p-x)*d for p, x, d in zip(point, a, delta))/length2
+-    return math.dist(point, lerp(a, b, min(1., max(0., fraction))))
++    return lerp(a, b, min(1., max(0., fraction)))
++
++
++def segment_distance(point, a, b):
++    return math.dist(point, segment_projection(point, a, b))
+ 
+ 
+ def timed_guide(scene, points, wait=0.):
+@@ -444,8 +451,7 @@
+ def scenarios(scene):
+     """Stress-test each path under constant velocity, heading and speed changes."""
+     moving = tuple(o for o in scene.obstacles[:4] if math.hypot(*o.velocity) > .08)
+-    samples = tuple((rotation, scale) for rotation, scale in
+-                    ((0., 1.), (-.35, 1.), (.35, 1.), (0., .65), (0., 1.30)))
++    samples = SCENARIO_SAMPLES
+     scene.stats['motion_scenarios'] = len(samples)
+     best = None
+     for side, _, points in corridor_candidates(scene):
+@@ -542,6 +548,112 @@
+     return None
+ 
+ 
++def local_rejoin_path(points, origin, reach=1.2):
++    """Keep a forward slice of the current route near the measured robot."""
++    if len(points) < 2:
++        return ()
++    projections = ((segment_projection(origin, a, b), i)
++                   for i, (a, b) in enumerate(zip(points, points[1:])))
++    start, index = min(projections, key=lambda item: math.dist(origin, item[0]))
++    if math.dist(origin, start) > .55:
++        return ()
++
++    local = [start]
++    for point in points[index+1:]:
++        length = math.dist(local[-1], point)
++        if length < 1e-9:
++            continue
++        if length >= reach:
++            local.append(lerp(local[-1], point, reach / length))
++            break
++        local.append(point)
++        reach -= length
++    return tuple(local)
++
++
++def motion_scenario_probes(agents):
++    """Perturb only the two highest-priority translating tracks."""
++    moving = [agent for agent in agents if math.hypot(*agent.velocity) > .08][:2]
++    probes = []
++    for agent in moving:
++        vx, vy = agent.velocity
++        for turn, scale in SCENARIO_SAMPLES:
++            velocity = (scale*(vx*math.cos(turn)-vy*math.sin(turn)),
++                        scale*(vx*math.sin(turn)+vy*math.cos(turn)))
++            probes.append(Agent(agent.position, velocity, agent.radius))
++    return tuple(probes)
++
++
++def robust_clearance(chain, probes, radius, hold, deadline):
++    """Return a negative witness, the minimum safe gap, or None on timeout."""
++    point, arrival = chain[-1]
++    held = (*chain, (point, arrival+hold))
++    margin = math.inf
++    for probe in probes:
++        if time.perf_counter() >= deadline:
++            return None
++        before = predicted(probe, held[0][1])
++        for (a, _), (b, end) in zip(held, held[1:]):
++            after = predicted(probe, end)
++            gap = swept_separation(a, b, before, after) - radius - probe.radius
++            margin = min(margin, gap)
++            if margin < 0.:
++                return margin
++            before = after
++    return margin if time.perf_counter() < deadline else None
++
++
++def acceleration_robust_rejoin(scene):
++    """Generate, validate, then rank local guides under the shared time budget."""
++    probes = motion_scenario_probes(scene.obstacles)
++    scene.stats.update(motion_scenarios=len(SCENARIO_SAMPLES),
++                       scenario_tracks=len(probes)//len(SCENARIO_SAMPLES),
++                       reference_available=bool(scene.rejoin_path), scenario_rejections=0)
++    best = None
++    # Try each direction at full speed before testing slower alternatives.
++    for scale, (side, angle) in itertools.product((1., .65), scene.angles):
++        if scene.expired() or scene.stats['expanded'] >= scene.expansions:
++            break
++        scene.stats['expanded'] += 1
++        speed = scene.speed*scale
++        velocity = step_from((0., 0.), angle, speed)
++        chain = accelerate(scene, velocity, 1.8)
++        point, start = chain[-1]
++        brake = speed/ACCELERATION
++        for fraction in (.5, 1.):
++            elapsed = fraction*brake
++            stopped = tuple(p + v*elapsed*(1. - .5*fraction) for p, v in zip(point, velocity))
++            chain.append((stopped, start + elapsed))
++        target, arrival = chain[-1]
++        if arrival + .6 > HORIZON or math.dist(scene.origin, target) < .09:
++            continue
++        if not feasible(scene, chain):
++            continue
++        margin = robust_clearance(chain, probes, scene.radius, .6, scene.deadline)
++        if margin is None:
++            break
++        if margin < 0.:
++            scene.stats['scenario_rejections'] += 1
++            continue
++
++        rejoin = None
++        if scene.rejoin_path:
++            rejoin = min((segment_distance(target, a, b)
++                          for a, b in zip(scene.rejoin_path, scene.rejoin_path[1:])),
++                         default=math.dist(target, scene.rejoin_path[0]))
++        lower_bound = rejoin/scene.speed if rejoin is not None else None
++        # The join estimate influences ranking only. Actual recovery is still
++        # planned and checked by the coordinator and MPC after the threat clears.
++        score = arrival + (lower_bound or 0.) + .1*scene.goal_score(target)
++        rank = (score, -margin)
++        if best is None or rank < best:
++            best = rank
++            plan = scene.result(side, chain)
++            scene.stats.update(robust_margin_m=margin if math.isfinite(margin) else None,
++                               rejoin_distance_m=rejoin, rejoin_lower_bound_s=lower_bound)
++    return plan if best is not None else None
++
++
+ PLANNERS = {
+     'sipp_ip': sipp,
+     'bidirectional_space_time': bidirectional,
+@@ -553,6 +665,7 @@
+     'barrier_guidance': lambda scene: velocity_guide(scene, 'barrier_guidance'),
+     'conflict_intervals': conflicts,
+     'formation_merge': merge,
++    NE0_PLANNER: acceleration_robust_rejoin,
+ }
+ 
+ 
+--- a/social_navigation_planner/social_navigation_planner/escape_methods.py
++++ b/social_navigation_planner/social_navigation_planner/escape_methods.py
+@@ -14,7 +14,9 @@
+     'ne10': 'barrier_guidance',
+     'ne11': 'conflict_intervals',
+     'ne12': 'formation_merge',
++    'ne0': 'acceleration_robust_rejoin',
+ }
++NE0_PLANNER = METHODS['ne0']
+ ESCAPE_PLANNERS = tuple(METHODS.values())
+ BENCHMARK_GOAL_TIME = 1.0
+ BENCHMARK_GOALS = {
+--- a/social_navigation_planner/test/test_escape_experiments.py
++++ b/social_navigation_planner/test/test_escape_experiments.py
+@@ -7,9 +7,10 @@
+ import pytest
+ 
+ from social_navigation_planner.escape_experiments import (
+-    PLANNERS, PeerForecast, Scene, experimental_escape, peer_contact, timed_guide,
++    PLANNERS, PeerForecast, Scene, experimental_escape, local_rejoin_path,
++    motion_scenario_probes, peer_contact, robust_clearance, timed_guide,
+ )
+-from social_navigation_planner.escape_methods import METHODS
++from social_navigation_planner.escape_methods import METHODS, NE0_PLANNER
+ from social_navigation_planner.local_escape import EscapePlan
+ from social_navigation_planner.social_benchmark.orca import Agent
+ 
+@@ -64,3 +65,33 @@
+ def test_sipp_does_not_treat_clear_endpoint_as_safe_traversal():
+     trial = scene(edge_safe=lambda a, b, *_: a == b)
+     assert experimental_escape('sipp_ip', trial) is None
++
++
++@pytest.mark.parametrize('side, sign', [('left', 1.), ('right', -1.)])
++def test_ne0_prefers_safe_guide_near_forward_route(side, sign):
++    route = local_rejoin_path(((0., -sign), (0., 0.), (0., 2.*sign)), (0., 0.))
++    assert route == ((0., 0.), (0., 1.2*sign))
++    trial = scene(angles=(('left', math.pi/2), ('right', -math.pi/2)),
++                  rejoin_path=route)
++    plan = experimental_escape(NE0_PLANNER, trial)
++    assert plan.side == side
++    assert trial.stats['rejoin_distance_m'] == pytest.approx(0.)
++
++
++def test_ne0_checks_turns_during_terminal_hold():
++    trial = scene()
++    chain = [((0., 0.), 0.), ((0., 0.), 1.)]
++    probes = motion_scenario_probes([Agent((.9, .55), (-.65, 0.), .13)])
++    assert robust_clearance(chain, probes[:1], trial.radius, .6, trial.deadline) > 0.
++    assert robust_clearance(chain, probes, trial.radius, 0., trial.deadline) > 0.
++    assert robust_clearance(chain, probes, trial.radius, .6, trial.deadline) < 0.
++
++
++def test_ne0_decelerates_before_waiting_at_refuge():
++    trial = scene()
++    plan = experimental_escape(NE0_PLANNER, trial)
++    a, b, c = plan.points[-3:]
++    ta, tb, tc = plan.arrival_times[-3:]
++    first_speed = math.dist(a, b)/(tb-ta)
++    last_speed = math.dist(b, c)/(tc-tb)
++    assert first_speed == pytest.approx(3.*last_speed)

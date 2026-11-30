@@ -7,6 +7,7 @@ import heapq
 import json
 import math
 import os
+import random
 import time
 
 import rclpy
@@ -33,14 +34,25 @@ from visualization_msgs.msg import Marker, MarkerArray
 from .adaptive_structure import interpolate, swept_separation
 from .moving_formation import MovingAdaptiveFormation
 from .grid_clearance import GridClearance
+from .global_route_methods import GLOBAL_ROUTES, GLOBAL_ROUTE_WALL_BUDGET
+from .global_routes import GlobalRouteSession
 from .leader_follower import ClearanceRecovery
 from .independent_goal_progress import IndependentGoalProgress
+from .fixed_route_progress import FixedRouteProgress
 from .turnaround import TurnaroundPlanner, leader_route_blockers
 from .peer_safety import minimum_team_distance, peer_motion_free
 from .separation_recovery import SeparationRecoveryPlanner
-from .social_observation import ObservationSweep
+from .social_observation import ObservationSweep, camera_frame_fresh
 from .moving_obstacles import MotionTracks, scan_clusters, collision_risk, escape_motion_free, select_lidar_tracks
 from .local_escape import plan_escape
+from .space_time_rrt_star import plan_escape_rrt_star
+from .escape_methods import ESCAPE_PLANNERS, NE0_PLANNER
+from .escape_reference_routes import FIXED_ESCAPE_ROUTES
+from .escape_experiments import (
+    PeerForecast, Scene as EscapeScene, experimental_escape, local_rejoin_path,
+    motion_scenario_probes, robust_clearance,
+)
+from .orca import Agent
 from .stop_diagnostics import StopDiagnostics
 from .goal_history import GoalHistory
 from .scan_pose_history import ScanPoseHistory
@@ -212,13 +224,16 @@ class DStarLiteGrid:
             self.update_vertex(cell)
         return True
 
-    def compute_shortest_path(self):
+    def compute_shortest_path(self, deadline=None):
         limit = max(1000, self.width * self.height * 8)
         iterations = 0
         while (
             self._top_key() < self._key(self.start)
             or not self.consistent(self._value(self.rhs, self.start), self._value(self.g, self.start))
         ):
+            if deadline is not None and time.perf_counter() >= deadline:
+                self.search_iterations = iterations
+                return False
             old_key, current = self._pop()
             if current is None:
                 break
@@ -237,6 +252,7 @@ class DStarLiteGrid:
             iterations += 1
             if iterations >= limit:
                 break
+        self.search_iterations = iterations
         return iterations < limit and self.consistent(
             self._value(self.rhs, self.start), self._value(self.g, self.start))
 
@@ -286,6 +302,11 @@ class ThreeRobotDStarMPC(Node):
         self.declare_parameter('inflation_radius', 0.18)
         self.declare_parameter('robot_radius', 0.15)
         self.declare_parameter('goal_progress_without_formation', True)
+        self.declare_parameter('fixed_escape_route', 'off')
+        self.global_route_mode = self.declare_parameter('global_route_mode', 'off').value
+        if self.global_route_mode != 'off' and self.global_route_mode not in GLOBAL_ROUTES:
+            raise ValueError(f'Unknown global_route_mode: {self.global_route_mode}')
+        self.global_route_search = None
         self.goal_progress_without_formation = bool(self.get_parameter('goal_progress_without_formation').value)
         self.formation_disrupted = False
         self.goal_progress = None
@@ -325,6 +346,11 @@ class ThreeRobotDStarMPC(Node):
         self.inflation_radius = float(self.get_parameter('inflation_radius').value)
         self.robot_radius = float(self.get_parameter('robot_radius').value)
         self.leader_index = self.robot_names.index(str(self.get_parameter('leader_robot').value))
+        self.fixed_escape_route = self.get_parameter('fixed_escape_route').value
+        if self.fixed_escape_route != 'off':
+            points = FIXED_ESCAPE_ROUTES.get(self.fixed_escape_route)
+            if points is None or tuple(self.spawn_poses[self.leader_index][:2]) != points[0]:
+                raise ValueError('Fixed escape routes require a valid map/goal and the matching robot3 spawn')
         followers = sorted((i for i in range(3) if i != self.leader_index),
                            key=lambda i: (round(math.dist(self.spawn_poses[i][:2],
                                                          self.spawn_poses[self.leader_index][:2]), 6), -i))
@@ -357,6 +383,7 @@ class ThreeRobotDStarMPC(Node):
         self.observation_wall_deadline = INF
         self.last_observation = -INF
         self.observation_frame_time = self.observation_frame_wall = -INF
+        self.observation_wall_per_sim = 1.
         if self.inflation_radius < self.robot_radius + 0.01 - 1e-9:
             raise ValueError('Inflation must include robot radius plus at least 0.01 m clearance')
         if not 0.0 < self.robot_radius <= self.inflation_radius:
@@ -401,6 +428,8 @@ class ThreeRobotDStarMPC(Node):
         )
 
         self.path_pub = self.create_publisher(Path, '/dstar_lite/path', 10)
+        self.global_plan_pub = (self.create_publisher(String, '/global_route/plan_report', 10)
+                                if self.global_route_mode != 'off' else None)
         self.marker_pub = self.create_publisher(
             MarkerArray, '/three_robot_dstar_mpc/markers', 10
         )
@@ -492,6 +521,7 @@ class ThreeRobotDStarMPC(Node):
 
         # All planning, reference and sensor timing uses the same ROS clock.
         self.scan_pose_history = ScanPoseHistory()
+        self.last_team_publish_stamp = -INF
         self.goal_history = GoalHistory.from_environment()
         self.stop_diagnostics = StopDiagnostics.from_environment('coordinator')
         self.create_timer(0.1, self.diagnostic_control_tick)
@@ -536,6 +566,10 @@ class ThreeRobotDStarMPC(Node):
         if not trail or math.hypot(x - trail[-1][0], y - trail[-1][1]) > 0.025:
             trail.append((x, y))
             del trail[:-400]
+        # Relay measured localization when its common capture time advances.
+        # MPC scan projection must not wait for the global planning timer.
+        if self.poses_ready():
+            self.publish_team_states()
 
     def odom_callback(self, msg, index):
         self.odometry[index] = msg
@@ -648,6 +682,7 @@ class ThreeRobotDStarMPC(Node):
         geometry_changed = self.map_geometry != geometry
         if geometry_changed:
             self.dstar = None
+            self.global_route_search = None
             self.map_geometry = geometry
         self.get_logger().info(
             f'Map received: {self.width} x {self.height}, '
@@ -833,6 +868,10 @@ class ThreeRobotDStarMPC(Node):
     def set_goal(self, x, y):
         if not math.isfinite(x) or not math.isfinite(y):
             return
+        preset = getattr(self, 'fixed_escape_route', 'off')
+        if preset != 'off' and (x, y) != FIXED_ESCAPE_ROUTES[preset][-1]:
+            self.get_logger().warning(f'Fixed route benchmark uses only the {preset} goal.')
+            return
         self.goal_xy = (x, y)
         self.formation_disrupted = False
         self.approach_goal_xy = None
@@ -863,7 +902,7 @@ class ThreeRobotDStarMPC(Node):
         if accepted:
             self.goal_scan_active = True
 
-    def start_observation(self, point=None, search_kind=None, search_id=None):
+    def start_observation(self, point=None, search_kind=None, search_id=None, require_evidence=False):
         now = self.now_seconds()
         if self.moving_safety_active():
             return False, 'Moving obstacle avoidance takes priority over camera observation.'
@@ -880,8 +919,8 @@ class ThreeRobotDStarMPC(Node):
             return False, 'Waiting for the observation cooldown.'
         if not self.poses_ready() or self.map_msg is None:
             return False, 'Waiting for fresh robot poses and the planning map.'
-        if (not 0 <= now - self.observation_frame_time < 1.0
-                or time.monotonic() - self.observation_frame_wall > 2.0):
+        if not camera_frame_fresh(now, time.monotonic(), self.observation_frame_time,
+                                  self.observation_frame_wall, getattr(self, 'observation_wall_per_sim', 1.), starting=True):
             return False, 'Waiting for fresh processed camera frames.'
         actual = tuple(self.get_robot_pose(i)[:3] for i in range(3))
         if (self.structure is not None or self.maneuver is not None or self.recovering_peers
@@ -895,7 +934,7 @@ class ThreeRobotDStarMPC(Node):
         self.clear_paths()
         self.observation = ObservationSweep(actual, self.leader_index, now,
                                             self.observation_speed, self.observation_dwell, bearing,
-                                            self.observation_analysis_time, search_kind)
+                                            self.observation_analysis_time, search_kind, require_evidence)
         # The sweep's simulation-time deadline and its wall watchdog serve
         # different purposes. Eight wall seconds can elapse before an ordinary
         # MPC turn completes when Gazebo runs slower than real time.
@@ -934,7 +973,8 @@ class ThreeRobotDStarMPC(Node):
                 if self.observation is not None and self.observation_search_id == ident:
                     self.search_status(ident, 'scanning', 'Search is already active.')
                     return
-                accepted, reason = self.start_observation(point, kind, ident)
+                accepted, reason = self.start_observation(point, kind, ident,
+                                                          require_evidence=data.get('require_evidence') is True)
                 self.search_status(ident, 'scanning' if accepted else 'rejected', reason)
             elif self.observation is not None and self.observation_search_id == ident:
                 if command == 'focus':
@@ -961,9 +1001,15 @@ class ThreeRobotDStarMPC(Node):
 
     def observation_frame_callback(self, msg):
         stamp = msg.stamp.sec + msg.stamp.nanosec * 1e-9
-        if msg.frame_id == 'map' and 0 <= self.now_seconds() - stamp < 1.0:
+        if (msg.frame_id == 'map' and 0 <= self.now_seconds() - stamp < 1.0
+                and stamp > self.observation_frame_time):
+            wall_now = time.monotonic()
+            elapsed = stamp-self.observation_frame_time
+            if math.isfinite(elapsed) and elapsed >= .02:
+                ratio = (wall_now-self.observation_frame_wall)/elapsed
+                self.observation_wall_per_sim = .7*getattr(self, 'observation_wall_per_sim', 1.)+.3*max(1., min(10., ratio))
             self.observation_frame_time = stamp
-            self.observation_frame_wall = time.monotonic()
+            self.observation_frame_wall = wall_now
 
     def observe_callback(self, request, response):
         response.success, response.message = self.start_observation()
@@ -1197,6 +1243,30 @@ class ThreeRobotDStarMPC(Node):
         self.get_logger().info('Leader proceeds to goal; followers join independently without reassembly.')
         return True
 
+    def fixed_route_segment_free(self, start, end):
+        if self.collision_grid.segment_free(start, end):
+            return True
+        clearance = self.collision_grid.clearance(start, self.inflation_radius)
+        # A return from avoidance may start inside the extra planning margin.
+        # Allow a step out only while preserving the current map clearance.
+        return (self.robot_radius + .01 <= clearance < self.inflation_radius
+                and self.collision_grid.clearance(end, self.inflation_radius) > clearance + 1e-6
+                and self.collision_grid.segment_clearance(start, end, clearance) >= clearance - 1e-9)
+
+    def start_fixed_escape_route(self, preset):
+        if not isinstance(self.goal_progress, FixedRouteProgress):
+            points = FIXED_ESCAPE_ROUTES[preset]
+            self.goal_progress = FixedRouteProgress(
+                points, self.spawn_poses, self.convoy_order, self.fixed_route_segment_free,
+                gap=self.follow_gap, speed=float(self.get_parameter('formation_speed').value),
+                follower_speed=self.follower_speed, radius=self.robot_radius)
+            headings, _ = self.path_geometry(points)
+            self.publish_global_path(points, headings)
+            self.publish_formation_paths()
+            self.get_logger().info(f'Fixed avoidance benchmark route: {preset}')
+        self.goal_route_status = 'fixed_escape_route'
+        self.replan_required = False
+
     def plan(self):
         self.last_plan_attempt = self.now_seconds()
         self.assembly_route_cache = {}
@@ -1205,6 +1275,10 @@ class ThreeRobotDStarMPC(Node):
         if not self.poses_ready():
             self.get_logger().warning('Waiting for fresh measured poses of all three robots.',
                                       throttle_duration_sec=3.0)
+            return
+        preset = getattr(self, 'fixed_escape_route', 'off')
+        if preset != 'off':
+            self.start_fixed_escape_route(preset)
             return
         actual = tuple(self.get_robot_pose(i)[:3] for i in range(3))
         needs_independent = (getattr(self,'formation_disrupted',False)
@@ -1264,20 +1338,10 @@ class ThreeRobotDStarMPC(Node):
                 self.get_logger().warning(self.connector_diagnostic('Goal', route_goal),
                                           throttle_duration_sec=3.0)
                 return
-            if self.dstar is None or self.dstar.goal != goal:
-                self.dstar = DStarLiteGrid(self.width, self.height, self.blocked.copy(), start, goal)
-            else:
-                self.dstar.update_blocked(self.blocked.copy())
-                self.dstar.move_start(start)
-            converged = self.dstar.compute_shortest_path()
-            cells = self.dstar.extract_path() if converged else None
-            if not cells:
-                self.get_logger().warning('D* Lite: no route for the leader with current obstacles.',
-                                          throttle_duration_sec=3.0)
-                return
-            points = self.path_with_connectors(actual[self.leader_index], cells, route_goal)
-            if points is None:
-                self.get_logger().warning('Leader route failed swept-footprint clearance.',
+            points = self.search_leader_route(actual[self.leader_index], start, goal, route_goal)
+            if not points:
+                name = getattr(self, 'global_route_mode', 'off')
+                self.get_logger().warning(f'{name if name != "off" else "D* Lite"}: no safe leader route.',
                                           throttle_duration_sec=3.0)
                 return
         finally:
@@ -1314,7 +1378,10 @@ class ThreeRobotDStarMPC(Node):
                 throttle_duration_sec=5.0)
         if blockers:
             peers = [actual[i] for i in self.convoy_order[1:]]
-            points = self.route_between(actual[self.leader_index], route_goal, peers)
+            if getattr(self, 'global_route_mode', 'off') == 'off':
+                points = self.route_between(actual[self.leader_index], route_goal, peers)
+            else:
+                points = self._route_between(actual[self.leader_index], route_goal, peers, leader_detour=True)
             if points is None:
                 self.get_logger().warning(
                     'Leader corridor is blocked and no safe yield/detour is available here.',
@@ -1442,7 +1509,55 @@ class ThreeRobotDStarMPC(Node):
             self.assembly_route_cache[key] = self._route_between(start, goal, peers)
         return self.assembly_route_cache[key]
 
-    def _route_between(self, start, goal, peers):
+    def search_leader_route(self, pose, start, goal, target, leader_detour=False):
+        mode = getattr(self, 'global_route_mode', 'off')
+        started = time.perf_counter()
+        expanded = first_ms = None
+        if mode in ('off', 'd1'):
+            planner = None if leader_detour else self.dstar
+            if planner is None or planner.goal != goal:
+                planner = DStarLiteGrid(self.width, self.height, self.blocked.copy(), start, goal)
+            else:
+                planner.update_blocked(self.blocked.copy())
+                planner.move_start(start)
+            if not leader_detour:
+                self.dstar = planner
+            deadline = started+GLOBAL_ROUTE_WALL_BUDGET if mode == 'd1' else None
+            converged = planner.compute_shortest_path(deadline=deadline)
+            expanded = planner.search_iterations
+            cells = planner.extract_path() if converged else None
+            status = 'found' if cells else 'timeout' if deadline and time.perf_counter() >= deadline else 'no_route'
+            if cells:
+                first_ms = (time.perf_counter()-started)*1000.
+        else:
+            planner = None if leader_detour else self.global_route_search
+            if planner is None:
+                planner = GlobalRouteSession(mode)
+                if not leader_detour:
+                    self.global_route_search = planner
+            result = planner.plan(self.width, self.height, self.blocked, start, goal)
+            cells, status, expanded, first_ms = (result.points, result.status, result.expanded,
+                                                result.first_solution_ms)
+        search_ms = (time.perf_counter()-started)*1000.
+        points = self.path_with_connectors(pose, cells, target, measured_goal=leader_detour) if cells else None
+        publisher = getattr(self, 'global_plan_pub', None)
+        if publisher is not None:
+            total_ms = (time.perf_counter()-started)*1000.
+            raw_length = (self.resolution*math.fsum(math.dist(a, b) for a, b in zip(cells, cells[1:]))
+                          if cells else None)
+            length = math.fsum(math.dist(a, b) for a, b in zip(points, points[1:])) if points else None
+            clearance = (min(self.collision_grid.segment_clearance(a, b)
+                             for a, b in zip(points, points[1:])) if points else None)
+            publisher.publish(String(data=json.dumps(dict(
+                stamp=self.now_seconds(), mode=mode, status='sweep_rejected' if cells and not points else status,
+                scope='peer_detour' if leader_detour else 'leader', expanded=expanded,
+                first_solution_ms=first_ms, search_ms=search_ms, total_ms=total_ms,
+                raw_length_m=raw_length, verified_length_m=length,
+                planning_clearance_m=clearance,
+                start=list(pose[:2]), target=list(target[:2])), allow_nan=False)))
+        return points
+
+    def _route_between(self, start, goal, peers, leader_detour=False):
         # Most joins and passing-bay moves are short, clear segments. Avoid a
         # grid search and cell-centre detour when the continuous sweep is safe.
         if (self.segment_is_free(start, goal)
@@ -1462,6 +1577,8 @@ class ThreeRobotDStarMPC(Node):
             last = self.connect_to_grid(goal, measured_endpoint=True)
             if first is None or last is None:
                 return None
+            if leader_detour:
+                return self.search_leader_route(start, first, last, goal, leader_detour=True)
             planner = DStarLiteGrid(self.width, self.height, occupied, first, last)
             if not planner.compute_shortest_path():
                 return None
@@ -1625,8 +1742,8 @@ class ThreeRobotDStarMPC(Node):
             if time.monotonic() >= self.observation_wall_deadline:
                 self.finish_observation('aborted: brief camera check reached its wall-time limit')
                 return
-            if (not 0 <= self.now_seconds() - self.observation_frame_time < 2.0
-                    or time.monotonic() - self.observation_frame_wall > 3.0):
+            if not camera_frame_fresh(self.now_seconds(), time.monotonic(), self.observation_frame_time,
+                                      self.observation_frame_wall, getattr(self, 'observation_wall_per_sim', 1.)):
                 self.finish_observation('aborted: camera inference is stale')
                 return
             if (minimum_team_distance(actual) < 0.32
@@ -1827,7 +1944,7 @@ class ThreeRobotDStarMPC(Node):
         if force or new_blocked != self.blocked or geometry_changed:
             self.assembly_route_cache = {}
             self.blocked = new_blocked
-            if self.dstar is not None:
+            if self.dstar is not None and getattr(self, 'global_route_mode', 'off') != 'd1':
                 self.dstar.update_blocked(new_blocked.copy())
             self.invalidate_blocked_motion()
 
@@ -1872,11 +1989,13 @@ class ThreeRobotDStarMPC(Node):
         dt = 0.0 if self.last_tick is None else clamp(now - self.last_tick, 0.0, 0.2)
         if self.last_tick is not None and now < self.last_tick:
             if hasattr(self,'scan_pose_history'):self.scan_pose_history.clear()
+            self.last_team_publish_stamp = -INF
             self.velocity_cache_stamp=None
             if self.observation is not None:
                 self.finish_observation('aborted: clock reset')
             self.last_observation = -INF
             self.observation_frame_time = self.observation_frame_wall = -INF
+            self.observation_wall_per_sim = 1.
             self.clear_paths()
             self.formation_disrupted = False
             self.robot_state = [None, None, None]
@@ -1908,15 +2027,22 @@ class ThreeRobotDStarMPC(Node):
         msg.header.frame_id = 'map'
         msg.header.stamp = self.get_clock().now().to_msg()
         if self.poses_ready():
-            # Stamp freshness at pose reception, not at marker publication.
-            stamp_ns = int(min(self.pose_times) * 1e9)
+            captured = min(self.pose_times)
+            if captured-getattr(self, 'last_team_publish_stamp', -INF) < .04-1e-9:
+                return
+            poses = [self.scan_pose_history.at(i, captured) for i in range(3)]
+            if any(p is None for p in poses):
+                return
+            # Every pose describes the same capture time. Republishing an old
+            # array cannot refresh freshness or add a synthetic history sample.
+            stamp_ns = round(captured * 1e9)
             msg.header.stamp.sec, msg.header.stamp.nanosec = divmod(stamp_ns, 1000000000)
-            for index in range(3):
-                x, y, yaw, _ = self.get_robot_pose(index)
+            for x, y, yaw in poses:
                 pose = Pose()
                 pose.position.x, pose.position.y = x, y
                 set_pose_yaw(pose, yaw)
                 msg.poses.append(pose)
+            self.last_team_publish_stamp = captured
         self.team_state_pub.publish(msg)
 
     def publish_markers(self):
@@ -2055,6 +2181,7 @@ class DistributedRobotMPC(Node):
             ('robot_name', 'robot1'), ('robot_names', ['robot1', 'robot2', 'robot3']),
             ('motion_enabled', True), ('avoidance_use_camera', False),
             ('lidar_obstacle_range', 2.0), ('escape_wall_budget', .06),
+            ('escape_planner', 'astar'), ('escape_random_seed', 0),
             ('occupied_threshold', 50),
             ('unknown_is_obstacle', True), ('inflation_radius', 0.18),
             ('robot_radius', 0.15), ('preferred_clearance', 0.22),
@@ -2071,6 +2198,12 @@ class DistributedRobotMPC(Node):
         self.avoidance_use_camera = bool(self.get_parameter('avoidance_use_camera').value)
         self.lidar_obstacle_range = float(self.get_parameter('lidar_obstacle_range').value)
         self.escape_wall_budget = float(self.get_parameter('escape_wall_budget').value)
+        self.escape_planner = str(self.get_parameter('escape_planner').value)
+        if self.escape_planner not in ESCAPE_PLANNERS:
+            raise ValueError(f'Unknown escape_planner: {self.escape_planner}')
+        self.escape_random_seed = int(self.get_parameter('escape_random_seed').value)
+        self.escape_rng = random.Random(self.escape_random_seed + self.robot_index)
+        self.escape_search = {}
         if not 0 < self.lidar_obstacle_range <= 2.0 or not .01 <= self.escape_wall_budget <= .2:
             raise ValueError('LiDAR range must be <=2m and escape budget .01..0.2s')
         self.occupied_threshold = int(self.get_parameter('occupied_threshold').value)
@@ -2098,8 +2231,13 @@ class DistributedRobotMPC(Node):
         self.create_subscription(OccupancyGrid, '/map', self.physical_map_callback, map_qos)
         if self.avoidance_use_camera:
             self.create_subscription(PoseArray, '/leader/people/poses', self.people_callback, 1)
-        self.create_subscription(PoseArray, '/formation/robot_states', self.team_state_callback, 1)
+        self.create_subscription(PoseArray, '/formation/robot_states', self.team_state_callback, 10)
         self.create_subscription(PoseArray, '/formation/reference', self.reference_callback, 1)
+        self.desired_path = ()
+        self.escape_rejoin_path = ()
+        if self.escape_planner == NE0_PLANNER:
+            self.create_subscription(Path, f'/{self.robot_name}/desired_path',
+                                     self.desired_path_callback, 1)
         self.create_subscription(LaserScan, f'/{self.robot_name}/scan', self.scan_callback,
                                  qos_profile_sensor_data)
         # Followers can be occluded from the leader camera. Each controller
@@ -2234,6 +2372,10 @@ class DistributedRobotMPC(Node):
                 rejected_checks=self.diagnostic_rejections,
                 rejected_checks_tick_t=getattr(self,'diagnostic_tick_sim_time',None),
                 astar=dict(side=plan.side,goal=plan.goal,stamp=plan.stamp) if plan else None,
+                escape_planner=getattr(self,'escape_planner','astar'),
+                escape_search=getattr(self,'escape_search',{}),
+                selected_escape_source=getattr(self,'selected_escape_source',None)
+                if reason == 'checked_escape_command' else None,
                 astar_age=now-self.escape_plan_time,
                 selected_escape_goal=getattr(self,'selected_escape_goal',None),
                 escape_horizon_seconds=getattr(self,'escape_horizon_seconds',None),
@@ -2307,6 +2449,12 @@ class DistributedRobotMPC(Node):
             self.publish_stop('invalid_team_state')
             return
         stamp=self.stamp_seconds(msg.header)
+        now = self.now_seconds()
+        if (not 0 <= now-stamp <= .300001
+                or (stamp < self.state_time and now >= self.state_time)
+                or stamp == getattr(self, 'last_team_state_capture', -INF)):
+            return
+        self.last_team_state_capture = stamp
         history=getattr(self,'scan_pose_history',None)
         if history is not None:
             if stamp<self.state_time and self.now_seconds()<self.state_time:history.clear()
@@ -2336,6 +2484,12 @@ class DistributedRobotMPC(Node):
         self.reference = [poses[i:i + 3] for i in range(0, len(poses), 3)]
         self.reference_time = self.stamp_seconds(msg.header)
         self.reference_wall = time.monotonic()
+
+    def desired_path_callback(self, msg):
+        if msg.header.frame_id == 'map':
+            self.desired_path = tuple((p.pose.position.x, p.pose.position.y) for p in msg.poses)
+            if not self.desired_path:
+                self.escape_rejoin_path = ()
 
     def prediction_callback(self, msg, index):
         if msg.header.frame_id == 'map' and len(msg.poses) == self.mpc_horizon + 1:
@@ -2371,7 +2525,7 @@ class DistributedRobotMPC(Node):
         now, stamp = self.now_seconds(), self.stamp_seconds(msg.header)
         if (self.physical_grid is None or self.peer_poses[index] is None
                 or not 0 <= now-self.state_time <= .300001
-                or not 0 <= now-stamp <= .3):
+                or not 0 <= now-stamp <= .300001):
             self.diagnostic_sensor('lidar_peer_'+str(index+1),msg,False,'map_pose_or_capture_age')
             return
         points=self.scan_world_points(msg,index)
@@ -2530,6 +2684,9 @@ class DistributedRobotMPC(Node):
                 stops=getattr(self,'selected_escape_stops',False) if active else False,
                 terminal_safe=getattr(self,'selected_escape_terminal_safe',False) if active else False,
                 safety_status=getattr(self,'safety_state',''),
+                search=dict(getattr(self,'escape_search',{}),
+                    planner=getattr(self,'escape_planner','astar'),
+                    selected_source=getattr(self,'selected_escape_source',None) if active else None),
                 motion_tracks=[dict(**asdict(o), risk=collision_risk(o,self.own_pose,now,self.robot_radius))
                                for o in getattr(self,'selected_lidar_tracks',[])[:24]]),allow_nan=False)))
         except Exception as error:
@@ -2626,6 +2783,7 @@ class DistributedRobotMPC(Node):
                 self.publish_escape_plan(None,now)
             self.guard_active = False
             self.refuge_goal = None
+            self.escape_rejoin_path = ()
             self.safety_status('normal')
             return False
         self.moving_pause_until = now+1.25
@@ -2688,23 +2846,75 @@ class DistributedRobotMPC(Node):
             relative=normalize_angle(a-self.own_pose[2])
             side='left' if math.sin(relative)>.5 else 'right' if math.sin(relative)<-.5 else 'rear'
             angles.append((side,a))
+        planner_name = getattr(self, 'escape_planner', 'astar')
+        timed_guide = planner_name not in ('astar', 'space_time_rrt_star')
+        ne0 = planner_name == NE0_PLANNER
+        if ne0:
+            # The coordinator can publish hold poses during avoidance. Keep the
+            # actual route segment captured at the start of the maneuver.
+            if not self.escape_rejoin_path:
+                self.escape_rejoin_path = local_rejoin_path(self.desired_path, self.own_pose[:2])
+            prioritized = sorted(risks, key=lambda item: item[1]['ttc'])
+            threat_agents = tuple(Agent(o.at(now), o.velocity, o.radius) for o, _ in prioritized)
+            probes = motion_scenario_probes(threat_agents)
         if not 0 <= now-self.escape_plan_time < .4:
             self.escape_plan_time = now
-            # First search the planning map, then allow a physical-only
-            # emergency exit within the same total A* time budget.
-            astar_deadline = min(deadline, time.perf_counter()+.015)
-            self.escape_plan = plan_escape(
-                self.own_pose,now,self.max_linear_speed,
-                lambda a,b,start,end: self.segment_free(a,b,self.inflation_radius)
-                    and edge_safe(a,b,start,end),
-                holding_safe,max_expansions=160,
-                deadline=min(astar_deadline,time.perf_counter()+.008),
-                escape_angles=angles,goal_score=endpoint_score,prefer_rear=True)
-            if self.escape_plan is None:
-                self.escape_plan = plan_escape(
-                    self.own_pose,now,self.max_linear_speed,edge_safe,
-                    holding_safe,max_expansions=160,deadline=astar_deadline,
-                    escape_angles=angles,goal_score=endpoint_score,prefer_rear=True)
+            # Every backend uses the same ordered map passes and wall budget.
+            search_started = time.perf_counter()
+            search_deadline = min(deadline, search_started+.015)
+            attempts = []
+            if timed_guide:
+                yaw = self.own_pose[2]
+                vx, vy, _ = initial_command
+                world_velocity = (math.cos(yaw)*vx-math.sin(yaw)*vy,
+                                  math.sin(yaw)*vx+math.cos(yaw)*vy)
+                measured = threat_agents if ne0 else tuple(sorted(
+                    (Agent(o.at(now), o.velocity, o.radius) for o in obstacles),
+                    key=lambda agent: math.dist(agent.position, self.own_pose[:2])))
+                forecast = tuple(PeerForecast(
+                    Agent(tuple(self.peer_poses[i][:2]), self.measured_velocity(i)[:2],
+                          max(.01, .42-self.robot_radius)),
+                    lambda stamp, index=i: self.peer_at(index, stamp, now)[:2]) for i in peers)
+                references = ()
+                if (planner_name == 'formation_merge' and len(self.reference) >= 2
+                        and 0 <= now-self.reference_time < .4):
+                    references = tuple((self.reference_at(now+seconds)[self.robot_index][:2], seconds)
+                                       for seconds in (2.4, 2.7, 3.))
+
+            def planning_edge(a, b, start, end):
+                return self.segment_free(a, b, self.inflation_radius) and edge_safe(a, b, start, end)
+
+            self.escape_plan = None
+            for map_name, check, limit in (
+                ('planning', planning_edge, min(search_deadline, search_started+.008)),
+                ('physical', edge_safe, search_deadline),
+            ):
+                stats = {}
+                if timed_guide:
+                    def hold(point, start, end):
+                        return (map_name != 'planning'
+                                or self.segment_free(point, point, self.inflation_radius)) and holding_safe(point, start, end)
+
+                    scene = EscapeScene(self.own_pose, now, self.max_linear_speed,
+                                        world_velocity, self.robot_radius, measured, forecast,
+                                        references, tuple(angles), check, hold, endpoint_score,
+                                        limit, 160, self.escape_rng, stats,
+                                        rejoin_path=self.escape_rejoin_path)
+                    self.escape_plan = experimental_escape(planner_name, scene)
+                else:
+                    planner = plan_escape_rrt_star if planner_name == 'space_time_rrt_star' else plan_escape
+                    options = dict(rng=self.escape_rng, stats=stats) if planner_name == 'space_time_rrt_star' else {}
+                    self.escape_plan = planner(self.own_pose, now, self.max_linear_speed,
+                                               check, holding_safe, max_expansions=160,
+                                               deadline=limit, escape_angles=angles,
+                                               goal_score=endpoint_score, prefer_rear=True, **options)
+                attempts.append(dict(map=map_name, found=self.escape_plan is not None, **stats))
+                if self.escape_plan is not None:
+                    break
+            self.escape_search = dict(planner=planner_name,stamp=now,attempts=attempts,
+                elapsed_ms=(time.perf_counter()-search_started)*1000.,
+                random_seed=getattr(self,'escape_random_seed',0)+self.robot_index,
+                arrival_times=list(getattr(self.escape_plan,'arrival_times',())) if self.escape_plan else [])
             self.publish_escape_plan(self.escape_plan,now)
         plan = self.escape_plan
         full_steps = max(self.mpc_horizon, int(math.ceil(duration/self.mpc_dt)))
@@ -2752,12 +2962,18 @@ class DistributedRobotMPC(Node):
                             exhausted = True
                             break
                         x,y,yaw = trajectory[-1]
-                        angle = (plan.heading((x,y,yaw)) if direction is None else
-                                 math.atan2(target[1]-y,target[0]-x) if stop_at_goal else 2*math.pi*direction/16)
                         # Reach a refuge and decelerate there; do not reject an
                         # otherwise safe refuge by driving through it for 3s.
                         distance=math.dist((x,y),target)
                         target_speed=min(speed,1.5*distance,math.sqrt(.8*distance)) if stop_at_goal else speed
+                        if direction is None and timed_guide:
+                            waypoint = plan.scheduled_point(now+(k+1)*self.mpc_dt)
+                            dx, dy = waypoint[0]-x, waypoint[1]-y
+                            angle = math.atan2(dy, dx)
+                            target_speed = min(speed, math.hypot(dx, dy)/self.mpc_dt)
+                        else:
+                            angle = (plan.heading((x,y,yaw)) if direction is None else
+                                     math.atan2(target[1]-y,target[0]-x) if stop_at_goal else 2*math.pi*direction/16)
                         wx,wy = target_speed*math.cos(angle),target_speed*math.sin(angle)
                         dt = (.1 if self.last_control_time is None else
                               clamp(now-self.last_control_time,.02,.2)) if k == 0 else self.mpc_dt
@@ -2816,9 +3032,17 @@ class DistributedRobotMPC(Node):
                         # Requiring every cruise to park at the horizon end can
                         # reject all collision-free exits from a close formation.
                         if terminal_safe or not stop_at_goal:
+                            if ne0 and direction is None:
+                                chain = [(p[:2], k*self.mpc_dt) for k, p in enumerate(trajectory)]
+                                gap = robust_clearance(chain, probes, self.robot_radius, .6, stage_deadline)
+                                if not self.diagnostic_check('ne0.rollout_scenarios',
+                                                             gap is not None and gap >= 0.):
+                                    continue
                             candidates.append((.3*travel+.2*change-margin-1.2*min(lateral,.7)+target_cost+crossing+.8*reversal
                                                +(0. if terminal_safe else 2.),
-                                               first,trajectory,target,stop_at_goal,terminal_safe))
+                                               first,trajectory,target,stop_at_goal,terminal_safe,
+                                               'planner' if direction is None else
+                                               'refuge' if direction=='refuge' else 'sampled_rollout'))
                 if exhausted:
                     break
         self.last_control_time = now
@@ -2827,11 +3051,12 @@ class DistributedRobotMPC(Node):
             self.safety_status('moving_obstacle: no verified safe escape, holding')
             return True
         self.escape_horizon_seconds = (len(candidates[0][2])-1)*self.mpc_dt
-        _,command,trajectory,target,stop_at_goal,terminal_safe = min(candidates,key=lambda c:(self.escape_social_rank(c[2]),self.escape_rear_rank(c[2][-1]) if c[5] else 1,c[0]))
+        _,command,trajectory,target,stop_at_goal,terminal_safe,source = min(candidates,key=lambda c:(self.escape_social_rank(c[2]),self.escape_rear_rank(c[2][-1]) if c[5] else 1,c[0]))
         # A refuge lives in world coordinates across control ticks. Moving
         # the target .72m ahead every tick would never let the robot settle.
         self.refuge_goal=tuple(target if stop_at_goal else trajectory[-1][:2]) if terminal_safe else None
         self.refuge_expires=now+3.
+        self.selected_escape_source=source
         self.selected_escape_goal=tuple(target if stop_at_goal else trajectory[-1][:2])
         self.selected_escape_terminal_safe=terminal_safe
         self.escape_full_trajectory=trajectory
@@ -2851,7 +3076,7 @@ class DistributedRobotMPC(Node):
         self.publish_prediction(trajectory[:self.mpc_horizon+1],now)
         self.safety_status('moving_obstacle: yielding with checked local escape; '
                            f"speed={urgent['speed']:.2f}m/s band={urgent['band']} TTC={urgent['ttc']:.2f}s; "
-                           f"A* proposal={plan.side if plan is not None else 'reactive fallback'}")
+                           f"{getattr(self,'escape_planner','astar')} proposal={plan.side if plan is not None else 'reactive fallback'}")
         self.diagnostic_command('checked_escape_command',command)
         self.replay_escape_decision(publish_now,'checked_escape_command',True)
         return True
@@ -3060,6 +3285,7 @@ class DistributedRobotMPC(Node):
             self.last_scan_stamp = self.last_scan_time = -INF
             self.escape_plan = None
             self.escape_plan_time = -INF
+            self.desired_path = self.escape_rejoin_path = ()
             self.moving_pause_until = -INF
             self.recent_escape_threats = (-INF, ())
             self.escape_commit_until = -INF

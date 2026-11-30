@@ -1,0 +1,523 @@
+--- a/README.md
++++ b/README.md
+@@ -60,6 +60,7 @@
+ - [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
+ - [3B. Lô 1 controller nghiên cứu vùng xã hội](#3b-lô-1--năm-controller-nghiên-cứu-vùng-xã-hội)
+ - [3C. Lô 2–4 controller nghiên cứu vùng xã hội](#3c-lô-2--điều-phối-và-ds-rnn)
++- [3C.3. Lệnh chạy từng bài SP](#3c3-lệnh-chạy-từng-bài-sp-trong-một-terminal)
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ 
+ ## 1. Map động
+@@ -1227,6 +1228,73 @@
+ cd ~/three-robot-rescue
+ python3 -m pytest -q -p no:cacheprovider \
+   scripts/tests/test_social_papers_batch4.py scripts/tests/test_social_benchmark.py
++```
++
++### 3C.3. Lệnh chạy từng bài SP trong một terminal
++
++Khối đầu build workspace và chuẩn bị các checkpoint công khai đã ghim.
++Chạy khối này một lần. Runner kiểm SHA-256 khi chọn từng policy dùng
++checkpoint. Điều kiện nguồn và phiên bản từng bài nằm trong
++[danh mục SP](docs/references/SOCIAL_PAPER_CATALOG.md).
++
++```bash
++cd ~/three-robot-rescue
++source /opt/ros/humble/setup.bash
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF && source install/setup.bash
++
++export ROS_DOMAIN_ID=31
++sp_models="$HOME/.local/share/three-robot-rescue/social-papers"
++mkdir -p "$sp_models"
++/usr/bin/python3 -m pip install --target "$sp_models/torch-cpu" \
++  'torch==2.8.0+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
++export PYTHONPATH="$sp_models/torch-cpu${PYTHONPATH:+:$PYTHONPATH}"
++
++export SOCIAL_SP16_CHECKPOINT="$sp_models/rl_model.pth"
++export SOCIAL_SP17_CHECKPOINT="$sp_models/dsrnn_27776.pt"
++export SOCIAL_SP18_SOURCE="$sp_models/CrowdNav_Prediction_AttnGraph"
++export SOCIAL_SP18_CHECKPOINT="$SOCIAL_SP18_SOURCE/trained_models/GST_predictor_non_rand/checkpoints/41200.pt"
++sp18_gst_dir="100-gumbel_social_transformer-faster_lstm-lr_0.001-init_temp_0.5-edge_head_0-ebd_64-snl_1-snh_8-seed_1000"
++export SOCIAL_SP18_GST_CHECKPOINT="$SOCIAL_SP18_SOURCE/gst_updated/results/$sp18_gst_dir/sj/checkpoint/epoch_100.pt"
++export SOCIAL_SP19_CHECKPOINT="$sp_models/height_237800.pt"
++export SOCIAL_SP21_CHECKPOINT="$sp_models/rl_rvo_1000.pt"
++
++curl -fL 'https://raw.githubusercontent.com/RAISE-Lab/soc-nav-training/8491d9c02eb7c802d7d0c3db0c4e350434998299/CrowdNav/crowd_nav/data/sarl_curr_div/rl_model.pth' \
++  -o "$SOCIAL_SP16_CHECKPOINT"
++curl -fL 'https://raw.githubusercontent.com/Shuijing725/CrowdNav_DSRNN/91fb53c0f81964bbce8dd47960419fa8ab2fa810/data/example_model/checkpoints/27776.pt' \
++  -o "$SOCIAL_SP17_CHECKPOINT"
++if [ ! -d "$SOCIAL_SP18_SOURCE/.git" ]; then
++  git clone --filter=blob:none --no-checkout \
++    https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph.git "$SOCIAL_SP18_SOURCE"
++fi
++git -C "$SOCIAL_SP18_SOURCE" checkout --detach 390773137be04ed14e27620dc5fd7c5e1a5b1f62
++curl -fL 'https://drive.usercontent.google.com/download?id=1dVavBMrn38v84QxhneoyZb1cir4GWjDz&export=download&confirm=t' \
++  -o "$sp_models/HEIGHT.zip" &&
++  unzip -p "$sp_models/HEIGHT.zip" HEIGHT/checkpoints/237800.pt > "$SOCIAL_SP19_CHECKPOINT"
++curl -fL 'https://raw.githubusercontent.com/hanruihua/rl_rvo_nav/8f3c34c943e3b9d55fae8955d62ee5497805742b/rl_rvo_nav/pre_trained_model/pre_trained/pre_train_check_point_1000.pt' \
++  -o "$SOCIAL_SP21_CHECKPOINT"
++```
++
++Chạy **một dòng mỗi lượt** trong terminal đã chuẩn bị. Cả 13 dòng dùng
++cùng map động. Chọn cùng goal trong RViz khi so sánh và bấm Ctrl+C khi
++lượt kết thúc. Runner lưu bản ghi và in lệnh xem lại.
++
++```bash
++bash scripts/run_simulation.sh sp01 social_scene:=dynamic  # Proxemics và Social Momentum
++bash scripts/run_simulation.sh sp02 social_scene:=dynamic  # Điều phối nhóm O-space
++bash scripts/run_simulation.sh sp04 social_scene:=dynamic  # Chi phí proxemics theo hướng
++bash scripts/run_simulation.sh sp07 social_scene:=dynamic  # ORCA
++bash scripts/run_simulation.sh sp08 social_scene:=dynamic  # Social Force
++bash scripts/run_simulation.sh sp15 social_scene:=dynamic  # SA-CADRL theo luật
++bash scripts/run_simulation.sh sp16 social_scene:=dynamic  # SARL
++bash scripts/run_simulation.sh sp17 social_scene:=dynamic  # DS-RNN
++bash scripts/run_simulation.sh sp18 social_scene:=dynamic  # AttnGraph + GST
++bash scripts/run_simulation.sh sp19 social_scene:=dynamic  # HEIGHT
++bash scripts/run_simulation.sh sp21 social_scene:=dynamic  # RL-RVO
++bash scripts/run_simulation.sh sp23 social_scene:=dynamic  # Social Mini-Games
++bash scripts/run_simulation.sh sp25 social_scene:=dynamic  # Điều phối qua lối hẹp
+ ```
+ 
+ ## 4. Test — không mở Gazebo
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8833,3 +8833,15 @@
+ inference, mô phỏng và so độ trễ, va chạm, thời gian hoàn thành với
+ baseline trước khi kết luận về hiệu quả.
+ [Minh chứng và giới hạn](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
++
++### Kiểm chứng offline HEIGHT và RL-RVO với checkpoint gốc
++
++Lô trước xác minh dạng tensor của hai checkpoint. Lần này chạy ca
++inference dùng checkpoint tác giả cho HEIGHT và RL-RVO. Cả hai trả lệnh
++XY hữu hạn đúng kích thước cho ba robot và giữ giới hạn vận tốc cấu hình
++trong tình huống kiểm tra. Bộ hồi quy SP được yêu cầu đạt 32 ca và không
++bỏ qua ca nào khi có model, gồm các ca DS-RNN, lớp quyết định và bộ đo.
++
++Kết quả xác nhận đường suy luận offline và giới hạn lệnh trong test. Còn
++cần đo va chạm, độ trễ và hiệu quả di chuyển qua bản ghi Gazebo trên cùng
++map và goal. [Minh chứng](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,19 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK235 — rút gọn danh mục, thêm HEIGHT và RL-RVO
++### Mới nhất NK236 — chốt các điều kiện còn thiếu và xác minh Lô 4
++
++Danh mục SP có 27 mục và 13 mã chạy được qua runner. Bỏ qua tích hợp
++`sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` vì chưa có
++checkpoint đúng bài kèm giấy phép đã xác minh. `sp29` thiếu nguồn đúng
++cho robot mặt đất. Lý do, ngày, DOI và nguồn trong catalog. Lệnh build,
++tải model và chạy từng mã bằng cùng terminal ở mục 3C.3 README.
++Bốn file pytest yêu cầu cho 29 đạt, 0 lỗi, 3 bỏ qua, exit 0. Khi nạp
++checkpoint thật cho `sp17`, `sp19`, `sp21`, cùng bộ test cho 32 đạt,
++0 lỗi, 0 bỏ qua, exit 0. Còn bước kiểm chứng Gazebo và benchmark.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK235 — rút gọn danh mục, thêm HEIGHT và RL-RVO
+ 
+ Danh mục hoạt động có 27 mục với mã giữ nguyên theo danh sách gốc.
+ Tổng cộng 13 mã đã nối runner. `sp19` dùng `height.py` với 180 ô LiDAR,
+@@ -11502,3 +11514,26 @@
+ Đã đọc tensor thật qua PyTorch ở chế độ chỉ trọng số, kiểm cú pháp, đối
+ chiếu patch với snapshot. Đã viết ca pytest nhưng chưa chạy. Chưa build,
+ mở Gazebo hoặc benchmark. [Handoff](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
++
++### NK236 — 29/11/2026 — Kết sổ điều kiện tích hợp Lô 5
++
++Đã đọc bàn giao và patch NK235. Snapshot đã có sẵn
++`backups/20261129_125729_975734_nk236_lot5_resolve_pending` được xác minh
++1256 file. Yêu cầu mới nhất là bỏ qua triển khai thiếu nguồn hoặc điều
++kiện cấp phép, giữ ghi nhận theo từng mã để kiểm lại được.
++
++- Xác minh metadata chính thức cho SRL-ORCA, SAMARL, Hyper-SAMARL,
++  Hybrid-MRCA, MRRD và DR-MPC. Xác nhận Hyper-SAMARL ở ICRA 2025 và
++  Fan et al. ở IJRR 2020. Nguồn cho HAMRON hiện xác nhận poster đúng tên
++  và bài liên quan tại workshop LoWi, chưa xác nhận main track.
++- `sp22` còn thiếu giấy phép cho ba actor đã ghim. Nhánh `sp27` vẫn
++  ở revision cũ, thiếu model đã huấn luyện và giấy phép. Tám mã RL chưa
++  đủ điều kiện được đặt `permanently_blocked`, ghi lý do và ngày kiểm.
++- `sp29` vẫn là `blocked_exact_source_not_found` vì chưa xác minh được
++  bài đúng cho robot mặt đất. Mục 3C.3 README gom lệnh cho 13 mã đang chạy.
++
++Bộ lệnh pytest bốn file do người dùng yêu cầu exit 0, 29 đạt, 0 lỗi, 3
++bỏ qua. Cùng bốn file với PyTorch CPU và checkpoint đã xác minh cho
++`sp17`, `sp19`, `sp21` exit 0, 32 đạt, 0 lỗi, 0 bỏ qua. Hai controller
++Lô 4 qua ca offline với checkpoint tác giả. Chưa chạy build, Gazebo
++hay benchmark. [Bàn giao](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
+--- a/docs/references/SOCIAL_PAPER_CATALOG.md
++++ b/docs/references/SOCIAL_PAPER_CATALOG.md
+@@ -11,30 +11,30 @@
+ | sp03 | `survey_or_metric` | Có nguồn. Publisher record identifies the 2013 survey. No controller implementation planned. | [Nguồn 1](https://www.sciencedirect.com/science/article/abs/pii/S0921889013001048) |
+ | sp04 | `math_candidate` | Đã cài bản chuyển thể omni. Bài gốc fit skew-normal cho chi phí proxemics và dùng KDE cho vị trí tương tác. Bản chuyển thể dùng kernel Gaussian bất đối xứng theo vận tốc đo, với thông số chọn tại dự án. | [Electronics](https://www.mdpi.com/2079-9292/14/18/3704), [Repo tác giả](https://github.com/Q-Y-Yang/human-robot-proxemics-models) |
+ | sp05 | `survey_or_metric` | Có nguồn. Publisher review of socially aware navigation. Use as a reference for model selection and evaluation. | [Nguồn 1](https://www.mdpi.com/2079-9292/12/7/1570) |
+-| sp06 | `learning_needs_upstream` | Có nguồn. Primary title/source located. Full equations, final venue, code, weights and license still need verification before installation. | [Nguồn 1](https://arxiv.org/abs/2306.10477) |
++| sp06 | `learning_needs_upstream` | RA-L 9(1), 2024. Tạm kết thúc tích hợp vì chưa xác minh được checkpoint SRL-ORCA công khai có giấy phép. | [DOI IEEE](https://doi.org/10.1109/LRA.2023.3331621), [bản tác giả](https://arxiv.org/abs/2306.10477) |
+ | sp07 | `math_candidate` | Đã cài bản chuyển thể omni. Nửa mặt phẳng ORCA với chiếu tối ưu vào đĩa vận tốc. Robot chia trách nhiệm 50/50. Robot tự chịu phần tránh người và vật cản. DOI `10.1007/978-3-642-19457-3_1`. | [ORCA](https://gamma-web.iacs.umd.edu/ORCA/), [Chương STAR](https://doi.org/10.1007/978-3-642-19457-3_1) |
+ | sp08 | `math_candidate` | Đã cài bản chuyển thể omni. Lực kéo mục tiêu, lực tương tác và lực đẩy vật cản. Dùng track LiDAR của dự án và giữ cụm gần nhất mỗi sector 15°. Bản thảo 2024 dẫn DOI tạp chí `10.1109/TASE.2025.3604178`. | [arXiv](https://arxiv.org/abs/2409.10049) |
+ | sp10 | `survey_or_metric` | Có nguồn. Taxonomy paper found. No controller implementation planned. | [Nguồn 1](https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2026.1800762/full) |
+-| sp11 | `learning_needs_upstream` | Có nguồn. Purdue SAMARL project page found. Exact source repository, checkpoint and license remain unresolved. | [Nguồn 1](https://sites.google.com/view/samarl) |
+-| sp12 | `learning_needs_upstream` | Có nguồn. Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and upstream. | [Nguồn 1](https://arxiv.org/abs/2409.11561) |
+-| sp13 | `learning_needs_upstream` | Có nguồn liên quan. Inria report identifies HAMRON and says ICRA2026 submission was under review. Exact final title/publication and checkpoint unverified. | [Nguồn 1](https://prod-rex-app.inria.fr/rapportsactivite/RA2025/chroma/CHROMA-RA-2025.pdf), [Nguồn 2](https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf) |
++| sp11 | `learning_needs_upstream` | Đã xác nhận ICRA 2024. Trang tác giả công bố bài và video, chưa xác minh được checkpoint MAPPO có giấy phép. | [DOI IEEE](https://doi.org/10.1109/ICRA57147.2024.10611322), [dự án SAMARL](https://sites.google.com/view/samarl) |
++| sp12 | `learning_needs_upstream` | Đã xác nhận ICRA 2025. Chưa xác minh được mã inference và checkpoint Hyper-SAMARL có giấy phép. | [DOI IEEE](https://doi.org/10.1109/ICRA55743.2025.11128092), [dự án Hyper-SAMARL](https://sites.google.com/view/hyper-samarl) |
++| sp13 | `learning_needs_upstream` | Có poster cho đúng tiêu đề và bài liên quan tại workshop LoWi của ICRA 2026. Chưa xác nhận main track hay checkpoint được cấp phép. | [Ấn phẩm tác giả](https://takieddinesoualhi.github.io/publications/), [bài workshop](https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf) |
+ | sp14 | `learning_needs_upstream` | Adapter offline 15 đặc trưng và chấm minimax. Revision `930381a5c250b1972df6ed387f132a9368517920` có mã huấn luyện, thiếu model công khai và giấy phép. Runner tắt. | [Nguồn ChanganVR](https://github.com/ChanganVR/CADRL/tree/930381a5c250b1972df6ed387f132a9368517920) |
+ | sp15 | `learning_needs_upstream` | SHA checkpoint MIT đã đối chiếu. PyTorch `weights_only=True` từ chối pickle. Adapter luật chạy qua phải, vượt trái, nhường luồng cắt ngang. | [Bài IROS](https://arxiv.org/abs/1703.08862), [checkpoint MIT](https://github.com/mit-acl/gym-collision-avoidance/tree/903564097509e3fbdbbb850a3a89729a28377b81/gym_collision_avoidance/envs/policies/CADRL/pickle_files/multi/rotate_constr_right/RL_selfplay) |
+ | sp16 | `learning_needs_upstream` | Bật kiến trúc SARL CrowdNav, checkpoint MIT do RAISE-Lab huấn luyện lại (curriculum + diverse). Revision, SHA, env ở catalog Python. Đã test inference CPU. | [CrowdNav](https://github.com/vita-epfl/CrowdNav/tree/20d678085c06831e658a65b9e20c8bb6f6ecdc10), [RAISE-Lab](https://github.com/RAISE-Lab/soc-nav-training/tree/8491d9c02eb7c802d7d0c3db0c4e350434998299) |
+ | sp17 | `learning_needs_upstream` | Đã cài adapter và chạy inference CPU với checkpoint holonomic `27776.pt` của tác giả. Dùng tối đa 5 vị trí người cho từng robot. Ghim revision và SHA-256 trong catalog Python. | [Bài DS-RNN](https://arxiv.org/abs/2011.04820), [repo và checkpoint](https://github.com/Shuijing725/CrowdNav_DSRNN/tree/91fb53c0f81964bbce8dd47960419fa8ab2fa810) |
+ | sp18 | `learning_needs_upstream` | Bật policy non-rand `41200.pt` và GST khớp cấu hình `epoch_100.pt`, cùng revision MIT. Đã test CPU từ lịch sử đến lệnh omni. Tên env, SHA và nguồn ở catalog Python. | [Bài báo](https://arxiv.org/abs/2203.01821), [repo tác giả](https://github.com/Shuijing725/CrowdNav_Prediction_AttnGraph/tree/390773137be04ed14e27620dc5fd7c5e1a5b1f62) |
+ | sp19 | `learning_needs_upstream` | Đã nối adapter HEIGHT, đúng tensor checkpoint `237800.pt`. Dùng 180 ô góc LiDAR, người từ camera và giới hạn lệnh theo xe omni. Chờ chạy kiểm chứng. | [Nguồn HEIGHT](https://github.com/Shuijing725/CrowdNav_HEIGHT) |
+-| sp20 | `learning_needs_upstream` | Có nguồn. Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR metadata needs confirmation. | [Nguồn 1](https://arxiv.org/abs/1808.03841) |
++| sp20 | `learning_needs_upstream` | Đã xác nhận IJRR 2020. Checkpoint stage trong kho nghiên cứu trước liên quan chưa xác minh được là policy Hybrid-MRCA của bài IJRR và kho thiếu giấy phép. | [DOI IJRR](https://doi.org/10.1177/0278364920916531), [dự án Hybrid-MRCA](https://sites.google.com/view/hybridmrca) |
+ | sp21 | `learning_needs_upstream` | Đã nối adapter với checkpoint `pre_train_check_point_1000.pt` của tác giả. Hình nón VO/RVO được suy ra từ track LiDAR, người và xe. Chờ chạy kiểm chứng. | [Nguồn RL-RVO](https://github.com/hanruihua/rl_rvo_nav) |
+-| sp22 | `learning_needs_upstream` | Đã ghim nguồn và xác minh ba actor đọc được ở chế độ chỉ trọng số. Runtime tắt khi chưa có giấy phép sử dụng rõ trong nguồn ghim. | [Bài CEMRRL](https://arxiv.org/abs/2512.13293), [repo tác giả](https://github.com/czxhunzi/CEMRRL) |
++| sp22 | `learning_needs_upstream` | Ba actor đã xác minh SHA. Nhánh công khai vẫn ở revision NK235, chưa có giấy phép hoặc quyền sử dụng công bố qua README, issue hay bình luận commit. | [Bài CEMRRL](https://arxiv.org/abs/2512.13293), [repo tác giả](https://github.com/czxhunzi/CEMRRL) |
+ | sp23 | `math_candidate` | Đã cài bản chuyển thể Right-Hand với chọn tập lệnh chung cho 3 xe và rào cản rời rạc. Phạm vi paper còn có các phương pháp social-ORCA và social-iMPC-DR. | [Bài, mục 4.1.2](https://arxiv.org/html/2508.13459v3), [repo tác giả](https://github.com/CRAL-UVA/SMGLib), [bản tạp chí](https://doi.org/10.1007/s10514-026-10251-w) |
+-| sp24 | `learning_needs_upstream` | Có nguồn. Primary title is Diffusion for Long-Horizon Multi-Robot Path Planning in Human-Shared Environments. Preprint confirms MRRD and conflict-based search. Public checkpoint remains unverified. | [Nguồn 1](https://arxiv.org/abs/2607.09911) |
++| sp24 | `learning_needs_upstream` | Đã xác nhận IROS 2026. Bài mô tả huấn luyện diffusion riêng từ ETH. Chưa xác minh được checkpoint MRRD có giấy phép. | [DOI IEEE](https://doi.org/10.1109/IROS61738.2026.11776311), [bản tác giả](https://arxiv.org/abs/2607.09911) |
+ | sp25 | `math_candidate` | Đã cài bản chuyển thể NOD cho thứ tự qua lối. Dùng A* của dự án và lệnh omni thay cho kế hoạch PRM* trong bài. | [Bản thảo, phương trình 8–10](https://arxiv.org/html/2504.20947v1) |
+-| sp27 | `learning_needs_upstream` | Đã ghim repo tác giả chứa mô hình và mã huấn luyện. Chưa có file trọng số hoặc giấy phép rõ trong cây nguồn đã kiểm. | [Bài DR-MPC](https://machinelearning.apple.com/research/dr-mpc-deep-residual), [repo tác giả](https://github.com/James-R-Han/DR-MPC) |
+-| sp29 | `math_candidate` | Chưa tìm được nguồn đúng cho robot mặt đất. Tài liệu gần nhất nghiên cứu safe zone cho UAV. | [Nguồn UAV liên quan](https://doi.org/10.1145/3686038.3686067) |
++| sp27 | `learning_needs_upstream` | Nhánh tác giả vẫn ở revision NK235, thiếu checkpoint và giấy phép trong nguồn đã kiểm. | [DOI IEEE](https://doi.org/10.1109/LRA.2025.3546106), [repo tác giả](https://github.com/James-R-Han/DR-MPC) |
++| sp29 | `math_candidate` | Tra lại tiêu đề và các biến thể cho robot mặt đất, chưa xác minh được bài đúng. Vẫn chặn Safe Zones. | [Nguồn UAV liên quan](https://doi.org/10.1145/3686038.3686067) |
+ | sp30 | `survey_or_metric` | Có nguồn. Review supports distinguishing safety, comfort, social norms and contextual evaluation. Concrete metrics/thresholds here are project engineering definitions. | [Nguồn 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/) |
+ 
+-Nguồn để tra cứu thêm gồm [awesome-robot-social-navigation](https://github.com/Shuijing725/awesome-robot-social-navigation) và [trang nhóm SAMARL của Purdue](https://sites.google.com/view/samarl). Trang SAMARL dẫn bài và kết quả, còn kho mã và checkpoint chính thức của `sp11` vẫn cần xác minh.
++Nguồn để tra cứu thêm gồm [awesome-robot-social-navigation](https://github.com/Shuijing725/awesome-robot-social-navigation) và [trang nhóm SAMARL của Purdue](https://sites.google.com/view/samarl). Trang SAMARL dẫn bài và kết quả. Trạng thái mã và checkpoint được chốt trong bảng trên.
+ 
+ ## Trạng thái triển khai
+ 
+@@ -45,7 +45,7 @@
+ | Lô 3 | `sp15`, `sp16`, `sp18` | Đã nối runner. sp15 là đối chứng luật, sp16 dùng model huấn luyện lại, sp18 dùng đủ hai checkpoint gốc. |
+ | Lô 4 | `sp19`, `sp21` | Đã nối runner và xác minh cấu trúc checkpoint từ tác giả. |
+ | Adapter offline | `sp14` | Chưa có checkpoint hoặc giấy phép ở nguồn ghim. |
+-| Tìm model và chuyển adapter | `sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` | Điều kiện chưa hoàn thành thay đổi theo từng mã, gồm model tương thích, license, observation adapter hoặc chạy được suy luận. |
++| Đóng tích hợp trong Lô 5 | `sp06`, `sp11`–`sp13`, `sp20`, `sp22`, `sp24`, `sp27` | Tất cả có `runtime_enabled=False` và `implementation_status=permanently_blocked` theo lần kiểm ngày 29/11/2026. Lý do cụ thể trong catalog Python. |
+ | Thiếu đặc tả controller | `sp29` | Cần xác định chính xác tài liệu. |
+ | Tài liệu đánh giá | `sp03`, `sp05`, `sp10`, `sp30` | Tham chiếu tình huống và đánh giá. sp30 có bộ đo offline. |
+ 
+--- a/scripts/tests/test_social_benchmark.py
++++ b/scripts/tests/test_social_benchmark.py
+@@ -98,7 +98,17 @@
+     assert [entry['number'] for entry in entries if entry['category'] == 'math_candidate'] == [1, 2, 4, 7, 8, 23, 25, 29]
+     assert [entry['number'] for entry in entries if entry['category'] == 'survey_or_metric'] == [3, 5, 10, 30]
+     assert sum(entry['category'] == 'learning_needs_upstream' for entry in entries) == 15
+-    assert get_paper('sp29')['primary_sources'] == []
++    safe_zones = get_paper('sp29')
++    assert safe_zones['primary_sources'] == [] and safe_zones['doi'] is None
++    assert safe_zones['implementation_status'] == 'blocked_exact_source_not_found'
++    with pytest.raises(RuntimeError, match='ground-robot'):
++        require_controller('sp29')
++    for number in (6, 11, 12, 13, 20, 22, 24, 27):
++        paper = get_paper(f'sp{number:02}')
++        assert paper['implementation_status'] == 'permanently_blocked'
++        assert paper['notes'].startswith(paper['checked_on'])
++        with pytest.raises(RuntimeError, match=paper['runtime_blocker']):
++            require_controller(paper['id'])
+     assert {entry['id'] for entry in entries if entry['runtime_enabled']} == {
+         'sp01', 'sp02', 'sp04', 'sp07', 'sp08', 'sp15', 'sp16', 'sp17', 'sp18', 'sp19', 'sp21', 'sp23', 'sp25'}
+     assert require_controller('sp07')['implementation_status'] == 'implemented_omni_adaptation'
+--- a/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
++++ b/social_navigation_planner/social_navigation_planner/social_benchmark/catalog.py
+@@ -89,15 +89,19 @@
+                 'Scenes (IEEE RA-L, 2023) — ORCA + Mapless RL.',
+   'category': 'learning_needs_upstream',
+   'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/2306.10477'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title/source located. Full equations, final venue, code, weights and license still '
+-           'need verification before installation.'},
++  'primary_sources': ['https://doi.org/10.1109/LRA.2023.3331621', 'https://arxiv.org/abs/2306.10477'],
++  'authors': ['Jianmin Qin', 'Jiahu Qin', 'Jiaxin Qiu', 'Qingchen Liu', 'Man Li', 'Qichao Ma'],
++  'doi': '10.1109/LRA.2023.3331621',
++  'upstream_repository': None,
++  'checkpoint_status': 'author_checkpoint_and_license_not_found',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: Verified the IEEE RA-L version (vol. 9 no. 1, 2024) and author preprint. The DOI was '
++           'registered in 2023. The paper points to a video. The checked paper and public GitHub search did '
++           'not identify an author SRL-ORCA policy checkpoint or a license covering it.',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'IEEE Robotics and Automation Letters 9(1), 2024',
++  'runtime_blocker': 'no verified public SRL-ORCA policy checkpoint with a usage license'},
+  {'id': 'sp07',
+   'number': 7,
+   'user_entry': 'Reciprocal n-Body Collision Avoidance (Springer Tracts in Advanced Robotics) — ORCA '
+@@ -144,50 +148,69 @@
+   'notes': 'Taxonomy paper found. No controller implementation planned.'},
+  {'id': 'sp11',
+   'number': 11,
+-  'user_entry': 'SAMARL: Multi-Robot Cooperative Socially-Aware Navigation Using MARL (IEEE ICRA, 2024) '
+-                '— MAPPO + Spatial-Temporal Transformer, Dec-POSMDP.',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://sites.google.com/view/samarl'],
++  'user_entry': 'SAMARL: Multi-Robot Cooperative Socially-Aware Navigation Using MARL (IEEE ICRA, 2024) — '
++                'MAPPO + Spatial-Temporal Transformer, Dec-POSMDP.',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://doi.org/10.1109/ICRA57147.2024.10611322',
++                      'https://sites.google.com/view/samarl',
++                      'https://arxiv.org/abs/2309.15234'],
+   'authors': ['Weizheng Wang', 'Le Mao', 'Ruiqi Wang', 'Byung-Cheol Min'],
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Purdue SAMARL project page found. Exact source repository, checkpoint and license remain '
+-           'unresolved.'},
++  'doi': '10.1109/ICRA57147.2024.10611322',
++  'upstream_repository': None,
++  'checkpoint_status': 'author_checkpoint_and_license_not_found',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: Verified IEEE ICRA 2024, the author project page and the preprint. The related '
++           'SMARTlab NaviSTAR repo publishes its single-robot NaviSTAR model and links SAMARL as a paper. No '
++           'SAMARL MAPPO weights or usage license were found in the checked sources.',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'IEEE ICRA 2024',
++  'runtime_blocker': 'no verified public SAMARL MAPPO checkpoint with a usage license'},
+  {'id': 'sp12',
+   'number': 12,
+-  'user_entry': 'Hyper-SAMARL: Hypergraph-based Coordinated Task Allocation and Socially-aware '
+-                'Navigation (IEEE ICRA, 2025).',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/2409.11561'],
++  'user_entry': 'Hyper-SAMARL: Hypergraph-based Coordinated Task Allocation and Socially-aware Navigation '
++                '(IEEE ICRA, 2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://doi.org/10.1109/ICRA55743.2025.11128092',
++                      'https://sites.google.com/view/hyper-samarl',
++                      'https://arxiv.org/abs/2409.11561'],
+   'authors': ['Weizheng Wang', 'Aniket Bera', 'Byung-Cheol Min'],
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Preprint dates 2024, supplied venue claims ICRA2025. Confirm final publication and '
+-           'upstream.'},
++  'doi': '10.1109/ICRA55743.2025.11128092',
++  'upstream_repository': None,
++  'checkpoint_status': 'author_checkpoint_and_license_not_found',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: Verified the ICRA 2025 proceedings and the author Hyper-SAMARL project page. The '
++           'project page supplies the paper and experiments. The checked GitHub and author sources did not '
++           'identify a released Hyper-SAMARL policy checkpoint with a usage license.',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'IEEE ICRA 2025',
++  'runtime_blocker': 'no verified public Hyper-SAMARL checkpoint with a usage license'},
+  {'id': 'sp13',
+   'number': 13,
+-  'user_entry': 'HAMRON: Human-Aware Multi-Robot Navigation in Constrained Environments Using MARL '
+-                '(IEEE ICRA, 2026) — 1D CNN + GAT + Gumbel-Softmax.',
++  'user_entry': 'HAMRON: Human-Aware Multi-Robot Navigation in Constrained Environments Using MARL (IEEE '
++                'ICRA, 2026) — 1D CNN + GAT + Gumbel-Softmax.',
+   'category': 'learning_needs_upstream',
+   'verification': 'related_primary_found',
+-  'primary_sources': ['https://prod-rex-app.inria.fr/rapportsactivite/RA2025/chroma/CHROMA-RA-2025.pdf',
++  'primary_sources': ['https://prod-rex-app.inria.fr/report/2025/chroma/index.html',
++                      'https://europe.naverlabs.com/updates/ai4roboticsworkshop/',
++                      'https://takieddinesoualhi.github.io/publications/',
+                       'https://mobile-robotics-hub.github.io/workshop2026/papers/LoWi2026_P04.pdf'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Inria report identifies HAMRON and says ICRA2026 submission was under review. Exact final '
+-           'title/publication and checkpoint unverified.'},
++  'authors': ['Takieddine Soualhi', 'Jacques Saraydaryan', 'Laetitia Matignon'],
++  'doi': None,
++  'upstream_repository': None,
++  'checkpoint_status': 'main_track_and_author_checkpoint_unverified',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: The authors presented the exact title as a NAVER workshop poster. Inria described '
++           'the main ICRA 2026 submission as under review. The author publication list and LoWi organizer '
++           'identify a related non-archival ICRA 2026 workshop paper under a different title. Main-track '
++           'acceptance, an official policy repository, checkpoint and usage license remain unverified.',
++  'implementation_status': 'permanently_blocked',
++  'related_venue': 'ICRA 2026 LoWi workshop, non-archival related paper',
++  'runtime_blocker': 'HAMRON main-track publication and licensed policy checkpoint are unverified'},
+  {'id': 'sp14',
+   'number': 14,
+   'user_entry': 'CADRL: Decentralized Noncommunicating Multiagent Collision Avoidance with Deep RL (IEEE '
+@@ -333,20 +356,26 @@
+   'checkpoint_archive_sha256': '61e6524a072c1a7e57903e7b01a49e25f6c6dbb6637bac7df3c0cd330cbb878e'},
+  {'id': 'sp20',
+   'number': 20,
+-  'user_entry': 'Distributed Multi-Robot Collision Avoidance via Deep RL for Navigation in Complex '
+-                'Scenarios (IJRR, 2020).',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/1808.03841'],
+-  'authors': None,
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Found primary title Fully Distributed Multi-Robot Collision Avoidance via Deep '
+-           'Reinforcement Learning for Safe and Efficient Navigation in Complex Scenarios. Final IJRR '
+-           'metadata needs confirmation.'},
++  'user_entry': 'Distributed Multi-Robot Collision Avoidance via Deep RL for Navigation in Complex Scenarios '
++                '(IJRR, 2020).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://doi.org/10.1177/0278364920916531',
++                      'https://arxiv.org/abs/1808.03841',
++                      'https://sites.google.com/view/hybridmrca'],
++  'authors': ['Tingxiang Fan', 'Pinxin Long', 'Wenxi Liu', 'Jia Pan'],
++  'doi': '10.1177/0278364920916531',
++  'upstream_repository': None,
++  'checkpoint_status': 'related_predecessor_weights_do_not_verify_ijrr_policy',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: Verified Fan et al., IJRR 39(7), 856–892, 2020. The authors point to Hybrid-MRCA '
++           'demos. Acmece/rl-collision-avoidance at c7cb9337 cites the related Long et al. paper '
++           '(arXiv:1709.10082) and has stage weights, but neither correspondence to the IJRR Hybrid-MRCA '
++           'policy nor a usage license was verified.',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'The International Journal of Robotics Research 39(7), 2020',
++  'runtime_blocker': 'no verified licensed checkpoint for Fan et al. IJRR Hybrid-MRCA'},
+  {'id': 'sp21',
+   'number': 21,
+   'user_entry': 'Reinforcement Learned Distributed Multi-Robot Navigation With RVO Shaped Rewards (IEEE '
+@@ -383,8 +412,10 @@
+   'checkpoint_status': 'three_tensor_actors_verified_license_unresolved',
+   'runtime_enabled': False,
+   'checked_on': '2026-11-29',
+-  'notes': 'All three author actors match their Git blobs and can be read with weights_only=True. The '
+-           'pinned tree has no explicit license for the code and weights.',
++  'notes': '2026-11-29: The three upstream tensor actors retain their verified hashes. The only public '
++           'branch head is still b9f2a5ddbe89bb6d206ebcf136bf96820de59751. The repository license endpoint '
++           'returned 404, the tree and README show no grant for the code or actors, and the issues, releases '
++           'and commit comments were empty.',
+   'upstream_revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
+   'upstream_license': None,
+   'checkpoints': {'actor1': {'env': 'SOCIAL_SP22_ACTOR1',
+@@ -402,7 +433,8 @@
+                              'revision': 'b9f2a5ddbe89bb6d206ebcf136bf96820de59751',
+                              'path': 'crowd_nav/data/output/Actor3.pt',
+                              'sha256': 'e75e86baf151b4a97a36b3f336704ee47c4444481f26457cb25bb35c599995f3'}},
+-  'runtime_blocker': 'the author repository lacks an explicit usage license for the code and three actors'},
++  'runtime_blocker': 'the author repository publishes actors without a verified usage license',
++  'implementation_status': 'permanently_blocked'},
+  {'id': 'sp23',
+   'number': 23,
+   'user_entry': 'Multi-Robot Navigation in Social Mini-Games: Definitions, Taxonomy, and Algorithms '
+@@ -426,20 +458,25 @@
+   'implementation_status': 'implemented_omni_adaptation'},
+  {'id': 'sp24',
+   'number': 24,
+-  'user_entry': 'MRRD: Diffusion for Long-Horizon Multi-Robot Path Planning in Human Environments '
+-                '(arXiv, 2026) — CBS + Diffusion.',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/2607.09911'],
++  'user_entry': 'MRRD: Diffusion for Long-Horizon Multi-Robot Path Planning in Human Environments (arXiv, '
++                '2026) — CBS + Diffusion.',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://doi.org/10.1109/IROS61738.2026.11776311',
++                      'https://arxiv.org/abs/2607.09911',
++                      'https://arxiv.org/html/2607.09911v1'],
+   'authors': ['Vaibhav Sanjay', 'Yorai Shaoul', 'Jiaoyang Li'],
+-  'doi': None,
+-  'upstream_repository': None,
+-  'checkpoint_status': 'not_verified',
+-  'runtime_enabled': False,
+-  'checked_on': '2026-11-29',
+-  'notes': 'Primary title is Diffusion for Long-Horizon Multi-Robot Path Planning in Human-Shared '
+-           'Environments. Preprint confirms MRRD and conflict-based search. Public checkpoint remains '
+-           'unverified.'},
++  'doi': '10.1109/IROS61738.2026.11776311',
++  'upstream_repository': None,
++  'checkpoint_status': 'author_checkpoint_and_license_not_found',
++  'runtime_enabled': False,
++  'checked_on': '2026-11-29',
++  'notes': '2026-11-29: Verified IROS 2026 proceedings and the author preprint. Section V says MRRD builds '
++           'on MMD and describes a separately trained diffusion model. The checked indexed GitHub sources '
++           'did not identify a released MRRD repo, model or usage license for it.',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'IEEE/RSJ IROS 2026',
++  'runtime_blocker': 'no verified public MRRD checkpoint with a usage license'},
+  {'id': 'sp25',
+   'number': 25,
+   'user_entry': 'Opinion-Driven Decision-Making for Multi-Robot Navigation through Narrow Corridors '
+@@ -457,27 +494,30 @@
+   'implementation_status': 'implemented_omni_adaptation'},
+  {'id': 'sp27',
+   'number': 27,
+-  'user_entry': 'DR-MPC: Deep Residual Model Predictive Control for Real-world Social Navigation (IEEE '
+-                'RA-L, 2025).',
+-  'category': 'learning_needs_upstream',
+-  'verification': 'primary_source_found',
+-  'primary_sources': ['https://arxiv.org/abs/2410.10646',
++  'user_entry': 'DR-MPC: Deep Residual Model Predictive Control for Real-world Social Navigation (IEEE RA-L, '
++                '2025).',
++  'category': 'learning_needs_upstream',
++  'verification': 'primary_source_found',
++  'primary_sources': ['https://doi.org/10.1109/LRA.2025.3546106',
++                      'https://arxiv.org/abs/2410.10646',
+                       'https://machinelearning.apple.com/research/dr-mpc-deep-residual'],
+   'authors': None,
+-  'doi': None,
++  'doi': '10.1109/LRA.2025.3546106',
+   'upstream_repository': 'https://github.com/James-R-Han/DR-MPC',
+   'checkpoint_status': 'no_public_weights_in_pinned_tree',
+   'runtime_enabled': False,
+   'checked_on': '2026-11-29',
+-  'notes': 'Author repository and training modules verified. The pinned tree contains no trained checkpoint '
+-           'or explicit license.',
++  'notes': '2026-11-29: Verified the IEEE RA-L DOI and author repository. Its only public branch master '
++           'remains at 29ae506bf11363f595d2bb1fb9b79aec8d55787d. The checked tree, README, releases and '
++           'issues did not supply trained weights or a usage license. The license API returned 404.',
+   'upstream_revision': '29ae506bf11363f595d2bb1fb9b79aec8d55787d',
+   'upstream_license': None,
+-  'runtime_blocker': 'trained DR-MPC weights and upstream usage license are unresolved'},
++  'runtime_blocker': 'no public trained DR-MPC weights or usage license at the verified author revision',
++  'implementation_status': 'permanently_blocked',
++  'venue': 'IEEE Robotics and Automation Letters, 2025'},
+  {'id': 'sp29',
+   'number': 29,
+-  'user_entry': 'Safe Zones Around Co-Located Humans for Multi-Robot Path Planning (arXiv / IEEE, '
+-                '2024).',
++  'user_entry': 'Safe Zones Around Co-Located Humans for Multi-Robot Path Planning (arXiv / IEEE, 2024).',
+   'category': 'math_candidate',
+   'verification': 'needs_primary_resolution',
+   'primary_sources': [],
+@@ -487,9 +527,13 @@
+   'checkpoint_status': 'not_applicable',
+   'runtime_enabled': False,
+   'checked_on': '2026-11-29',
+-  'notes': 'Exact requested title not found. Related Mapping Safe Zones for Co-located Human-UAV '
+-           'Interaction (arXiv2409.01768) concerns aerial robots and is not substituted.',
+-  'implementation_status': 'blocked_exact_source_not_found'},
++  'notes': '2026-11-29: Exact-title and ground-robot variants searched in Crossref, arXiv and web publisher '
++           'indexes. No source matching the requested ground multi-robot paper was verified. Mapping Safe '
++           'Zones for Co-located Human-UAV Interaction (arXiv:2409.01768, DOI 10.1145/3686038.3686067) '
++           'studies aerial robots. No ground-robot source, formula, authors or DOI has been assigned to this '
++           'entry.',
++  'implementation_status': 'blocked_exact_source_not_found',
++  'runtime_blocker': 'exact ground-robot Safe Zones publication not verified'},
+  {'id': 'sp30',
+   'number': 30,
+   'user_entry': 'Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation '

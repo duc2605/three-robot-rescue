@@ -1,0 +1,480 @@
+--- a/README.md
++++ b/README.md
+@@ -86,15 +86,16 @@
+ 
+ Sau khi build, chạy một lệnh mỗi lượt trong cùng terminal. Khi mở terminal
+ mới, vào lại thư mục dự án. Script chạy tự nạp bản build hiện có.
++Các lệnh nhận mã ngắn `map1`–`map6` và tên map kỹ thuật trong ngoặc.
+ 
+ | Map | Lệnh mở map và chọn goal trong RViz | Chế độ Né | Chế độ D |
+ |---|---|---|---|
+-| Động | `bash scripts/run_simulation.sh dynamic` | `--auto-goal`, `--fixed-route` | — |
+-| Tĩnh | `bash scripts/run_simulation.sh static` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
+-| Nhóm nói chuyện | `bash scripts/run_simulation.sh conversations` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
+-| Người đi bộ | `bash scripts/run_simulation.sh walkers` | `--auto-goal`, `--fixed-route` | — |
+-| Hành lang | `bash scripts/run_simulation.sh corridor` | Chọn goal tay với `ne0`–`ne12` | — |
+-| Ngã tư | `bash scripts/run_simulation.sh street` | — | — |
++| Động (`dynamic`) | `bash scripts/run_simulation.sh map1` | `--auto-goal`, `--fixed-route` | — |
++| Tĩnh (`static`) | `bash scripts/run_simulation.sh map2` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
++| Nhóm nói chuyện (`conversations`) | `bash scripts/run_simulation.sh map3` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
++| Người đi bộ (`walkers`) | `bash scripts/run_simulation.sh map4` | `--auto-goal`, `--fixed-route` | — |
++| Hành lang (`corridor`) | `bash scripts/run_simulation.sh map5` | Chọn goal tay với `ne0`–`ne12` | — |
++| Ngã tư (`street`) | `bash scripts/run_simulation.sh map6` | — | — |
+ 
+ **Né 0–12** đổi bộ né cục bộ. Lệnh chỉ có mã `ne` mở map hành lang
+ tạm dừng. Dùng **2D Goal Pose** trong RViz để bắt đầu, với đích gợi ý
+@@ -108,24 +109,24 @@
+ `--auto-goal` hoặc `--fixed-route`, một mã goal và một map theo bảng trên.
+ `--auto-goal` cho D* Lite lập đường lúc chạy. `--fixed-route` cho các xe
+ bám tuyến đã chuẩn bị, phù hợp để so riêng khả năng né. Khi bỏ hai tham
+-số cuối sau tùy chọn, script dùng `goal dynamic`.
++số cuối sau tùy chọn, script dùng `goal map1`.
+ 
+ ```bash
+ escape_code=ne0
+ route_option=--fixed-route
+ goal_code=goal
+-scene=dynamic
++scene=map1
+ bash scripts/run_simulation.sh "$escape_code" "$route_option" "$goal_code" "$scene"
+ ```
+ 
+ **D1–D11** đổi bộ lập đường tới goal và dùng chung Né 0. Chọn mã D,
+-map `static` hoặc `conversations`, rồi chọn goal. Khi chỉ ghi mã D,
+-script dùng `static goal`. D1 là D* Lite. D0 sẽ được thiết kế sau khi có
++map `map2` hoặc `map3`, rồi chọn goal. Khi chỉ ghi mã D,
++script dùng `map2 goal`. D1 là D* Lite. D0 sẽ được thiết kế sau khi có
+ kết quả đối chứng từ hai map.
+ 
+ ```bash
+ planner_code=d1
+-scene=conversations
++scene=map3
+ goal_code=goal
+ bash scripts/run_simulation.sh "$planner_code" "$scene" "$goal_code"
+ ```
+@@ -135,26 +136,26 @@
+ 
+ | Map | `goal` | `goal1` | `goal2` |
+ |---|---|---|---|
+-| `dynamic` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+-| `static` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+-| `conversations` | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
+-| `walkers` | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
++| `map1` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `map2` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `map3` | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
++| `map4` | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
+ 
+ ### Chạy lại một tổ hợp Né và D
+ 
+ Sau khi có kết quả đối chứng riêng, chạy lại cặp đã chọn với cú pháp
+-`neN-dN-map-goal`. Dùng `ne0`–`ne12`, `d1`–`d11`, một trong bốn map
++`neN-dN-mapX-goal`. Dùng `ne0`–`ne12`, `d1`–`d11`, `map1`–`map4`
+ trong bảng tọa độ và `goal`, `goal1` hoặc `goal2`. Lệnh dùng bộ D để
+ lập tuyến tới đích trong lúc chạy, còn bộ Né xử lý tránh cục bộ.
+-Map hành lang và ngã tư dùng chế độ riêng ở bảng trên.
++`map5` và `map6` dùng chế độ riêng ở bảng trên.
+ 
+ Sau khi build, dán **một dòng** cho mỗi lượt.
+ 
+ ```bash
+-bash scripts/run_simulation.sh ne0-d1-static-goal
+-bash scripts/run_simulation.sh ne7-d3-conversations-goal2
+-bash scripts/run_simulation.sh ne2-d1-dynamic-goal1
+-bash scripts/run_simulation.sh ne0-d2-walkers-goal
++bash scripts/run_simulation.sh ne0-d1-map2-goal
++bash scripts/run_simulation.sh ne7-d3-map3-goal2
++bash scripts/run_simulation.sh ne2-d1-map1-goal1
++bash scripts/run_simulation.sh ne0-d2-map4-goal
+ ```
+ 
+ Ví dụ dòng thứ hai chạy Né 7 + D3 trên map nhóm nói chuyện, tự gửi
+@@ -205,7 +206,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/dynamic_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh dynamic --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir" \
+   escape_planner:=astar escape_random_seed:=0 \
+   leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
+ # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
+@@ -250,7 +251,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/dynamic_space_time_rrt_star_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh dynamic --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir" \
+   escape_planner:=space_time_rrt_star escape_random_seed:=0 \
+   leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
+ # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
+@@ -455,7 +456,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/dynamic_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh dynamic --diagnose-stop "$recording_dir"
++bash scripts/run_simulation.sh map1 --diagnose-stop "$recording_dir"
+ # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -479,7 +480,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/static_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh static --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map2 --diagnose-stop "$recording_dir" \
+   leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true social_observation:=true social_auto_observe:=true
+ # Sau khi dừng mô phỏng bằng Ctrl+C, xem bản vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+@@ -709,7 +710,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_baseline_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=baseline leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=baseline leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -729,7 +730,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper1_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper1 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper1 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -749,7 +750,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper2_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper2 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper2 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -769,7 +770,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper3_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper3 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper3 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -789,7 +790,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper4_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper4 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper4 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -816,7 +817,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper5_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper5 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper5 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -836,7 +837,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper6_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper6 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper6 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -856,7 +857,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper7_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper7 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper7 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -876,7 +877,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_paper8_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=paper8 leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=paper8 leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -894,7 +895,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/street_baseline_view_only_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh street --diagnose-stop "$recording_dir" navigation_backend:=baseline motion_enabled:=false leader_camera:=true
++bash scripts/run_simulation.sh map6 --diagnose-stop "$recording_dir" navigation_backend:=baseline motion_enabled:=false leader_camera:=true
+ # Sau Ctrl+C, xem đúng lượt vừa ghi:
+ python3 scripts/view_replay.py --session "$recording_dir"
+ ```
+@@ -931,7 +932,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/walkers_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh walkers --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map4 --diagnose-stop "$recording_dir" \
+   escape_planner:=astar leader_camera:=true person_detection:=true \
+   head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+   social_observation:=true social_auto_observe:=true
+@@ -955,7 +956,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/conversations_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh conversations --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map3 --diagnose-stop "$recording_dir" \
+   escape_planner:=astar leader_camera:=true person_detection:=true \
+   head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+   social_observation:=true social_auto_observe:=true
+@@ -983,7 +984,7 @@
+ source install/setup.bash
+ export ROS_DOMAIN_ID=31
+ recording_dir="recordings/corridor_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh corridor --diagnose-stop "$recording_dir" \
++bash scripts/run_simulation.sh map5 --diagnose-stop "$recording_dir" \
+   escape_planner:=astar leader_camera:=true person_detection:=true \
+   head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+   social_observation:=true social_auto_observe:=true
+@@ -1050,7 +1051,7 @@
+   --packages-select social_navigation_planner social_navigation_sim \
+   --cmake-args -DBUILD_TESTING=OFF &&
+ source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal map1
+ ```
+ 
+ Bấm `Ctrl+C` để dừng và đợi terminal hoàn tất lưu bản ghi. Sau đó
+@@ -1059,19 +1060,19 @@
+ của từng lượt.
+ 
+ ```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne1 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne2 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne3 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne4 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne5 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne6 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne7 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne8 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne9 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne10 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne11 --fixed-route goal dynamic
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne12 --fixed-route goal dynamic
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne1 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne2 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne3 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne4 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne5 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne6 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne7 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne8 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne9 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne10 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne11 --fixed-route goal map1
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne12 --fixed-route goal map1
+ ```
+ 
+ #### Chọn goal trong RViz trên map hành lang
+@@ -1178,15 +1179,15 @@
+ đây. Đổi mã bộ né để so cùng map và đích.
+ 
+ ```bash
+-bash scripts/run_simulation.sh ne1 --auto-goal goal static
+-bash scripts/run_simulation.sh ne1 --auto-goal goal conversations
+-bash scripts/run_simulation.sh ne1 --auto-goal goal1 conversations
+-bash scripts/run_simulation.sh ne1 --auto-goal goal2 conversations
+-
+-bash scripts/run_simulation.sh ne0 --fixed-route goal walkers
+-bash scripts/run_simulation.sh ne1 --fixed-route goal walkers
+-bash scripts/run_simulation.sh ne1 --fixed-route goal1 walkers
+-bash scripts/run_simulation.sh ne1 --fixed-route goal2 walkers
++bash scripts/run_simulation.sh ne1 --auto-goal goal map2
++bash scripts/run_simulation.sh ne1 --auto-goal goal map3
++bash scripts/run_simulation.sh ne1 --auto-goal goal1 map3
++bash scripts/run_simulation.sh ne1 --auto-goal goal2 map3
++
++bash scripts/run_simulation.sh ne0 --fixed-route goal map4
++bash scripts/run_simulation.sh ne1 --fixed-route goal map4
++bash scripts/run_simulation.sh ne1 --fixed-route goal1 map4
++bash scripts/run_simulation.sh ne1 --fixed-route goal2 map4
+ ```
+ 
+ Ctrl+C để kết thúc lượt. Terminal in đường dẫn bản ghi và lệnh mở trình xem.
+@@ -1262,22 +1263,22 @@
+   --packages-select social_navigation_planner social_navigation_sim \
+   --cmake-args -DBUILD_TESTING=OFF &&
+ source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 map2 goal
+ ```
+ 
+ Chọn một dòng cho mỗi lượt tiếp theo trong cùng terminal.
+ 
+ ```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 static goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 static goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 map2 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 map2 goal
+ ```
+ 
+ #### Map chỉ có nhóm nói chuyện
+@@ -1294,22 +1295,22 @@
+   --packages-select social_navigation_planner social_navigation_sim \
+   --cmake-args -DBUILD_TESTING=OFF &&
+ source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 map3 goal
+ ```
+ 
+ Chọn một dòng cho mỗi lượt tiếp theo.
+ 
+ ```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 conversations goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 conversations goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 map3 goal
++ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 map3 goal
+ ```
+ 
+ Có thể chọn `goal1` hoặc `goal2` ở tham số cuối. Khi so các bộ trên cùng
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -16,8 +16,9 @@
+ MPC và Né 0 dùng chung. Lệnh đầy đủ và nguồn từng phương pháp ở
+ [README mục 3A.5](README.md#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
+ NK249 thêm [bảng tra lệnh, map, goal và cách xem bản ghi](README.md#tra-cứu-lệnh-né-d-map-và-goal).
+-Lệnh `neN-dN-map-goal` cho phép chạy lại một tổ hợp. Bản ghi lưu đủ hai
+-mã thuật toán. Ví dụ `ne7-d3-conversations-goal2`.
++Lệnh `neN-dN-mapX-goal` cho phép chạy lại một tổ hợp. Bản ghi lưu đủ hai
++mã thuật toán. Ví dụ `ne7-d3-map3-goal2`. NK250 thêm mã `map1`–`map6`
++cho các lệnh chạy và bảng tra trong README.
+ Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
+ từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
+ [Bàn giao NK248](docs/evidence/handoff/NK248_global_planner_benchmark.md)
+@@ -11866,3 +11867,16 @@
+   xác minh 1298 tệp trước khi thêm runner tổ hợp. Đã kiểm cú pháp lệnh,
+   map, goal, kết nối shell và patch. Chưa chạy build, pytest hoặc Gazebo.
+   [Bàn giao](docs/evidence/handoff/NK249_readme_d1_d11_handover.md).
++
++### NK250 — 30/11/2026 — Thêm mã ngắn cho sáu map
++
++- `scripts/run_simulation.sh` nhận `map1` (động), `map2` (tĩnh), `map3`
++  (nhóm nói chuyện), `map4` (người đi bộ), `map5` (hành lang) và `map6`
++  (ngã tư). Chuẩn hóa mã trước khi chuyển cho runner. Các lệnh dùng tên
++  kỹ thuật tiếp tục hợp lệ.
++- README dùng mã ngắn ở các lệnh mở map, Né, D và tổ hợp, ví dụ
++  `bash scripts/run_simulation.sh ne7-d3-map3-goal2`.
++- Snapshot `backups/20261130_111445_194984_nk250_map_cli_aliases` đã
++  xác minh SHA-256 cho 1300 tệp trước khi sửa. Đã kiểm cú pháp, bảng mã
++  và patch. Chưa chạy build hoặc mô phỏng.
++  [Bàn giao](docs/evidence/handoff/NK250_map_cli_aliases.md).
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,19 +2,33 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|d1..d11|neN-dN-map-goal|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
++
++map_name() {
++  case "$1" in
++    map1) printf '%s\n' dynamic ;;
++    map2) printf '%s\n' static ;;
++    map3) printf '%s\n' conversations ;;
++    map4) printf '%s\n' walkers ;;
++    map5) printf '%s\n' corridor ;;
++    map6) printf '%s\n' street ;;
++    *) printf '%s\n' "$1" ;;
++  esac
++}
++
++mode="${1:?Usage: bash scripts/run_simulation.sh map1..map6|ne0..ne12|d1..d11|neN-dN-mapX-goal|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
+ shift
++mode="$(map_name "$mode")"
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+   ne*-d*-*-*)
+     if [[ "$#" -ne 0 ||
+-          ! "$mode" =~ ^ne([0-9]|1[0-2])-d([0-9]|1[01])-(dynamic|static|walkers|conversations)-(goal[12]?)$ ]]; then
+-      echo 'Use neN-dN-map-goal, for example ne7-d3-conversations-goal2.' >&2
++          ! "$mode" =~ ^ne([0-9]|1[0-2])-d([0-9]|1[01])-(map[1-4]|dynamic|static|walkers|conversations)-(goal[12]?)$ ]]; then
++      echo 'Use neN-dN-mapX-goal with map1..map4, for example ne7-d3-map3-goal2.' >&2
+       exit 2
+     fi
+     escape_code="ne${BASH_REMATCH[1]}"
+     planner_code="d${BASH_REMATCH[2]}"
+-    scene="${BASH_REMATCH[3]}"
++    scene="$(map_name "${BASH_REMATCH[3]}")"
+     goal_code="${BASH_REMATCH[4]}"
+     if [[ "$planner_code" == d0 ]]; then
+       echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
+@@ -23,14 +37,18 @@
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" \
+       --global-route "$planner_code" "$goal_code" "$escape_code" ;;
+   ne[0-9]|ne1[0-2])
++    if [[ "$#" -eq 3 && ( "$1" == --auto-goal || "$1" == --fixed-route ) ]]; then
++      set -- "$1" "$2" "$(map_name "$3")"
++    fi
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
+   d[1-9]|d1[01])
+-    if [[ "$#" -gt 2 || ( "${1:-static}" != static && "${1:-static}" != conversations ) ||
++    scene="$(map_name "${1:-map2}")"
++    if [[ "$#" -gt 2 || ( "$scene" != static && "$scene" != conversations ) ||
+           ( "${2:-goal}" != goal && "${2:-goal}" != goal1 && "${2:-goal}" != goal2 ) ]]; then
+-      echo 'Usage: bash scripts/run_simulation.sh d1..d11 [static|conversations] [goal|goal1|goal2]' >&2
++      echo 'Usage: bash scripts/run_simulation.sh d1..d11 [map2|map3] [goal|goal1|goal2]' >&2
+       exit 2
+     fi
+-    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "${1:-static}" --global-route "$mode" "${2:-goal}" ;;
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" --global-route "$mode" "${2:-goal}" ;;
+   d0)
+     echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
+     exit 2 ;;
+@@ -42,5 +60,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, d1..d11, neN-dN-map-goal, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: map1..map6, ne0..ne12, d1..d11, neN-dN-mapX-goal, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac

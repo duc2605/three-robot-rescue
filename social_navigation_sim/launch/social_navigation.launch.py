@@ -7,35 +7,52 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PythonExpression, EnvironmentVariable
+from launch.substitutions import LaunchConfiguration, PythonExpression, EnvironmentVariable, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from social_navigation_planner.escape_methods import BENCHMARK_GOALS, ESCAPE_PLANNERS
+from social_navigation_planner.global_route_methods import GLOBAL_ROUTES
 
 
 def generate_launch_description():
     share = get_package_share_directory('social_navigation_sim')
-    world = PythonExpression(["'social_dynamic' if '", LaunchConfiguration('social_scene'),
-                              "' == 'dynamic' else 'social_static'"])
+    world = PythonExpression(["'social_' + '", LaunchConfiguration('social_scene'), "'"])
 
     def asset(directory, static_name):
-        dynamic_name = static_name.replace('social_static', 'social_dynamic')
-        return PythonExpression([repr(os.path.join(share, directory, dynamic_name)), " if '",
-                                 LaunchConfiguration('social_scene'), "' == 'dynamic' else ",
-                                 repr(os.path.join(share, directory, static_name))])
+        suffix = static_name.removeprefix('social_static')
+        return PathJoinSubstitution([share, directory, [world, suffix]])
 
     return LaunchDescription([
-        DeclareLaunchArgument('social_scene', default_value='static', choices=['static', 'dynamic']),
+        DeclareLaunchArgument('social_scene', default_value='static',
+                              choices=['static', 'dynamic', 'walkers', 'conversations', 'corridor']),
         SetEnvironmentVariable('IGN_GAZEBO_SYSTEM_PLUGIN_PATH', [
             os.path.join(get_package_prefix('social_navigation_sim'), 'lib'), os.pathsep,
             EnvironmentVariable('IGN_GAZEBO_SYSTEM_PLUGIN_PATH', default_value='')]),
         DeclareLaunchArgument('navigation_enabled', default_value='true', choices=['true','false']),
-        DeclareLaunchArgument('navigation_backend', default_value='baseline', choices=['baseline', 'paper1', 'paper2']),
         DeclareLaunchArgument('scenario_annotations', default_value='true',
                               choices=['true', 'false'],
                               description='Publish authored scene markers, not camera detections.'),
         DeclareLaunchArgument('simulation', default_value='true'),
         DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']),
         DeclareLaunchArgument('motion_enabled', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+        DeclareLaunchArgument('global_route_mode', default_value='off', choices=['off', *GLOBAL_ROUTES]),
+        DeclareLaunchArgument('escape_random_seed', default_value='0'),
+        DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('auto_goal_preset', default_value='goal', choices=list(BENCHMARK_GOALS)),
+        DeclareLaunchArgument('fixed_escape_route', default_value='off'),
+        Node(
+            package='social_navigation_planner', executable='escape_benchmark_goal',
+            condition=IfCondition(PythonExpression([
+                "'", LaunchConfiguration('escape_benchmark_goal'), "' == 'true' and '",
+                LaunchConfiguration('start_on_goal'), "' == 'false'",
+            ])),
+            parameters=[{'auto_goal_preset': ParameterValue(
+                LaunchConfiguration('auto_goal_preset'), value_type=str),
+                'benchmark_world': ParameterValue(LaunchConfiguration('social_scene'), value_type=str)}],
+            output='screen',
+        ),
         DeclareLaunchArgument('leader_robot', default_value='robot3', choices=['robot1', 'robot2', 'robot3']),
         DeclareLaunchArgument('leader_camera', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('person_detection', default_value='true', choices=['true', 'false'],
@@ -63,6 +80,7 @@ def generate_launch_description():
         DeclareLaunchArgument('social_group_distance', default_value='2.5',
                               description='Nearby peer distance for one-way attention and shared viewing (metres).'),
         DeclareLaunchArgument('social_group_margin', default_value='0.45'),
+        DeclareLaunchArgument('social_attention_margin', default_value='0.40'),
         DeclareLaunchArgument('social_viewing_length', default_value='3.2'),
         DeclareLaunchArgument('social_tv_distance', default_value='4.5',
                               description='Maximum distance from each viewer to the observed TV/colour target.'),
@@ -82,14 +100,18 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(os.path.join(share, 'launch', 'dstar_mpc.launch.py')),
             launch_arguments={
                 'world': world,
-                'navigation_backend': LaunchConfiguration('navigation_backend'),
                 'navigation_enabled': LaunchConfiguration('navigation_enabled'),
                 'map_yaml': asset('map', 'social_static.yaml'),
                 'bridge_config': asset('config/gz_bridge', 'social_static_bridge.yaml'),
                 'rviz_config': os.path.join(share, 'rviz', 'social_navigation.rviz'),
                 'simulation': LaunchConfiguration('simulation'),
+                'start_on_goal': LaunchConfiguration('start_on_goal'),
                 'gazebo_gui': LaunchConfiguration('gazebo_gui'),
                 'motion_enabled': LaunchConfiguration('motion_enabled'),
+                'escape_planner': LaunchConfiguration('escape_planner'),
+                'global_route_mode': LaunchConfiguration('global_route_mode'),
+                'escape_random_seed': LaunchConfiguration('escape_random_seed'),
+                'fixed_escape_route': LaunchConfiguration('fixed_escape_route'),
                 'leader_robot': LaunchConfiguration('leader_robot'),
                 'leader_camera': LaunchConfiguration('leader_camera'),
                 'observation_analysis_time': PythonExpression([
@@ -167,6 +189,7 @@ def generate_launch_description():
                 'provisional_memory': ParameterValue(LaunchConfiguration('social_provisional_memory'), value_type=float),
                 'nearby_group_distance': ParameterValue(LaunchConfiguration('social_group_distance'), value_type=float),
                 'group_margin': ParameterValue(LaunchConfiguration('social_group_margin'), value_type=float),
+                'attention_margin': ParameterValue(LaunchConfiguration('social_attention_margin'), value_type=float),
                 'viewing_length': ParameterValue(LaunchConfiguration('social_viewing_length'), value_type=float),
                 'nearby_tv_distance': ParameterValue(LaunchConfiguration('social_tv_distance'), value_type=float),
                 'color_attention_enabled': ParameterValue(LaunchConfiguration('social_color_attention'), value_type=bool),

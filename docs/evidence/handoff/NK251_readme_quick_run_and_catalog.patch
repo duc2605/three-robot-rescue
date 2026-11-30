@@ -1,0 +1,689 @@
+--- a/README.md
++++ b/README.md
+@@ -68,117 +68,72 @@
+ 
+ ## Tra cứu lệnh Né, D, map và goal
+ 
+-Người nhận cần phiên bản dự án có các mã `ne0`–`ne12` và `d1`–`d11`,
+-trên máy đã cài ROS 2 Humble, Gazebo Fortress và colcon. Khối dưới build
+-hai package dùng cho cả sáu map. Sửa đường dẫn `cd` nếu đặt dự án ở nơi khác.
+-
+-```bash
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils &&
+-cd ~/three-robot-rescue &&
+-source /opt/ros/humble/setup.bash &&
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF &&
+-source install/setup.bash &&
+-export ROS_DOMAIN_ID=31
+-```
+-
+-Sau khi build, chạy một lệnh mỗi lượt trong cùng terminal. Khi mở terminal
+-mới, vào lại thư mục dự án. Script chạy tự nạp bản build hiện có.
+-Các lệnh nhận mã ngắn `map1`–`map6` và tên map kỹ thuật trong ngoặc.
+-
+-| Map | Lệnh mở map và chọn goal trong RViz | Chế độ Né | Chế độ D |
++### 1. Build một lần
++
++```bash
++cd ~/three-robot-rescue && \
++source /opt/ros/humble/setup.bash && \
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF && \
++source install/setup.bash
++```
++
++### 2. Chạy mô phỏng
++
++**Né riêng trên tuyến cố định**
++
++```bash
++bash scripts/run_simulation.sh ne0 --fixed-route goal map1
++```
++
++**Chạy tổ hợp Né và D**
++
++```bash
++bash scripts/run_simulation.sh ne7-d3-map3-goal2
++```
++
++Chạy từng lệnh. Sau `Ctrl+C`, terminal in lệnh xem bản ghi.
++
++### 3. Cú pháp và bảng chú thích
++
++Đổi mã ngay trong lệnh. Lệnh ghép đi theo thứ tự Né–D–map–goal.
++Goal tự động được gửi ở giây mô phỏng thứ 1.
++
++| Chế độ | Lệnh mẫu | Phạm vi |
++|---|---|---|
++| Mở map | `bash scripts/run_simulation.sh map1` | `map1`–`map6`, chọn goal trong RViz |
++| Né, chọn goal tay | `bash scripts/run_simulation.sh ne0` | `map5` |
++| Né, tự tìm đường | `bash scripts/run_simulation.sh ne2 --auto-goal goal1 map1` | `map1`–`map4` |
++| Né trên tuyến cố định | `bash scripts/run_simulation.sh ne0 --fixed-route goal map1` | `map1`–`map4` |
++| D riêng | `bash scripts/run_simulation.sh d1 map2 goal` | `map2`, `map3`; dùng Né 0 |
++| Ghép Né và D | `bash scripts/run_simulation.sh ne7-d3-map3-goal2` | `map1`–`map4` |
++
++| Mã map | Cảnh | `goal` | `goal1` | `goal2` |
++|---|---|---|---|---|
++| `map1` | Động | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `map2` | Tĩnh | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `map3` | Nhóm nói chuyện | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
++| `map4` | Người đi bộ | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
++| `map5` | Hành lang | Chọn trong RViz | — | — |
++| `map6` | Ngã tư | Chọn trong RViz | — | — |
++
++| Mã Né | Bộ né cục bộ | Mã D | Bộ tìm đường toàn cục |
+ |---|---|---|---|
+-| Động (`dynamic`) | `bash scripts/run_simulation.sh map1` | `--auto-goal`, `--fixed-route` | — |
+-| Tĩnh (`static`) | `bash scripts/run_simulation.sh map2` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
+-| Nhóm nói chuyện (`conversations`) | `bash scripts/run_simulation.sh map3` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
+-| Người đi bộ (`walkers`) | `bash scripts/run_simulation.sh map4` | `--auto-goal`, `--fixed-route` | — |
+-| Hành lang (`corridor`) | `bash scripts/run_simulation.sh map5` | Chọn goal tay với `ne0`–`ne12` | — |
+-| Ngã tư (`street`) | `bash scripts/run_simulation.sh map6` | — | — |
+-
+-**Né 0–12** đổi bộ né cục bộ. Lệnh chỉ có mã `ne` mở map hành lang
+-tạm dừng. Dùng **2D Goal Pose** trong RViz để bắt đầu, với đích gợi ý
+-`(3.50, 7.00)` theo hệ `map`.
+-
+-```bash
+-bash scripts/run_simulation.sh ne0
+-```
+-
+-Để chạy goal tự động, chọn mã từ `ne0` đến `ne12`, một trong hai tùy chọn
+-`--auto-goal` hoặc `--fixed-route`, một mã goal và một map theo bảng trên.
+-`--auto-goal` cho D* Lite lập đường lúc chạy. `--fixed-route` cho các xe
+-bám tuyến đã chuẩn bị, phù hợp để so riêng khả năng né. Khi bỏ hai tham
+-số cuối sau tùy chọn, script dùng `goal map1`.
+-
+-```bash
+-escape_code=ne0
+-route_option=--fixed-route
+-goal_code=goal
+-scene=map1
+-bash scripts/run_simulation.sh "$escape_code" "$route_option" "$goal_code" "$scene"
+-```
+-
+-**D1–D11** đổi bộ lập đường tới goal và dùng chung Né 0. Chọn mã D,
+-map `map2` hoặc `map3`, rồi chọn goal. Khi chỉ ghi mã D,
+-script dùng `map2 goal`. D1 là D* Lite. D0 sẽ được thiết kế sau khi có
+-kết quả đối chứng từ hai map.
+-
+-```bash
+-planner_code=d1
+-scene=map3
+-goal_code=goal
+-bash scripts/run_simulation.sh "$planner_code" "$scene" "$goal_code"
+-```
+-
+-Các goal tự động gửi ở giây mô phỏng thứ 1. Tọa độ `(x, y)` tính bằng mét
+-trong hệ `map`. Chọn cùng mã goal khi so các thuật toán trên cùng map.
+-
+-| Map | `goal` | `goal1` | `goal2` |
+-|---|---|---|---|
+-| `map1` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+-| `map2` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
+-| `map3` | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
+-| `map4` | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
+-
+-### Chạy lại một tổ hợp Né và D
+-
+-Sau khi có kết quả đối chứng riêng, chạy lại cặp đã chọn với cú pháp
+-`neN-dN-mapX-goal`. Dùng `ne0`–`ne12`, `d1`–`d11`, `map1`–`map4`
+-trong bảng tọa độ và `goal`, `goal1` hoặc `goal2`. Lệnh dùng bộ D để
+-lập tuyến tới đích trong lúc chạy, còn bộ Né xử lý tránh cục bộ.
+-`map5` và `map6` dùng chế độ riêng ở bảng trên.
+-
+-Sau khi build, dán **một dòng** cho mỗi lượt.
+-
+-```bash
+-bash scripts/run_simulation.sh ne0-d1-map2-goal
+-bash scripts/run_simulation.sh ne7-d3-map3-goal2
+-bash scripts/run_simulation.sh ne2-d1-map1-goal1
+-bash scripts/run_simulation.sh ne0-d2-map4-goal
+-```
+-
+-Ví dụ dòng thứ hai chạy Né 7 + D3 trên map nhóm nói chuyện, tự gửi
+-`goal2` ở giây mô phỏng 1. `scene.json` lưu mã tổ hợp. Tên bản ghi
+-hoàn tất có cả mã Né và D, ví dụ tiền tố
+-`Conversations_NE7-D3-ADStar_Goal2_`.
+-
+-### Mở và bàn giao bản ghi
+-
+-Mỗi lượt tự lưu vào `recordings/`. Sau `Ctrl+C`, đợi dòng **Bản ghi đã
+-lưu** rồi dán lệnh **Xem lại** mà terminal in ra. Nếu người khác chạy
+-hoặc xem trên máy khác, gửi cả thư mục bản ghi. Dùng khối sau và nhập
+-đường dẫn đến thư mục chứa `scene.json` và `world_frames.jsonl`.
+-
+-```bash
+-cd ~/three-robot-rescue &&
+-read -r -p "Đường dẫn thư mục bản ghi: " replay_dir &&
+-python3 scripts/view_replay.py --session "$replay_dir"
+-```
+-
+-Lệnh từng mã và cách bố trí đối chứng nằm ở
+-[mục Né 0–12](#3a4-đối-chứng-né-012) và
+-[mục D1–D11](#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
++| `ne0` | Gia tốc, nhiều kịch bản, ưu tiên nối lại tuyến | `d0` | Chờ kết quả đối chứng |
++| `ne1` | A* không gian–thời gian | `d1` | [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) |
++| `ne2` | RRT* không gian–thời gian | `d2` | [Theta*](https://arxiv.org/abs/1401.3843) |
++| `ne3` | Khoảng thời gian an toàn theo [SIPP-IP](https://arxiv.org/abs/2302.00776) | `d3` | [AD*](https://www.annualmeeting.aaai.org/Papers/ICAPS/2005/ICAPS05-027.pdf) |
++| `ne4` | Nối hai cây theo [ST-RRT*](https://doi.org/10.1109/ICRA46639.2022.9811814) | `d4` | Biến thể [Anya](https://pathfinding.ai/pdf/hgoa-oaapip-16.pdf) |
++| `ne5` | Chọn đường vòng theo [T-MPC](https://arxiv.org/abs/2401.06021) | `d5` | Biến thể [Field D*](https://doi.org/10.1002/rob.20109) |
++| `ne6` | Vận tốc theo [ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) | `d6` | Biến thể [Incremental Phi*](https://ijcai.org/proceedings/2009/303) |
++| `ne7` | Giới hạn gia tốc theo [AVO](https://gamma-web.iacs.umd.edu/AVO/) | `d7` | [Jump Point Search](https://ojs.aaai.org/index.php/AAAI/article/download/7994/7853) |
++| `ne8` | Dự báo nhóm theo [G-MPC](https://proceedings.mlr.press/v164/wang22e.html) | `d8` | [Multi-Heuristic A*](https://doi.org/10.1177/0278364915594029) |
++| `ne9` | Kiểm tra nhiều dự báo theo [Safe Horizon MPC](https://journals.sagepub.com/doi/10.1177/02783649251315203) | `d9` | [SIPP](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/sipp_icra11.pdf) trên snapshot tĩnh |
++| `ne10` | Hàm rào cản [CBF](https://authors.library.caltech.edu/records/tshzw-g4v69) | `d10` | Biến thể [RRTˣ](https://doi.org/10.1177/0278364915594679) |
++| `ne11` | Dịch thời gian né theo [CCBS](https://ijcai.org/proceedings/2019/6) | `d11` | Biến thể [GCS](https://doi.org/10.1126/scirobotics.adf7843) |
++| `ne12` | [Tách và nhập lại đội hình](https://repository.tudelft.nl/file/File_03a1a6c2-e884-41d4-8161-f41b8f5cd162) | — | — |
+ 
+ ## 1. Map động
+ 
+@@ -909,456 +864,36 @@
+ 
+ ## 3A. Ba map bổ sung
+ 
+-Ba world mới dùng cùng ba xe, cảm biến, camera và backend điều hướng hiện
+-hành. Mỗi bản đồ có phạm vi20×20m, độ phân giải5cm. Vùng xã hội phục vụ
+-lập đường tiếp tục được suy từ cảm biến. Chú giải bố trí nhóm chỉ phục vụ
+-đối chiếu kịch bản trong RViz/bản ghi.
+-
+-### 3A.1. Chỉ có người di chuyển — walkers
+-
+-Tám người đi liên tục trên tám vòng riêng, tốc độ 0,40–0,72 m/s,
+-hai chiều luân phiên. Sàn trống, có thể chọn goal bất kỳ trong bản đồ,
+-gợi ý `(0, 7.5)`. Người dùng mesh hiện có với collision thân và hướng theo
+-đường đi, hoạt ảnh bước chân chưa được bổ sung cho hai map có người đi.
+-
+-```bash
+-cd ~/three-robot-rescue
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-source /opt/ros/humble/setup.bash
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF
+-source install/setup.bash
+-export ROS_DOMAIN_ID=31
+-recording_dir="recordings/walkers_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh map4 --diagnose-stop "$recording_dir" \
+-  escape_planner:=astar leader_camera:=true person_detection:=true \
+-  head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+-  social_observation:=true social_auto_observe:=true
+-# Chọn goal trong RViz, Ctrl+C khi kết thúc, rồi xem lượt vừa ghi
+-python3 scripts/view_replay.py --session "$recording_dir"
+-```
+-
+-### 3A.2. Chỉ có nhóm nói chuyện — conversations
+-
+-Sáu nhóm với tổng 15 người đứng tại chỗ và có hoạt ảnh trò chuyện.
+-Sàn trống, goal chuẩn `(-4.0, 7.5)`. Camera cần tự nhận nhóm để tạo vùng xã hội.
+-
+-```bash
+-cd ~/three-robot-rescue
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-source /opt/ros/humble/setup.bash
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF
+-source install/setup.bash
+-export ROS_DOMAIN_ID=31
+-recording_dir="recordings/conversations_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh map3 --diagnose-stop "$recording_dir" \
+-  escape_planner:=astar leader_camera:=true person_detection:=true \
+-  head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+-  social_observation:=true social_auto_observe:=true
+-# Chọn goal trong RViz, Ctrl+C khi kết thúc, rồi xem lượt vừa ghi
+-python3 scripts/view_replay.py --session "$recording_dir"
+-```
+-
+-### 3A.3. Một hành lang, người vào mỗi10giây — corridor
+-
+-Hành lang thông thủy rộng2,4m, dài17,4m, có tường hai bên và hai đầu.
+-Tại giây0/10/20/30/40… một người xuất hiện luân phiên đầu dưới/đầu trên,
+-đi hết hành lang với vận tốc0,6m/s trong27giây. Hai chiều dùng hai làn
+-trong cùng hành lang. Bốn người được tái sử dụng, ẩn khi ra khỏi lượt đi.
+-Chu kỳ dựa trên thời gian mô phỏng. Người đi theo kịch bản, tiếp tục tuyến
+-khi có robot. Chọn goal `(3.5, 7.0)` trong hành lang.
+-
+-```bash
+-cd ~/three-robot-rescue
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-source /opt/ros/humble/setup.bash
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF
+-source install/setup.bash
+-export ROS_DOMAIN_ID=31
+-recording_dir="recordings/corridor_astar_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh map5 --diagnose-stop "$recording_dir" \
+-  escape_planner:=astar leader_camera:=true person_detection:=true \
+-  head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+-  social_observation:=true social_auto_observe:=true
+-# Chọn goal trong RViz, Ctrl+C khi kết thúc, rồi xem lượt vừa ghi
+-python3 scripts/view_replay.py --session "$recording_dir"
+-```
+-
+-Trong từng khối, đổi `escape_planner:=astar` thành
+-`escape_planner:=space_time_rrt_star` để dùng nhánh RRT* hiện có.
+-Để chạy một bài báo trên các map mới, dùng khối độc lập dưới đây và chọn
+-`paper1`…`paper8`, `walkers`/`conversations`/`corridor`. Riêng Paper5 cần
+-chuẩn bị thư viện HO-MPC theo mục1.5 trước.
+-
+-```bash
+-cd ~/three-robot-rescue
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-source /opt/ros/humble/setup.bash
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF
+-source install/setup.bash
+-export ROS_DOMAIN_ID=31
+-paper=paper4
+-scene=walkers
+-recording_dir="recordings/${scene}_${paper}_$(date +%Y%m%d_%H%M%S_%N)"
+-bash scripts/run_simulation.sh "$paper" --diagnose-stop "$recording_dir" \
+-  social_scene:="$scene" leader_camera:=true person_detection:=true \
+-  head_pose_enabled:=true body_pose_enabled:=true social_avoidance:=true \
+-  social_observation:=true social_auto_observe:=true
+-# Chọn goal trong RViz, Ctrl+C khi kết thúc, rồi xem lượt vừa ghi
+-python3 scripts/view_replay.py --session "$recording_dir"
+-```
+-
+-Tệp world nằm trong `social_navigation_sim/worlds/social_walkers.sdf`,
+-`social_conversations.sdf`, `social_corridor.sdf`. Mỗi world có cùng tiền
+-tố cho ảnh bản đồ/YAML trong `map/`, mô tả kịch bản trong `config/` và bridge
+-trong `config/gz_bridge/`. Nguồn sinh ba bộ nằm tại
+-`social_navigation_sim/scripts/generate_isolated_social_worlds.py`.
+-Plugin chuyển động hỗ trợ độ trễ xuất hiện từng người. Bộ ghi lưu pose,
+-contact vật lý, cảm biến và camera qua wrapper như các map trước.
+-Nguồn đã được kiểm cấu trúc, chạy Gazebo và đánh giá né còn chờ thực hiện.
++Dùng khối build ở [phần đầu README](#tra-cứu-lệnh-né-d-map-và-goal).
++[Bảng chú thích map, goal và thuật toán](#3-cú-pháp-và-bảng-chú-thích).
++
++| Map | Chạy trong RViz |
++|---|---|
++| `map3` — nhóm nói chuyện | `bash scripts/run_simulation.sh map3` |
++| `map4` — người đi bộ | `bash scripts/run_simulation.sh map4` |
++| `map5` — hành lang | `bash scripts/run_simulation.sh map5` |
++
++Chọn **2D Goal Pose** trong RViz. Để chạy Paper4 trên `map4`, dùng
++`bash scripts/run_simulation.sh paper4 social_scene:=walkers`.
+ 
+ ### 3A.4. Đối chứng Né 0–12
+ 
+ #### Build và chạy trên tuyến cố định map động
+ 
+-Dùng cùng map động, tuyến cố định và `goal` cũ tại **(−6,010 m, 2,993 m)**
+-để so sánh các bộ né. Goal được gửi tự động ở giây mô phỏng thứ 1.
+-
+-Nếu máy chưa cài các gói phụ thuộc, chạy một lần.
+-
+-```bash
+-sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils
+-```
+-
+-Dán nguyên khối vào một terminal để build và chạy Né 0.
+-
+-```bash
+-cd ~/three-robot-rescue &&
+-source /opt/ros/humble/setup.bash &&
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF &&
+-source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal map1
+-```
+-
+-Bấm `Ctrl+C` để dừng và đợi terminal hoàn tất lưu bản ghi. Sau đó
+-**chỉ dán một dòng** trong cùng terminal để chạy lượt tiếp theo. Dùng lại
+-bản build khi mã nguồn chưa thay đổi. Terminal in lệnh mở đúng bản ghi
+-của từng lượt.
+-
+-```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne0 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne1 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne2 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne3 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne4 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne5 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne6 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne7 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne8 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne9 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne10 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne11 --fixed-route goal map1
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh ne12 --fixed-route goal map1
+-```
+-
+-#### Chọn goal trong RViz trên map hành lang
+-
+-Khi chạy không kèm tùy chọn, cả 13 chế độ dùng map `corridor` với robot3
+-làm leader, cùng LiDAR, RGB-D, vùng xã hội, D* Lite, MPC và bộ bám đội hình.
+-Gazebo mở ở trạng thái tạm dừng để bạn chọn đích. Trong RViz, dùng
+-**2D Goal Pose**, bấm và kéo mũi tên rồi thả. Goal đầu tiên hợp lệ bắt đầu
+-đồng hồ Gazebo, kịch bản người đi bộ và quá trình kích hoạt bộ điều khiển
+-ba xe. Có thể đổi đích trong RViz sau khi đã chạy. Khi đối chứng, chọn
+-cùng tọa độ **x=3,50 m, y=7,00 m** trong hệ `map` và kiểm tọa độ thực
+-trong `goals.jsonl`.
+-
+-```bash
+-bash scripts/run_simulation.sh ne0
+-bash scripts/run_simulation.sh ne1
+-bash scripts/run_simulation.sh ne2
+-bash scripts/run_simulation.sh ne3
+-bash scripts/run_simulation.sh ne4
+-bash scripts/run_simulation.sh ne5
+-bash scripts/run_simulation.sh ne6
+-bash scripts/run_simulation.sh ne7
+-bash scripts/run_simulation.sh ne8
+-bash scripts/run_simulation.sh ne9
+-bash scripts/run_simulation.sh ne10
+-bash scripts/run_simulation.sh ne11
+-bash scripts/run_simulation.sh ne12
+-```
+-
+-Các lựa chọn `--auto-goal` chạy **map động** mặc định và gửi đúng một
+-đích ở **giây mô phỏng 1**. Dùng cùng một lựa chọn khi so các thuật toán.
+-
+-| Lựa chọn | Tọa độ map (x, y) | Vị trí |
+-|---|---|---|
+-| `--auto-goal` hoặc `--auto-goal goal` | `(-6.010, 2.993)` | `goal`, đích cũ ở vùng phía trên trong [báo cáo A* và RRT*](reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx). |
+-| `--auto-goal goal1` | `(-5.72, -2.99)` | Goal 1, chấm đỏ trên trái. |
+-| `--auto-goal goal2` | `(0.09, 4.93)` | Goal 2, chấm đỏ bên phải. |
+-
+-Goal 1 và Goal 2 được quy đổi xấp xỉ từ tâm hai chấm đỏ trên ảnh RViz.
+-Sau khi build và source như trên, chọn một lệnh mỗi lượt.
+-
+-```bash
+-bash scripts/run_simulation.sh ne2 --auto-goal
+-bash scripts/run_simulation.sh ne2 --auto-goal goal1
+-bash scripts/run_simulation.sh ne2 --auto-goal goal2
+-```
+-
+-Đổi `ne2` thành mã Né bạn muốn để thử thuật toán khác tại cùng đích.
+-
+-Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
+-`Corridor_<thuật_toán>_<ngày>_<giờ>_<thời_lượng>s` khi chọn tay hoặc
+-`Dynamic_<thuật_toán>_<đích>_<ngày>_<giờ>_<thời_lượng>s` khi dùng auto goal.
+-Ví dụ `Dynamic_Astar_Goal_29-11-2026_15h30m00s_120s` cho Né 1 với đích cũ
+-và `Dynamic_RRTstar_Goal2_29-11-2026_15h32m00s_120s` cho Né 2 với Goal 2.
+-Ba nhãn đích tự động là `Goal`, `Goal1` và `Goal2`. Khi so sánh, dừng ở
+-cùng mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
+-`world_frames.jsonl` cho pose/contact và `navigation.jsonl` cho kết quả
+-tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
+-chọn phương án do bộ né dẫn hướng. `refuge` hoặc `sampled_rollout` là
+-các nhánh tham chiếu của cơ chế an toàn chung, nên thống kê riêng.
+-
+-#### Tuyến cố định để đối chứng Né, D* Lite và MPC
+-
+-**Tìm đường và bám đội hình.** Dùng `--auto-goal` trên map tĩnh hoặc map
+-chỉ có nhóm nói chuyện. D* Lite lập đường khi chạy. MPC bám tham chiếu
+-đội hình tam giác hoặc hàng dọc do bộ điều phối phát.
+-
+-**Né người di chuyển.** Dùng `--fixed-route` trên map động hoặc map chỉ
+-có người đi bộ. Cả ba xe bám tuyến đã tính từ trước, với đoạn nhập tuyến
+-riêng từ chỗ xuất phát của mỗi follower. Xe đi hàng dọc và dùng cùng MPC,
+-kiểm tra khoảng cách cùng lớp bảo vệ vùng xã hội từ camera. Chế độ này
+-tắt các lượt quay camera tự động để tập trung vào phép thử né.
+-
+-Cả hai chế độ ghi tuyến chuẩn vào `scene.json`. Mục **So sánh đường tới
+-goal** trong trình xem đối chiếu đường chuẩn, đường xe xuất và chiều dài
+-thực tế khi leader đến gần đích. Xem đường tham chiếu và quãng đường từng
+-xe khi đối chiếu bám đội hình. Bản ghi tuyến cố định có thêm `_FixedRoute`.
+-
+-| Map | Đích | Phép thử chính |
+-|---|---|---|
+-| Tĩnh | `goal`, `goal1`, `goal2` | Tìm đường và bám đội hình |
+-| Chỉ có nhóm nói chuyện | `goal` tại `(-4.0, 7.5)`, `goal1` tại `(-6.8, -6.8)`, `goal2` tại `(5.8, 7.2)` | Tìm đường và bám đội hình |
+-| Động | `goal`, `goal1`, `goal2` | Né người di chuyển |
+-| Chỉ có người di chuyển | `goal` tại `(0.0, 7.5)`, `goal1` tại `(-6.8, -6.8)`, `goal2` tại `(-6.5, 6.6)` | Né người di chuyển |
+-
+-Đây là đường ngắn nhất trên lưới A* 8 hướng với khoảng hở 18 cm từ tâm
+-xe đến ô cấm, trên bản đồ vật cản và vùng xã hội đặt sẵn. Map động dùng
+-vùng xem TV chuẩn của map tĩnh. Map chỉ có người đi bộ dùng tuyến thẳng
+-trên sàn trống. Robot phát hiện và xử lý người cắt qua tuyến lúc chạy.
+-[Hình đối chiếu trước khi chỉnh phần giường](docs/evidence/2026-11-29/benchmark_maps_nk244.png).
+-
+-Trên map động, tuyến chuẩn tới `goal` hiện dài **11,85 m**. Khung giường
+-chiếm **2,15 × 0,95 m** trên mặt sàn. Camera suy ra tư thế nằm từ điểm
+-khớp RGB-D qua ít nhất hai quan sát cách nhau tối thiểu 0,2 s. Khi cổ
+-và hông cao từ 35 cm và hình chiếu của đoạn giữa hai điểm nằm trên các
+-ô vật cản của bản đồ gốc, vùng bảo vệ lấy bao lồi của các điểm khớp đo
+-được cộng **10 cm** dự phòng sai số. Phần cơ thể nhô ra vẫn thuộc vùng
+-bảo vệ. Trường hợp chưa xác định được mặt đỡ dùng đệm dự phòng **55 cm**.
+-Các giá trị này là tham số của mô phỏng. Nghiên cứu tương tác cho thấy
+-khoảng cách thoải mái phụ thuộc tình huống và người tham gia.
+-[Nghiên cứu khoảng cách khi robot đi qua](https://doi.org/10.1007/s12369-021-00805-6).
+-
+-Sau khi build theo mục 3A.4, chọn một lệnh cho mỗi lượt trên các map dưới
+-đây. Đổi mã bộ né để so cùng map và đích.
+-
+-```bash
+-bash scripts/run_simulation.sh ne1 --auto-goal goal map2
+-bash scripts/run_simulation.sh ne1 --auto-goal goal map3
+-bash scripts/run_simulation.sh ne1 --auto-goal goal1 map3
+-bash scripts/run_simulation.sh ne1 --auto-goal goal2 map3
+-
+-bash scripts/run_simulation.sh ne0 --fixed-route goal map4
+-bash scripts/run_simulation.sh ne1 --fixed-route goal map4
+-bash scripts/run_simulation.sh ne1 --fixed-route goal1 map4
+-bash scripts/run_simulation.sh ne1 --fixed-route goal2 map4
+-```
+-
+-Ctrl+C để kết thúc lượt. Terminal in đường dẫn bản ghi và lệnh mở trình xem.
+-
+-| Chế độ | Bộ đề xuất đường né | Nguồn và phạm vi chuyển thể |
+-|---|---|---|
+-| Né 0 | Lấy mẫu theo gia tốc, kiểm tra nhiều kịch bản và ưu tiên nối lại tuyến | Phát triển từ Né 7, Né 9 và Né 12 để đối chứng trên cùng xe và bộ điều khiển. |
+-| Né 1 | A* không gian–thời gian | Triển khai baseline hiện có. |
+-| Né 2 | RRT* không gian–thời gian một chiều | Triển khai baseline hiện có. |
+-| Né 3 | Tìm theo khoảng thời gian an toàn | Theo [SIPP-IP](https://arxiv.org/abs/2302.00776), bản cục bộ dùng đoạn tăng tốc–giảm tốc từ trạng thái dừng tới dừng và lưới thời gian 0,3 s. |
+-| Né 4 | Tìm cây không gian–thời gian từ hai phía | Theo [ST-RRT*](https://doi.org/10.1109/ICRA46639.2022.9811814), mở cây từ vị trí xe và các mốc đến ở đầu đích. Bản giới hạn dùng các gốc theo thời gian cố định và nối cây. |
+-| Né 5 | Chọn các đường vòng thuộc nhiều phía | Theo [T-MPC](https://arxiv.org/abs/2401.06021), dùng tập đường gấp khúc và nhóm theo phía so với vật gần nhất. Giữ MPC của dự án để bám. |
+-| Né 6 | Hướng dẫn vận tốc ORCA | Theo [ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf), dùng lại phép chiếu nửa mặt phẳng. Xe chia trách nhiệm với robot và chủ động tránh vật động. |
+-| Né 7 | Lấy mẫu vận tốc có kiểm tra pha tăng tốc | Theo [AVO](https://gamma-web.iacs.umd.edu/AVO/), kiểm các chuyển tiếp vận tốc với giới hạn gia tốc của xe. Tập vận tốc khả thi được lấy mẫu. |
+-| Né 8 | Dự báo vùng của nhóm cùng di chuyển | Theo [G-MPC](https://proceedings.mlr.press/v164/wang22e.html), tạo vùng bao dạng viên nang cho các cặp track LiDAR đi gần nhau và gần cùng vận tốc. |
+-| Né 9 | Kiểm tra nhiều kịch bản chuyển động | Theo [Safe Horizon MPC](https://journals.sagepub.com/doi/10.1177/02783649251315203), thử năm kịch bản hướng/tốc độ. Đây là lọc kịch bản xác định, chưa hiệu chỉnh xác suất an toàn. |
+-| Né 10 | Chiếu vận tốc qua ràng buộc hàm rào cản | Theo [CBF](https://authors.library.caltech.edu/records/tshzw-g4v69), tính vận tốc gần hướng mong muốn dưới các nửa mặt phẳng CBF rồi tạo đường dẫn cho MPC. |
+-| Né 11 | Dịch thời điểm đi qua xung đột | Theo [CCBS](https://ijcai.org/proceedings/2019/6), nhận lịch dự báo của đồng đội và thử dịch thời điểm khởi hành của xe đang né. Bản cục bộ dùng dự báo đồng đội cố định trong lần tính. |
+-| Né 12 | Chọn điểm né có khả năng nối lại đội hình | Theo [Formation Splitting and Merging](https://repository.tudelft.nl/file/File_03a1a6c2-e884-41d4-8161-f41b8f5cd162), ưu tiên điểm trú có đoạn nối an toàn tới các mẫu tham chiếu đội hình trong chân trời dự báo của dự án. |
+-
+-Né 3–12 là các bản chuyển thể để so sánh chung trên xe omni. Các bộ đề
+-xuất được gọi qua cùng nhánh phát hiện nguy cơ. Mọi lệnh vẫn đi qua mô
+-phỏng chuyển động có giới hạn gia tốc và kiểm tra đồng đội của MPC. Mỗi
+-lượt tìm kiếm dùng chung bán kính 0,8 m, chân trời 3 s và ngân sách tìm
+-15 ms. Các thời điểm trong đường né mới được dùng để bám cả đoạn chờ.
+-Bản chuyển thể có phạm vi và bảo đảm thực nghiệm riêng. Tác vụ tích hợp
+-chưa chạy pytest, Gazebo hoặc benchmark.
+-
+-**Né 0** lấy mẫu tối đa sáu chuyển động theo hướng lùi hoặc sang hai bên.
+-Xe tăng tốc và phanh với giới hạn **0,8 m/s²**, rồi kiểm tra khả năng
+-chờ tại điểm né thêm **0,6 s**. Mỗi phương án được thử với tối đa hai
+-track chuyển động có nguy cơ va chạm sớm nhất, theo năm kịch bản gồm
+-giữ nguyên, đổi hướng ±20° hoặc đổi tốc độ về 65%/130%.
+-Trong số phương án qua kiểm tra, điểm số cộng thời gian đến điểm né
+-với khoảng cách đến đoạn tuyến phía trước chia cho vận tốc tối đa và
+-điểm ưu tiên hướng né. Khoảng cách này dùng để xếp hạng. Bộ điều phối
+-vẫn tính đường quay lại sau khi người đi qua.
+-
+-Xem trường `search.attempts` trong `navigation.jsonl` để lấy
+-`robust_margin_m`, `rejoin_distance_m` và `rejoin_lower_bound_s` của
+-điểm Né 0 đề xuất. MPC kiểm tra lại năm kịch bản trên quỹ đạo do
+-phương án Né 0 dẫn hướng. Nếu MPC dùng nhánh an toàn chung, bản ghi
+-sẽ hiện `refuge` hoặc `sampled_rollout`. Các nhánh này dùng kiểm tra
+-chuyển động chung. Tên bản ghi hoàn tất chứa `Accel-Robust-Rejoin`.
+-
+-```bash
+-cd ~/three-robot-rescue
+-PYTHONPATH="$PWD/social_navigation_planner${PYTHONPATH:+:$PYTHONPATH}" \
+-  python3 -m pytest -q social_navigation_planner/test/test_escape_experiments.py \
+-  social_navigation_planner/test/test_space_time_rrt_star.py scripts/tests/test_recording_names.py
+-```
++[Lệnh build và chạy mẫu](#tra-cứu-lệnh-né-d-map-và-goal). Dùng cùng map,
++goal và `--fixed-route` khi so riêng khả năng né. Với `map5`, chạy mã
++Né và chọn goal trong RViz.
+ 
+ ### 3A.5. Đối chứng tìm đường toàn cục D1–D11
+ 
+-Các lượt chạy dùng chung ba xe, cảm biến, vùng xã hội, đội hình, MPC và
+-Né 0. Trong mỗi map, giữ cùng điểm đầu và cùng goal. Bộ thử lập đường
+-toàn cục từ dữ liệu ở thời điểm chạy mô phỏng. Goal tự gửi ở giây mô
+-phỏng thứ 1. Mỗi lượt tự ghi bản chạy và in lệnh mở trình phát lại sau
+-`Ctrl+C`. Chờ ghi xong rồi dán lệnh kế tiếp.
+-
+-D10 và D11 dùng SciPy. Nếu máy chưa có, chạy
+-`sudo apt install -y python3-scipy`.
+-
+-#### Map tĩnh
+-
+-Goal mặc định ở **(−6,010 m, 2,993 m)**. Build và chạy D1 trong một terminal.
+-
+-```bash
+-cd ~/three-robot-rescue &&
+-source /opt/ros/humble/setup.bash &&
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF &&
+-source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 map2 goal
+-```
+-
+-Chọn một dòng cho mỗi lượt tiếp theo trong cùng terminal.
+-
+-```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 map2 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 map2 goal
+-```
+-
+-#### Map chỉ có nhóm nói chuyện
+-
+-Goal mặc định ở **(−4,0 m, 7,5 m)**. Khối dưới chạy độc lập từ terminal
+-mới. Nếu đã build hai package ở mục trên, có thể dán riêng dòng cuối
+-sau khi vào thư mục dự án.
+-
+-```bash
+-cd ~/three-robot-rescue &&
+-source /opt/ros/humble/setup.bash &&
+-colcon build --symlink-install \
+-  --base-paths social_navigation_planner social_navigation_sim \
+-  --packages-select social_navigation_planner social_navigation_sim \
+-  --cmake-args -DBUILD_TESTING=OFF &&
+-source install/setup.bash &&
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d1 map3 goal
+-```
+-
+-Chọn một dòng cho mỗi lượt tiếp theo.
+-
+-```bash
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d2 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d3 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d4 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d5 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d6 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d7 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d8 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d9 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d10 map3 goal
+-ROS_DOMAIN_ID=31 bash scripts/run_simulation.sh d11 map3 goal
+-```
+-
+-Có thể chọn `goal1` hoặc `goal2` ở tham số cuối. Khi so các bộ trên cùng
+-map, dùng cùng một mã goal cho tất cả lượt.
+-
+-#### Thuật toán và phạm vi triển khai
+-
+-| Mã | Bộ tìm đường | Phạm vi trong dự án | Nguồn |
+-|---|---|---|---|
+-| D1 | D* Lite | Baseline gia tăng trên lưới 8 hướng. | [Koenig và Likhachev](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) |
+-| D2 | Theta* | Basic Theta* nối các ô qua đoạn nhìn thẳng an toàn. | [Daniel và cộng sự](https://arxiv.org/abs/1401.3843) |
+-| D3 | AD* | Sửa chi phí gia tăng với OPEN, CLOSED và INCONS. Lần lượt giảm hệ số heuristic 2,5 → 1,5 → 1,0. | [Likhachev và cộng sự](https://www.annualmeeting.aaai.org/Papers/ICAPS/2005/ICAPS05-027.pdf) |
+-| D4 | Biến thể theo Anya | Tách khoảng trống theo hàng và tìm đường qua các ứng viên gần góc vật cản. Bảo đảm đường ngắn nhất của Anya gốc chưa áp dụng cho tập ứng viên này. | [Harabor và cộng sự](https://pathfinding.ai/pdf/hgoa-oaapip-16.pdf) |
+-| D5 | Biến thể theo Field D* | Lan truyền chi phí nội suy qua tam giác. Tính lại trường chi phí khi có truy vấn mới. | [Ferguson và Stentz](https://doi.org/10.1002/rob.20109) |
+-| D6 | Biến thể theo Incremental Phi* | Giữ cây đoạn nhìn thẳng hướng về đích, loại nhánh bị chặn và tái mở tìm kiếm. Dùng Basic Theta* với quy tắc tái sử dụng cây riêng. | [Nash và cộng sự](https://ijcai.org/proceedings/2009/303) |
+-| D7 | Jump Point Search | Nhảy qua ô trung gian với quy tắc cấm cắt góc và láng giềng bắt buộc. | [Harabor và Grastien](https://ojs.aaai.org/index.php/AAAI/article/download/7994/7853) |
+-| D8 | Multi-Heuristic A* | Dùng octile làm heuristic neo, kết hợp thêm khoảng cách Euclid và độ thoáng. | [Aine và cộng sự](https://doi.org/10.1177/0278364915594029) |
+-| D9 | SIPP | Tìm theo trạng thái ô và khoảng an toàn. Hai map dùng khoảng không giới hạn thời gian cho ô trống của snapshot. | [Phillips và Likhachev](https://www.cs.cmu.edu/afs/cs/Web/People/maxim/files/sipp_icra11.pdf) |
+-| D10 | Biến thể theo RRTˣ | Sửa chi phí trên đồ thị mẫu 2D giữ qua các lần lập lại đường. Số mẫu hữu hạn, seed 0. | [Otte và Frazzoli](https://doi.org/10.1177/0278364915594679) |
+-| D11 | Biến thể theo GCS | Tách vùng lồi chữ nhật, thử tối đa bốn hành lang và tối ưu vị trí qua biên chung. | [Marcucci và cộng sự](https://doi.org/10.1126/scirobotics.adf7843) |
+-
+-D9 trên hai map đo chi phí của mô hình khoảng an toàn trên bản đồ tĩnh.
+-Né 0 tiếp tục xử lý vật tiến vào tuyến khi xe chạy.
+-
+-Ngân sách tìm đường là 750 ms theo đồng hồ thực. Cả 11 chế độ cùng qua
+-bước nối điểm đầu–đích, rút gọn và kiểm khoảng hở trước khi đưa tuyến
+-vào bộ bám. Các phép thành lập đội hình, nối slot và phục hồi dùng logic
+-chung. Kết quả tìm đường có thể hết ngân sách hoặc bị bộ kiểm từ chối.
+-
+-Trong bản ghi, `scene.json` lưu mã bộ tìm đường. Các dòng
+-`kind=global_plan` trong `navigation.jsonl` lưu trạng thái, thời gian
+-tìm đường, thời gian ra tuyến đầu và chiều dài trước/sau kiểm tra.
+-Dữ liệu khoảng hở `planning_clearance_m` đo từ tâm xe trên tuyến tới ô
+-cấm trong planning map, giới hạn giá trị ghi ở 0,60 m.
+-Dùng `scope=leader` để đo lượt tìm chính và thống kê riêng
+-`scope=peer_detour`. Dòng `kind=route` cho biết tuyến được phát sau
+-các bước điều phối. Dùng `world_frames.jsonl` để đo thời gian tới goal,
+-quãng đường xe thực đi và tiếp xúc. **D0** sẽ được xây dựng sau khi đối
+-chiếu các số đo từ cả hai map với D1.
+-
+-Khi bàn giao kết quả, ghi mã D, map, goal và giới hạn thời gian mô phỏng
+-đã dùng. Giữ cùng điều kiện trong mỗi nhóm đối chứng. Chấm an toàn và
+-tỷ lệ tới goal trước, rồi so chiều dài tuyến, quãng đường thực đi, thời
+-gian ra tuyến, lập lại tuyến và khả năng bám đội hình. Ghi riêng thời
+-gian tính theo mili giây thực và thời gian tới đích theo giây mô phỏng.
+-Sau khi chọn cặp tốt nhất, dùng
+-[lệnh chạy lại tổ hợp Né và D](#chạy-lại-một-tổ-hợp-né-và-d) với cùng map
+-và goal để kiểm chứng kết quả khi dùng chung.
++Chạy từng mã D trên `map2` và `map3`, giữ cùng goal trong mỗi map.
++Ví dụ `bash scripts/run_simulation.sh d1 map2 goal`. D10 và D11 cần
++`python3-scipy`.
++
++Đối chiếu an toàn, tỷ lệ tới goal, chiều dài tuyến, quãng đường xe đi và
++thời gian lập lại đường. Xem `global_plan` và `route` trong
++`navigation.jsonl`, pose và tiếp xúc trong `world_frames.jsonl`.
++Dừng bằng `Ctrl+C` và dùng lệnh xem lại terminal in ra.
+ 
+ ## 3B. Lô 1 — Năm controller nghiên cứu vùng xã hội
+ 
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -19,6 +19,8 @@
+ Lệnh `neN-dN-mapX-goal` cho phép chạy lại một tổ hợp. Bản ghi lưu đủ hai
+ mã thuật toán. Ví dụ `ne7-d3-map3-goal2`. NK250 thêm mã `map1`–`map6`
+ cho các lệnh chạy và bảng tra trong README.
++NK251 đặt một khối build, hai ví dụ chạy và bảng chú thích ở
++[phần đầu README](README.md#tra-cứu-lệnh-né-d-map-và-goal), rút gọn mục 3A.
+ Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
+ từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
+ [Bàn giao NK248](docs/evidence/handoff/NK248_global_planner_benchmark.md)
+@@ -11880,3 +11882,13 @@
+   xác minh SHA-256 cho 1300 tệp trước khi sửa. Đã kiểm cú pháp, bảng mã
+   và patch. Chưa chạy build hoặc mô phỏng.
+   [Bàn giao](docs/evidence/handoff/NK250_map_cli_aliases.md).
++
++### NK251 — 30/11/2026 — Rút gọn hướng dẫn chạy
++
++- README mở đầu với một khối build, hai lệnh chạy mẫu và bảng chú thích
++  cú pháp, map, goal, mã Né và mã D. Mẫu lệnh dùng trực tiếp mã số map.
++  Mục 3A giữ lệnh chính và cách xem dữ liệu đối chứng dưới dạng ngắn.
++- Snapshot `backups/20261130_112130_572418_nk251_readme_quick_run_and_catalog`
++  đã xác minh SHA-256 cho 1302 tệp. Đã kiểm cú pháp các lệnh, mã trong bảng
++  và patch. Chưa chạy build hoặc mô phỏng.
++  [Bàn giao](docs/evidence/handoff/NK251_readme_quick_run_and_catalog.md).

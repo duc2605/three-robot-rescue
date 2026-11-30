@@ -1,3 +1,27 @@
+> Đối chiếu lượt17:31 và00:37 ghi nhận thời gian tới20cm tăng34,317s,
+> quan sát camera và đường né dài hơn. Lượt132,75s còn quét quanh goal.
+> Đây là so sánh hai lượt có bộ né/nguồn khác nhau, chưa là benchmark lặp.
+>
+> Nguồn mới ngày17/11/2026 bổ sung ưu tiên crop người xem và chờ đủ bằng
+> chứng trong thời hạn quan sát. Đã kiểm cú pháp, chưa kiểm chứng lượt mới.
+>
+> Nguồn sửa ngày17/11/2026 bổ sung tham chiếu chuyển động người, xác minh
+> departure và relay pose đồng bộ tới MPC. Đã kiểm cú pháp, chưa chạy lại.
+>
+> Kiểm toán lượt23:34 ngày16/11/2026 đã thấy nhận vùngTV, sau đó mất vùng
+> khi track người ngồi bị loại. Giới hạn duy trì vùng và scan–pose còn mở.
+>
+> Cập nhật ngày16/11/2026 bổ sung khớp profile 3D và sửa watchdog
+> camera từ bằng chứng lượt22:42. Đã kiểm cú pháp, chưa chạy lượt sau sửa.
+>
+> Cập nhật kỹ thuật ngày16/11/2026 có sửa số đo người và quan hệ TV khi
+> đổi bố trí cảnh. Đã kiểm cú pháp, chưa build/test/Gazebo cho bản sửa mới.
+> Xem mục “Số đo người và nhận diện TV khi đổi bố trí” cuối báo cáo.
+>
+> Trạng thái nguồn ngày 15/11/2026 đã khôi phục về bản vừa thêm RRT*.
+> Các mục cải tiến quan sát TV/chờ 3m sau mốc đó được giữ làm lịch sử.
+> Nguồn khôi phục đã đối chiếu SHA-256, chưa build hoặc kiểm thử lại.
+
 # Lệnh cập nhật dự án lên GitHub
 
 Dùng lại khối lệnh này sau mỗi lần sửa dự án. Đổi nội dung trong
@@ -8256,3 +8280,717 @@ nguồn đã triển khai, chưa xác nhận nguyên nhân duy nhất robot đ�
 Sinh lại asset street và kiểm tĩnh Python/XML/JSON/YAML/diff, regression
 đã bổ sung nhưng chưa chạy. Chưa compile/build/Gazebo, cần kiểm thực
 luồng xe đối diện, rẽ nhường, chuyển pha giải phóng và robot tiếp tục đi.
+
+## Phương án RRT* không gian–thời gian để đối chiếu né — 15/11/2026
+
+Bản trước có một bộ đề xuất đường né A* trên lưới không gian/thời gian.
+Bản sau thêm lựa chọn RRT* lấy mẫu liên tục(x,y,t), chọn cha và nối lại cây
+để giảm chi phí chiều dài cộng thời gian. Bản triển khai cục bộ dùng cây
+một chiều, lấy cảm hứng từ tìm kiếm không gian–thời gian; công trình ST-RRT*
+gốc dùng hai chiều. Đây là phương án thử nghiệm để đối chiếu thực nghiệm.
+
+Hai lựa chọn dùng cùng cảm biến, map xã hội, đội hình và MPC kiểm quỹ đạo,
+đích né0,56/0,72m làm tròn8cm, giới hạn0,8m/3s và ngân sách tìm đường15ms.
+RRT* có tham số seed, bản ghi lưu cấu hình, attempts, thời gian tính,
+nodes/rewires và nguồn lệnh thực tế để phân biệt đường planner/refuge/hướng
+dự phòng. MPC tự kiểm thời gian rollout, chưa bám arrival_times từ cây.
+
+Đã kiểm cấu trúc/cú pháp Python/shell/JS và tài liệu. Bổ sung test số học,
+chưa chạy test/build/Gazebo. Chưa có kết quả so sánh contact, thời gian về
+goal hoặc tải tính toán. Tìm kiếm giới hạn có thể không ra đường, lỗi dữ
+liệu cảm biến hoặc điều phối vẫn ảnh hưởng cảhai lựa chọn. Cần chạy cùng
+goal/thời điểm và nhiều lượt/seed để đánh giá.
+
+## Đối chiếu hành vi A* và RRT* qua hai bản ghi — 15/11/2026
+
+Bản so sánh trước dùng chung mô hình, MPC và lớp an toàn, nhưng chưa đánh
+giá khác biệt hàm mục tiêu, lượng tử thời gian và nhánh phát lệnh thực tế.
+Kiểm toán nguồn cho thấy A* dùng arrival+0,1*distance(start,node), còn RRT*
+dùng tổng chiều dài+0,15*arrival. Ởvmax0,28m/s, bước chéo lưới8cm của A*
+cần0,6s do làm tròn theo0,3s; RRT* lấy mẫu thời gian liên tục. Tiêu chí chọn
+đích được áp khác nhau sau nhánh connector thẳng. Đây là các khác biệt
+triển khai cần kiểm soát khi so riêng phương pháp tìm kiếm.
+
+| Quan sát | Lượt A* | Lượt RRT* |
+|---|---|---|
+| Giới hạn lệnh vận tốc | 0,28m/s | 0,28m/s |
+| Leader lần đầu vào vùng cách goal20cm, tính từ lúc gửi goal | 88,540s | 82,432s |
+| Thời gian đứng XY trước mốc20cm, tốc độ<0,01m/s | 11,60s | 6,65s |
+| Độ dài leader tới mốc20cm | 11,320m | 11,395m |
+| Sự kiện lệnh né lấy trực tiếp từ planner | 0 | 1, connector thẳng ởrobot2 |
+| Đường RRT* thành công qua cây / lần rewiring | Không áp dụng | 0 / 0 |
+| Khoảng cách anchor quét camera tới goal ởcuối lượt | 18,63cm | 1,16cm |
+
+Các quỹ đạo dự phòng vẫn chịu chi phí tới điểmplan.goal và chia sẻ ngân
+sách60ms với tìmđường. Vì thế ngay cảlệnh cósource sampled_rollout/refuge
+vẫn có thể chịu tác động gián tiếp từ kếtquả tìmđường. Phần quan sát dùng
+chung nhưng đóng băngXY tại anchor khi được chấp nhận ởkhoảngcách<=20cm.
+Lượt A* bắtđầu scan91,901s và chưa vào12cm khi kết thúc93,001s; lượtRRT*
+đã vào12cm85,601s rồi bắtđầu scan87,2s. Cảhai chưa scan_done ởcuốibảnghi.
+
+Hai lượt có cùng7hashmodule ghi nhận, scene chỉ khác escape_planner, nhưng
+goal lệch7,281cm, thời điểm gửi lệch0,392s và lịch camera/cảm biến khác.
+Không ghi contact robot ngoài nền trong dữ liệu saugoal. Chưa có benchmark
+lặp hoặc bằng chứng phần tối ưu cây RRT* làm xe nhanh hơn. Đã phân tích
+offline và kiểmJSON/diff, chưa chạy test/Gazebo mới hoặc sửa điều khiển.
+Số liệu và phương pháp tính nằm trong [minh chứng so sánh](docs/evidence/2026-11-15/astar_rrt_behavior_comparison.json).
+
+## Giới hạn quan sát chủ động quanh TV được ghi nhận — 15/11/2026
+
+Phiên mapđộng193552 có TVtrack từ8,414s nhưng tv_regions=0 trong0–87,012s.
+Tâm leader đi vào rectangleTVchuẩn43,801s, hai follower48,751/56,651s.
+Rectangle là mốc đánh giá đặt sẵn, chưa thành vùngcamera xácnhận trên
+planning map. Phát hiện nhãnTV được ghi nhớ trước, quay tìmviewers còn phụ
+thuộc bộlậplịch. Lầnnhìnđầu bịhủy vìcamera inference stale, cooldown chung
+30s, các lần sau chọninspect_obstacle. Mã gọi genericinspection trướcTV
+search và chặn thay nhiệm vụinspect_obstacleđangchạy, TVcandidatephảimới1,5s.
+Đây là giới hạn cơ chế xửlý yêu cầuquan sát được xácđịnh từ nguồn và log.
+
+Chưa triển khai sửa hànhvi trong lượt kiểm toán. Thiếu telemetry lýdo mỗi
+TVcandidate bịloại nên chưa thể quy mọi lần mất vùng cho một kiểmtra hình
+học cụthể. VùngTV vẫn yêu cầu bằngchứngmàn hình mặttrước, người hướngvào
+màn hình và ổnđịnh thời gian. Đã đọc log/ROSreadonly, kiểmJSON/diff, chưa
+chạy test hoặc môphỏng mới. [Minh chứng quan sát TV](docs/evidence/2026-11-15/tv_active_perception_193552.json).
+
+## Tiếp tục quan sát TV sau né với mốc đo 3m — 15/11/2026
+
+Bản trước có thể mất yêu cầu quan sát TV khi bị hủy hoặc bị cooldown của
+quan sát chung chặn. Né kết thúc khi dự báo hết nguy hiểm, chưa yêu cầu
+người đi ra ngoài 3m. Phạm vi xử lý LiDAR 2m chưa đủ đo mốc này.
+
+Bản sửa lưu nhiệm vụ TV và bước quan sát qua lần hủy, ưu tiên kiểm tra
+TV cùng tối đa 8 điểm camera/LiDAR lân cận. Khi có nguy cơ, né được ưu
+tiên. Sau khi hết nguy cơ tức thời, xe chờ số đo mới xác nhận từng vật
+đã né ở ngoài 3m tính từ tâm xe. Khi mọi xe đã kết thúc né, leader tiếp
+tục nhiệm vụ TV còn lưu trong phạm vi quan sát. Baseline A*/RRT* và hạ
+tầng các paper dùng cùng điều kiện giải phóng. Xử lý LiDAR dùng 3,5m
+để đo qua mốc 3m. Bản ghi lưu khoảng cách và tuổi số đo đang giữ xe.
+
+Đã bổ sung test nguồn về biên khoảng cách, mất dấu, nhiều đối tượng,
+checkpoint và ưu tiên TV. Kiểm cú pháp AST của 13 file Python sửa và
+kiểm tra diff đạt. Chưa chạy các test, build hoặc kiểm chứng Gazebo.
+Chưa có kết quả định lượng về va chạm, thời gian tới goal hay tải xử lý.
+
+Mất dấu lâu có thể giữ xe chờ vì chưa đo được người ra ngoài. Ghép vật
+theo hình học/chuyển động còn có thể nhầm khi gần nhau. Quan sát tiếp
+tục cần ảnh mới và khoảng hở an toàn. Xác nhận vùng TV vẫn cần bằng chứng
+mặt màn hình, hướng người và sự ổn định qua thời gian. Các điều kiện này
+cần được kiểm tra trên lượt chạy mới có ghi dữ liệu.
+
+## Phân biệt chuyển dịch và cử động tại chỗ trong điều kiện chờ 3m — 15/11/2026
+
+Bản trước giữ điều kiện chờ 3m cho mọi track từng gây nguy cơ, kể cả khi
+track đã được xác nhận cử động tại chỗ. Điều này có thể giữ xe chờ người
+đứng tại chỗ ra ngoài phạm vi dù họ không đi qua xe.
+
+Bản sửa chỉ khởi tạo chờ 3m cho vật có phân loại translating và số đo mới.
+Khi track đang chờ được xác nhận in_place, điều kiện này được giải phóng.
+Các track chưa rõ vẫn tham gia kiểm tra va chạm và né theo dự báo hiện có.
+Áp dụng qua helper chung của baseline và các paper. Bản ghi có thêm nhãn
+chuyển động của từng vật đang giữ xe chờ.
+
+Đã thêm test nguồn và kiểm cú pháp AST cùng diff. Chưa chạy test, build
+hoặc kiểm chứng Gazebo. Bản ghi 202137 còn cho thấy nhiều lượt quan sát
+TV bị hủy vì ảnh xử lý stale rồi thử lại sau khoảng 1s từ 39,7s trở đi.
+Lỗi lặp quan sát này còn mở. Phân loại cụm LiDAR và ghép đối tượng vẫn
+có thể sai, chưa có bằng chứng định lượng về thời gian tới goal sau sửa.
+
+## Giữ dữ liệu TV cố định — 15/11/2026
+
+Bản trước xóa TV và hình học sau object_memory. Bản sửa giữ dữ liệu TV
+đến reset, dùng timestamp người xem cho tuổi vùng tương tác. Đã kiểm
+cú pháp, chưa kiểm thử hành vi. Việc thiếu measured_screen và heading
+trong lượt 203703 còn là điểm chặn nhận diện cần sửa tiếp.
+
+## Bộ nhớ TV và nón hướng nhìn — 15/11/2026
+
+Bản trước hết hạn màn hình cố định và yêu cầu tia hướng giao chính xác
+với đoạn màn hình. Bản sửa giữ TV qua mất quan sát, dùng góc nhìn có
+sai số 12/20 độ cho đầu/thân và ghép bề mặt đo ở ảnh sau với TV đã biết.
+Đã bổ sung lý do từ chối trong bản ghi, kiểm cú pháp và diff đạt.
+Chưa chạy test hoặc Gazebo. Ghép bề mặt còn có nguy cơ nhầm vật lân cận,
+ngưỡng góc chưa hiệu chỉnh. Kiến trúc nhận diện mới toàn bộ chưa hoàn tất.
+
+## Thu lại hướng người xem thiếu bằng chứng — 16/11/2026
+
+Bản trước bỏ qua người đã có hướng dù hướng cũ hoặc thiếu mẫu, và lịch
+quan sát bị cooldown chung chặn. Bản sửa ưu tiên nhìn lại người trong3m
+có hình học phù hợp màn hình, giới hạn lặp theo lịch sử vị trí. Mẫu hướng
+được tích lũy qua ảnh khác timestamp có hướng nhất quán. Màn hình nhớ
+được dùng lại để tìm người xem. Kiểm cú pháp/diff đạt, chưa chạy test,
+build hoặc Gazebo. Khả năng thu được hướng mới còn cần kiểm chứng.
+
+## Giới hạn giữ vùng TV được ghi nhận — 16/11/2026
+
+Lượt144212 nhận vùng TV13,44s, mất15,838s khi viewer_a chuyển sang đi và
+người còn lại thiếu hướng, nhận lại22,434s rồi mất29,633s. Person9 đang
+ngồi có hướng ước lượng thay đổi khoảng31,4độ và bị đánh lệch màn hình,
+trong khi world pose gốc giữ nguyên. TVtrack vẫn còn và geometry đã đo.
+Mã hiện xóa vùng ngay khi một kết quả quan hệ bị coi là mâu thuẫn.
+Đây là giới hạn độ bền vùng đã xác nhận, cần bổ sung xác minh nhiều mẫu.
+Log thiếu full screen geometry để tách sai số hướng và biên màn hình.
+Đã phân tích bản ghi, chưa sửa hoặc chạy kiểm thử mới.
+[Minh chứng](docs/evidence/2026-11-16/tv_region_disappearance_144212.json).
+
+## Xác minh mâu thuẫn trước khi xóa vùng TV — 16/11/2026
+
+Bản trước xóa vùng đã xác nhận ngay khi một mẫu hướng người bị đánh
+lệch màn hình, như đoạn29,633s ở lượt144212. Bản sửa giữ vùng trong trạng
+thái chờ xác minh, yêu cầu ít nhất3 ảnh mới mâu thuẫn trong khoảng liên
+tục tối thiểu0,6s. Ảnh lặp không tăng mẫu, khoảng cách capture>1,5s bắt
+đầu lại và số đo cũ>=2s không tham gia xác nhận xóa. Một mẫu quan hệ phù
+hợp xóa bộ đếm. Người được theo dõi là đã rời vị trí vẫn được cập nhật.
+
+Bản ghi bổ sung trạng thái xác minh, bộ đếm và hình học mặt màn hình.
+Đã bổ sung test hồi quy và kiểm cú pháp AST4file/diff. Chưa chạy test,
+build hoặc Gazebo. Các ngưỡng là lựa chọn kỹ thuật chưa hiệu chỉnh qua
+benchmark. Sai hướng kéo dài vẫn có thể làm mất vùng, mất quan sát lâu
+vẫn chịu thời hạn bộ nhớ vùng. Cần đánh giá trên lượt mô phỏng mới.
+
+## Giữ vùng người xem tại chỗ khi hướng thân nhiễu — 16/11/2026
+
+Bản trước xác nhận xóa sau3mẫu mâu thuẫn kể cả hướng thân. Bản sửa theo
+dõi nguồn đầu/thân, yêu cầu xác minh đầu khi chỉ hướng thân lệch. Vùng
+đã xác nhận được duy trì từ số đo người mới<1s còn trong20cm quanh vị
+trí xác nhận. Nhiệm vụ camera nhìn lại cần bằng chứng đầu mới, người
+rời đi vẫn bỏ vùng tương ứng. Đã bổ sung test nguồn, kiểm AST5file/diff.
+Chưa chạy test hoặc Gazebo. Sai hướng đầu kéo dài và nhiễu vị trí còn
+cần đánh giá, các ngưỡng chưa được benchmark.
+
+## Giới hạn vùng nói chuyện phình rộng — 16/11/2026
+
+Bản trước ghép nhóm qua một chiều chú ý60độ và bao lồi thành phần liên
+thông, có thể nối người lân cận vào nhóm và phủ khoảng trống cạnh giường.
+Bản sửa yêu cầu chú ý tương hỗ45độ, dữ liệu mới dưới3s và3ảnh/0,6s.
+Vùng là hợp các đoạn giữa cặp xác nhận cộng margin hiện có. Thành viên
+mới cần đủ bằng chứng trước khi đóng góp vùng. Đã thêm test nguồn,
+kiểm cú pháp/diff đạt. Chưa chạy test hoặc Gazebo, chưa khẳng định qua khe.
+Ngưỡng chưa hiệu chỉnh, thiếu hướng có thể bỏ sót tương tác thực sự.
+
+## Đính chính điều kiện nhóm quá chặt — 16/11/2026
+
+Lượt164311 sau thay đổi ghép tương hỗ có confirmed_regions=0 ở69,211s,
+RViz chỉ nhận vùng người. Yêu cầu hai hướng mới đồng thời gây bỏ sót
+khi camera thiếu hướng hoặc quan sát lần lượt. Bản sửa chấp nhận một
+hướng đo về người kia trong45độ, mới<5s, hai vị trí<10s,3ảnh/0,6s.
+Vùng đoạn cặp có đệm hạn chế phủ khoảng trống giữa chuỗi người. Tạm mất
+hướng giữ vùng đã xác nhận tới thời hạn bằng chứng. Đã kiểm cú pháp/diff,
+chưa chạy test/Gazebo. Chú ý một chiều có thể sai, cần đánh giá lượt mới.
+
+## Vùng bao quanh khu tương tác nhóm — 16/11/2026
+
+Biểu diễn đoạn nối cặp hạn chế phình rộng nhưng chưa bao quanh khu
+nhóm như yêu cầu. Bản sửa gom các tương tác đã xác nhận thành nhóm
+đường kính<=2,5m, dựng bao lồi quanh vị trí người và khoảng trung tâm,
+cộng viền group_margin. Quan hệ nối tới người xa được tách thành vùng
+riêng. Bỏ vùng con khi nhóm lớn đã được xác nhận để tránh đường viền
+chồng bên trong. Đã cập nhật test nguồn, kiểm AST3file/diff đạt.
+Chưa thực thi test/Gazebo. Các bán kính0,15/0,30m là tham số ban đầu,
+nhóm thực lớn hơn ngưỡng có thể bị chia, cần kiểm hình dạng bản ghi mới.
+
+## Quan sát một lượt RRT đi qua khe — 16/11/2026
+
+Lượt17:14 đi qua cạnh giường từ56,401 đến74,201s, giữ hướng tới goal,
+không ghi lệnh né cục bộ leader trong40–75s. Đường cuối44,88s đi qua
+(-3,025;0,425),(-3,875;0,875). Leader vào20cm tại82,401s, bản ghi kết
+thúc83,151s còn16,67cm, chưa ghi đạt12cm hoặc hoàn tất scan.
+
+Lượt trước17:04 vòng giường dù7hash module đã ghi giống nhau. Goal lệch
+2,3cm, thời điểm chọn lệch0,674s và hình học nhận diện khác. Khoảng hở
+khe sát ngưỡng và đường cục bộ khác, chưa đủ dữ liệu quy duy nhất nguyên
+nhân đổi phía. Một lượt qua khe chưa chứng minh tính ổn định. Đã theo dõi
+ROS chỉ đọc và phân tích bản ghi, chưa sửa thuật toán hoặc chạy lượt mới.
+[Minh chứng](docs/evidence/2026-11-16/rrt_goal_171458/summary.json).
+
+## Số đo người và nhận diện TV khi đổi bố trí — 16/11/2026
+
+Bản trước có thể trả về hướng thân dù đã có hướng đầu đo được, chấp nhận
+vector một bên tai–mũi với độ tin cậy cao và lấy vị trí người từ bề mặt
+bbox. Hướng sai ổn định có thể không được nhìn lại, nhiệm vụ tìm màn hình
+có thể kết thúc khi chỉ xác nhận vùng nói chuyện. Các yếu tố này làm
+nhận diện phụ thuộc góc quan sát và thiếu dữ liệu để truy nguyên theo ảnh.
+
+Bản sửa ưu tiên hướng đầu đạt kiểm tra chất lượng, body fallback yêu cầu
+hai trục vai/hông phù hợp. Trường hợp chỉ một tai cần hai mắt để khử thành
+phần ngang, thiếu baseline được giữ ở mức chưa đủ tin cậy. Vị trí dùng
+midpoint vai khi đủ khớp và có kiểm hình học. Ngân sách suy luận body được
+luân phiên qua các người. Khi đổi nguồn đầu/thân, chuỗi ổn định bắt đầu
+lại. Camera nhìn lại người mới đo ở trước TV trong3m mà thiếu hướng hoặc
+body lệch, nhiệm vụ tìm màn hình cần bằng chứng vùng xem màn hình.
+
+Các phép xét quan hệ dùng vector tương đối, mặt trước và đoạn màn hình,
+độc lập tên người và tọa độ đặt sẵn. Bổ sung test nguồn cho đổi người,
+xoay/đối xứng/dịch cảnh, hình học RGB-D và các điều kiện camera xác minh.
+Bản ghi thêm số đo pixel/depth/keypoint/TF theo capture và trạng thái quan
+hệ ngay khi tập vùng TV thay đổi để đánh giá sai số từng thành phần.
+[Nguồn kiểm thử](social_navigation_sim/test/test_tv_geometry_invariance.py).
+
+Đã kiểm AST6module/2filetest và diff. Chưa thực thi test, build hoặc
+Gazebo. Chưa có bằng chứng độ chính xác tăng hoặc nhận đúng mọi map.
+Ngưỡng đầu/thân12/20độ và chất lượng0,65 cần hiệu chỉnh theo ảnh gán nhãn.
+Che khuất, thiếu landmark, jitter anchor và ghép nhầm người sát nhau
+còn là giới hạn. README mục4.4 có lệnh để người dùng chạy bộ test mới.
+
+## Khôi phục khả năng đo hướng mặt nghiêng và duy trì quan sát — 16/11/2026
+
+Lượt RRT22:42 kéo dài188,6s có mặt trước/đoạn TV trong bộ nhớ attention
+từ14,008s nhưng tv_regions luôn0. Bộ lọc trước yêu cầu hai mắt hoặc
+vai/hông đủ điều kiện đã loại17mẫu13–22s của người ngồi phải, dù nhiều
+ảnh đo được mũi–mắt–tai một bên. Quyết định siết profile ở lần sửa trước
+gây bỏ sót ở góc nhìn này. Camera còn hủy lúc15,601s vì tuổi thực3,116s
+vượt watchdog3s, trong khi tuổi mô phỏng chỉ0,827s.
+
+Bản sửa khớp similarity 3D có trọng số từ các landmark mặt RGB-D và
+mẫu mặt gần đúng, tính hướng đầu từ rotation thu được. Có kiểm hạng,
+scale0,6–1,6, RMS<=2,5cm và độ nghiêng<=45độ. Hướng profile có sai số
+cho phép20độ. Watchdog giữ giới hạn tuổi mô phỏng và thích nghi cửa sổ
+wall theo nhịp capture, tối đa15s. Directed inspection/focus giữ1,8s,
+nhiệm vụ xác minh hướng đang chạy được bảo vệ khỏi chuyển mục tiêu sớm.
+
+Đã thêm test nguồn cho số đo đúng lượt này, xoay/đối xứng profile,
+watchdog và thời gian giữ. Phân tích phép khớp trên capture13,778s cho
+hướng khoảng98độ, RMS khoảng6mm. Đây là tính lại số đo offline, chưa
+chứng minh hệ ROS nhận và giữ vùng TV sau sửa. Đã kiểm cú pháp/diff,
+chưa chạy pytest, build hoặc Gazebo. Mẫu mặt và ngưỡng fit cần hiệu chỉnh,
+landmark sai và che khuất vẫn có thể làm mất hướng. Minh chứng chứa
+diagnostic hủy và số đo gốc để đối chiếu lượt mới.
+[Minh chứng lượt22:42](docs/evidence/2026-11-16/nk216_tv_profile_224243/summary.json).
+
+## Nhận được vùngTV, còn lỗi duy trì và dừng vì cảm biến — 16/11/2026
+
+Phiên người dùng mở23:34 có vùngTV từ45,444s với hướng đầu đo phù hợp
+màn hình. Phiên trước22:42 có tv_regions=0 toàn lượt. Các lượt khác
+thời điểm và đường quan sát, chưa đủ để so sánh định lượng độ chính xác.
+
+Vùng mới mất73,029s trong khi root người ngồi phải giữ nguyên ở80mẫu
+70–74s. Điểm đo RGB-D chuyển từ thân thấp sang đầu, lệch32,5cm XY trong
+0,331s capture. Person8 biến khỏi bộ nhớ, TV vẫn nhớ hình học. Nhánh
+retire người được camera coi đang di chuyển có thể xóa ngay vùng đã
+xác nhận, dù trước đó hướng còn phù hợp. Bản ghi thiếu velocity camera
+tại frame xóa nên chưa định lượng chính xác điều kiện kích hoạt.
+
+Đoạn50–65s leader dịch ròng0,270m, có7,4s lệnh dừng thuộc các nhánh
+freshness/state/reference. Mẫu56,7s scan cũ0,409s vượt giới hạn0,300001s,
+scan mới bị loại vì thiếu pose tại capture. Đây là giới hạn đồng bộ
+dữ liệu cần xử lý tiếp. Camera cũng có các đoạn quan sát riêng.
+
+Đã phân tích phiên đang chạy, chưa sửa thuật toán hoặc mở phiên thử mới.
+Chưa có benchmark lặp, chưa kết luận nhận và duy trì vùngTV ổn định.
+[Minh chứng lượt23:34](docs/evidence/2026-11-16/nk217_current_stop_tv_loss/summary.json).
+
+## Ổn định theo dõi người xem và cung cấp pose đúng capture — 17/11/2026
+
+Bản trước dùng vị trí bề mặt thân/đầu trong một lịch vận tốc, có thể làm
+người ngồi bị coi đã đi. Retire còn xóa người gần nhất khi một track khác
+di chuyển. Mảng định vị robot phát theo tick điều phối, có header chung
+nhưng các pose thuộc thời điểm khác nhau, làm khó ghép scan tại capture.
+
+Bản sửa giữ raw RGB-D cho vật cản camera, bổ sung reference_p dùng cho
+motion và bộ nhớ tương tác. Đổi độ cao tham chiếu hơn0,20m dùng offset
+XY có cache4mục. Tham chiếu mới dùng vị trí/vận tốc đã đo để hiệu chỉnh
+rồi bắt đầu lại lịch vận tốc. Các tham chiếu đã hiệu chỉnh chia sẻ lịch
+khi crop đổi qua lại, giúp giữ khả năng nhận người đi. Viewer đã xác nhận chỉ bị
+retire do dịch chuyển khi cùng track/alias rời anchor>=0,40m, qua3capture
+trong tối thiểu0,60s. Có chờ0,80s sau hiệu chỉnh tham chiếu mới và reset khi quay
+lại. Người đi ngang giữ track riêng. Debug ghi chuyển động và event xóa.
+
+Coordinator relay định vị khi có mẫu mới, giới hạn25Hz theo nguồn, nội
+suy cả3pose về cùng timestamp. MPC có queue10pose và tiếp tục retry scan
+chờ khi có pose đúng thời điểm. Timestamp lặp/cũ bị loại, clock reset
+có xử lý. Điều kiện tuổi scan/state cho dùng lệnh là<=0,300001s.
+
+Đã thêm test nguồn cho thân–đầu, chuyển động thật, xoay/đối xứng, người
+đi ngang, nhiều capture xác minh và nhịp scan5,5Hz/pose25Hz. Kiểm AST và
+diff đạt. Chưa chạy test, build hoặc kiểm chứng Gazebo, chưa có bằng chứng
+định lượng tăng độ ổn định hoặc giảm thời gian dừng. Ngưỡng tham chiếu,
+offset và departure cần hiệu chỉnh khi đổi tư thế, mất dấu hoặc ghép
+người sát nhau. Localization/executor chậm vẫn có thể làm xe dừng đúng
+nhánh an toàn. Bộ lệnh tự test nằm trong README mục4.5.
+
+## Ưu tiên thu mẫu người xem và kết thúc quan sát theo bằng chứng — 17/11/2026
+
+Lượt00:15 có màn hình đo và hướng người xem phù hợp, nhưng chỉ tích lũy
+hai mẫu heading hợp lệ ở16,766/18,095s. Camera kết thúc20,608s trước khi
+đủ ba capture cần để xác nhận. Lịch pose luân phiên và bbox đầu/toàn
+thân trùng làm người đang được xác minh không có slot xử lý ưu tiên.
+
+Bản sửa ghép điểm yêu cầu với bbox đo bằng RGB-D/TF trong0,75m, ưu tiên
+toàn thân khi chứa crop đầu cùng người và dành một slot pose cho mục tiêu
+đang xác minh. Yêu cầu viewer TV mang cờ require_evidence, giữ góc nhìn
+tới lệnh hoàn tất theo bằng chứng hoặc hết deadline8giây mô phỏng.
+Cờ được truyền qua lớp camera chung của baseline và paper. Ngưỡng xác
+nhận vẫn cần3capture khác timestamp trong tối thiểu0,6s.
+
+Đã bổ sung test nguồn cho crop ưu tiên, giới hạn số crop, hướng có hai/
+ba mẫu, nhiệm vụ chờ bằng chứng và timeout hữu hạn. Kiểm AST/diff đạt,
+chưa thực thi test, build hoặc chạy Gazebo. Thiếu landmark đạt chất lượng,
+che khuất và ghép bbox sai vẫn có thể làm nhiệm vụ hết hạn. Các gate chọn
+crop cần hiệu chỉnh theo ảnh, chưa có số liệu giảm thời gian nhận vùng.
+[Minh chứng trước sửa](docs/evidence/2026-11-17/nk219_tv_two_captures_001542/summary.json).
+
+## Giới hạn thời gian di chuyển sau các lần sửa nhận diện — 17/11/2026
+
+Đối chiếu lượt Astar17:31 ngày16/11 và RRT00:37 ngày17/11, tính từ lúc
+chọn goal đến lần đầu cách20cm, thời gian tăng78,761→113,078s. Lượt mới
+vào20cm ở117,301s rồi fullscan từ117,601s đến cuối132,751s, chưa ghi
+vào12cm. Lượt cũ vào12cm82,201s. Thời lượng tên bản ghi chứa phần quan
+sát cuối, cần đánh giá cùng tiêu chí tới goal.
+
+Đường thực tế tới20cm xấp xỉ5Hz tăng11,199→12,960m. Thời gian dịch XY
+dưới0,02m/s tăng12,4→30,6s. Quan sát camera trước20cm tăng5,771→21,699s.
+Các điều chỉnh quan sát đã tăng thời gian đứng trong lượt này. Đích né
+sampled_rollout ở24,7s đưa xe về(2,972;-1,711) từ(2,408;-2,275), sau đó
+đi phía sauTV. Lượt trước đi phía trước ghế. RRT direct search tại tick
+đó5,48ms, lệnh thực được chọn từ fallback, nên cần xem cả chọn lệnh và
+khôi phục đường sau né khi phân tích hiệu quả.
+
+Các lượt còn có dừng do dữ liệu hết hạn, diagnostic không phủ toàn thời
+gian. Goal lệch8,3cm, thời điểm chọn và localplanner khác nhau. Kết quả
+chưa tách được tác động riêng từng sửa hoặc chứng minh A*/RRT tốt hơn.
+Đây là hạn chế hiệu quả vận hành được ghi nhận từ hai lượt người dùng
+mở, chưa có bản sửa mới hoặc benchmark lặp trong tác vụ đối chiếu.
+[Minh chứng so sánh](docs/evidence/2026-11-17/nk220_1731_vs_132s/summary.json).
+
+## Đối chiếu khả năng tiếp cận hai khu vực goal — 17/11/2026
+
+Bốn lượt trong ảnh người dùng cho thấy giới hạn tiếp cận goal thay đổi giữa
+hai nhóm nguồn. Ở khu vực trên, cả Astar và RRT từng vào12cm. Ở khu vực dưới,
+cả hai chưa có mẫu vào12cm, sai số cuối lần lượt18,15cm và19,84cm. Trong từng
+cặp, RRT vào20cm sớm hơn14,086s và31,689s. Quãng đường thực tế tới20cm của
+Astar/RRT tương ứng11,752/11,298m ở trên và13,448/12,960m ở dưới.
+
+Đã đối chiếu controller có SHA256 trùng fingerprint hai nhóm. Bản sau có
+camera freshness theo tỷ lệ thời gian, truyền yêu cầu đủ bằng chứng quan sát,
+và relay pose đồng bộ timestamp tối đa25Hz với queue10. Các sửa hướng tới
+ổn định quan sát và ghép scan, còn lượt đo phía dưới ghi nhận thời gian tiếp
+cận dài hơn. Goal trong mỗi cặp lệch18,99cm/9,77cm, hai khu vực và diễn biến
+vật động khác nhau. Toàn bộ nguồn perception chưa được fingerprint, cần
+benchmark lặp cùng điều kiện để tách tác động riêng từng sửa.
+
+Báo cáo Word có3bảng, số đo robot3 từ pose Gazebo, vùng đánh giá chung bán
+kính1m quanh trung điểm hai goal. RMSE cuối dùng26mẫu trong5giây cuối mỗi
+lượt. [Số liệu và phương pháp](docs/evidence/2026-11-17/nk221_word_goal_comparison/metrics.json).
+
+## Xuất video bản đồ2D phục vụ đối chiếu — 17/11/2026
+
+Viewer trước có ảnh PNG và các video cửa sổ mô phỏng, việc chia sẻ đoạn
+chuyển động trên bản đồ2D cần thêm cách lưu thành video. Bản cập nhật bổ
+sung nút xuất trực tiếp canvas, gồm đường xe/người, goal và lớp xã hội
+đang hiển thị. Dùng tốc độ phát đã chọn, tự kết thúc ở mẫu cuối đã tải
+hoặc lưu sớm bằng nút Dừng và lưu. Xuất MP4 khi encoder trình duyệt hỗ
+trợ, dùng WebM khi khả dụng. Tạm dừng khi tab ẩn và khóa thao tác đổi
+phiên/tua nhằm giữ đoạn xuất nhất quán.
+
+Đã kiểm cú phápJS và cấu trúc file. Đã tạo đoạn đánh giá108giây từ lượt
+Astar08h04, có2160pose với mẫu cuối107,951s và các luồng dữ liệu tương
+ứng. Video cửa sổ/camera của đoạn cắt được kiểm metadata bằng ffprobe.
+Chưa kiểm thử MediaRecorder và tải file trong trình duyệt, chất lượng
+mã hóa/tốc độ xuất thực tế còn phụ thuộc browser. Tác vụ này bổ sung
+công cụ đánh giá, chưa có số liệu cải tiến điều hướng của robot.
+
+## Hình học tương tác nhóm và kích hoạt vùng TV theo chiếm chỗ — 17/11/2026
+
+Bản trước dựng bao nhóm từ vòng0,15m quanh người và vòng0,30m ở trung tâm,
+đồng thời giới hạn đường kính khi gộp nhóm. TV được bảo vệ theo từng hành
+lang riêng. Bản sửa fit tâm chung từ vị trí/hướng người và bao vị trí các
+thành viên cùng tâm đó. Nhóm có tâm chung có thể rộng hơn2,5m, cổng2,5m vẫn
+là giới hạn ghép cặp ứng viên. Đây là chuyển thể hình học của F-formation,
+các khoảng đệm và ngưỡng đo cần hiệu chỉnh. [Cơ sở F-formation](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0123783).
+
+Theo quyết định mới của người dùng, vùng TV kích hoạt bằng người ở trước
+mặt màn hình đã đo, khoảng cách người–TV0,4–4,5m, từ lượt RGB-D hợp lệ đầu.
+Màn hình và pháp tuyến cần bằng chứng camera. Hướng đầu dùng cho nhóm nói
+chuyện, còn quy tắc TV này suy khu hoạt động từ chiếm chỗ. Những người cùng
+TV tạo vùng bao chung, bộ nhớ từng người độc lập giúp dựng lại vùng khi
+một người rời đi. Map và marker dùng cùng hình học. Đệm nhóm/TV ở launch
+là0,45/0,40m. [Cơ sở không gian tương tác người–vật](https://publications.aston.ac.uk/id/eprint/40987/1/Socially_accepted_path_planning_for_autonomous_robot_navigation_based_on_social_interaction_spaces.pdf).
+
+Trước đây kết quả TV phát sau head/body inference và cần chuỗi hướng mới.
+Bản sửa có queue TV sớm sau YOLO, executor xử lý RGB-D/TF ở timestamp gốc
+trong lúc worker tiếp tục ước lượng pose. Quy tắc chiếm chỗ gỡ thời gian
+đợi xác minh hướng. Người vẫn cần định vị camera hợp lệ. Chưa có số liệu
+đo độ trễ hoặc kết quả Gazebo sau sửa.
+
+Đã thêm/chỉnh test nguồn cho capture đầu không hướng, người sau/xa TV,
+quay đầu, rời vùng, nhiều người, nhóm rộng và biến đổi tọa độ. Kiểm AST và
+diff đạt, chưa pytest/build/Gazebo. Giới hạn còn gồm sai số vị trí/hướng,
+che khuất, TTL khi mất dấu, độ trễ YOLO/pose và cổng ghép cặp. Cần kiểm các
+lượt mới và benchmark trước khi kết luận mức cải tiến nhận vùng/điều hướng.
+
+## Ba kịch bản tách riêng để đánh giá điều hướng — 17/11/2026
+
+Các map trước kết hợp người đi, nhóm đứng và đồ đạc, việc đối chiếu từng
+loại tình huống cần thêm môi trường riêng. Bản cập nhật thêm ba map20×20m,
+raster5cm. Map walkers có4người đi liên tục trên các vòng riêng0,4–0,7m/s.
+Map conversations có3nhóm gồm7người với hoạt ảnh trò chuyện tại chỗ.
+Map corridor có một hành lang thông thủy2,4×17,4m, người đi hai chiều
+luân phiên xuất hiện mỗi10giây mô phỏng với tốc độ0,6m/s.
+
+Plugin chuyển động và sampler chú giải hỗ trợ độ trễ xuất hiện riêng,
+mặc định0 cho kịch bản cũ. Mỗi người trong hành lang đi27giây, chu kỳ40giây,
+bốn độ trễ0/10/20/30giây duy trì lịch xuất hiện. Các map dùng cùng cảm biến,
+camera, backend baseline A*/RRT* và có lựa chọn Paper1–8 qua launch chung.
+Chú giải nhóm là dữ liệu bố trí để đánh giá, perception tiếp tục chạy qua
+cảm biến. Map occupancy mới chứa tường cố định, người được đọc khi chạy.
+
+Đã sinh ba bộ SDF/PGM/YAML/manifest/bridge và kiểm cấu trúc XML/JSON/YAML,
+kích thước ảnh, tham chiếu world/topic/collision, AST6file Python, hai đoạn
+Python trong runner và cú pháp hai script shell. Diff không có lỗi khoảng
+trắng. SHA-256 của15tệp tài nguyên ba map cũ khớp trước/sau sinh map mới.
+Đã thêm nguồn test cho lịch10giây, delay mặc định, hướng/tốc độ tuyến vòng,
+occupancy và spawn trong hành lang. Chưa thực thi pytest, build plugin C++
+hoặc Gazebo. Khả năng né/đội hình/nhận vùng trên ba map mới cần kiểm chứng
+bằng các lượt chạy. Người đi dùng mesh đứng hiện có, hoạt ảnh bước chân
+còn thiếu. [Lệnh tự chạy](README.md#3a-ba-map-bổ-sung).
+
+## Quan sát điểm loại dữ liệu RGB-D — 29/11/2026
+
+Thông báo TF trước thiếu nguyên nhân cụ thể. Bổ sung exception TF, số người
+2D/map, tọa độ optical/map và thông tin ghép ảnh. Build thành công hai package.
+Một lượt45giây thực ghi nhận3người2D bị loại ở đầu phiên do TF chưa nối hoặc
+thiếu lịch sử. Tại capture3,154s cả3người có tọa độmap. Chưa đo sai số so với
+pose thực và chưa xác nhận giải quyết mọi lỗi nhận diện. Minh chứng tại
+[summary](docs/evidence/2026-11-29/camera_pipeline_once/summary.json).
+
+## Bộ đo offline dùng chung cho đối chiếu điều hướng xã hội — 29/11/2026
+
+Trước đây replay cung cấp dữ liệu quan sát theo thời gian và công cụ chẩn
+đoán từng sự kiện. Bước này thêm phép đo thống nhất theo từng robot và goal
+để so lượt chạy bằng dữ liệu Gazebo đã ghi. Báo cáo JSON gồm số lần, thời
+gian và tỷ lệ xâm phạm vùng cá nhân/vùng trò chuyện, khoảng cách tâm
+người–robot tối thiểu, chiều dài quỹ đạo, thời gian chuyển động và tỷ lệ
+hoàn thành goal quan sát được của leader. Phương pháp tham khảo cách tách
+các yêu cầu xã hội trong [bài tổng quan sp30](https://pmc.ncbi.nlm.nih.gov/articles/PMC11086376/).
+
+Nguồn vùng có thể là marker camera hoặc vùng tham chiếu lưu trong cảnh.
+Tỷ lệ thời gian dựa trên khoảng có dữ liệu và báo rõ độ phủ. Các ca số học
+và fixture bản ghi đạt 6/6. Chưa chấm bản ghi thật hoặc benchmark. Các vùng
+là xấp xỉ dùng để đánh giá. Khoảng cách nhỏ nhất lấy giữa tâm tại mẫu,
+còn tỷ lệ goal đo việc vào vùng dung sai theo pose leader đã ghi.
+
+## Lô 1 controller điều hướng xã hội cho ba robot omni — 29/11/2026
+
+Danh mục và bộ đo ở bước trước giúp định nghĩa cách đối chiếu. Bước này
+thêm năm policy có thể chọn qua runner. sp01 dùng A* có chi phí proxemics
+và đổi cách chọn vận tốc theo quan sát người. sp02 chọn chung ba vận tốc
+khả thi quanh biên vùng nhóm do perception tạo. sp04 đưa kernel bất đối
+xứng theo chuyển động người vào chi phí. sp07 cài ORCA với phân bổ trách
+nhiệm theo loại tác tử. sp08 dùng tổng lực SFM và nén cụm LiDAR theo góc.
+Danh mục ghi phương trình và lựa chọn đã chuyển thể cho xe omni.
+
+Cả năm sử dụng cùng map xã hội và ghi dữ liệu tương thích với bộ đo #30.
+Có 21 ca pytest đạt, gồm tránh hướng cắt nhau trong ca số học, kiểm biên
+nhóm/vùng cá nhân, chi phí hướng, ghi tên bản và thước đo offline. Chưa xác
+nhận khi chạy Gazebo, chưa có số liệu so hiệu quả giữa controller. Chân trời
+hữu hạn, dữ liệu thiếu, biên vùng camera và giả thiết vận tốc không đổi
+giới hạn điều có thể suy từ các ca hiện tại.
+
+### Bổ sung điều khiển đồng hành, điều phối qua lối hẹp và DS-RNN
+
+Lô đầu có năm controller tham chiếu và bộ đo offline. Lô này bổ sung ba
+cách quyết định cho đội omni. `sp09` chọn vị trí đồng hành với người đi cùng
+hướng. `sp23` dùng quy tắc đi bên phải và khoảng hở dự đoán. `sp25` điều
+phối thứ tự qua lối hẹp với trạng thái ý kiến cập nhật theo thời gian.
+
+`sp17` bổ sung đối chứng dùng checkpoint holonomic DS-RNN của tác giả.
+Ba robot suy luận riêng và dùng chung biên bản đồ, vùng xã hội và kiểm
+tra an toàn. Mục tiêu cục bộ từ A* và giới hạn vận tốc là phần chuyển đổi
+của dự án omni. Bản ghi gắn revision và SHA-256 của checkpoint.
+
+30 ca kiểm tra số học, suy luận và metrics đạt. Bộ kiểm thử có cả hồi quy
+Paper1–8 đạt 99 ca sau khi source ROS Humble. Đối chiếu DS-RNN với mã
+tác giả qua ba bước trên ba đầu vào cho sai số tuyệt đối lớn nhất
+`5,66 × 10⁻⁷` ở đầu ra trước giới hạn tốc độ. Cần kiểm chứng trong Gazebo
+và chạy lặp cùng goal để so thời gian đến đích, quãng đường và xâm phạm
+vùng xã hội. [Minh chứng và giới hạn](docs/evidence/handoff/NK233_social_papers_followup.md).
+
+### Thêm đối chứng quy tắc xã hội, SARL và dự báo quỹ đạo GST
+
+Lô trước có suy luận DS-RNN từ vị trí người quan sát hiện tại. Lô này
+bổ sung ba backend để đối chiếu dưới cùng cấu hình omni và cảm biến.
+`sp15` áp quy tắc đi phải khi ngược chiều, vượt trái và nhường khi giao
+cắt. `sp16` chọn lệnh theo hàm giá trị dùng attention giữa các láng
+giềng, với checkpoint SARL do RAISE-Lab huấn luyện lại. `sp18` thêm dự
+báo GST từ lịch sử camera vào policy AttnGraph, giữ bộ nhớ riêng từng
+robot. Kho CADRL gốc thiếu model và giấy phép nên `sp14` chỉ có phần
+chuyển đổi đặc trưng và chọn action đã kiểm offline.
+
+113 ca pytest đạt. Offline, đối chiếu với triển khai nguồn cho chênh
+lệch tuyệt đối tối đa `2.38e-07` ở giá trị SARL và `1.43e-06` ở đầu ra
+AttnGraph. Cần chạy Gazebo trên cùng map, goal và điều kiện ban đầu để
+đo thời gian, khoảng hở và tỷ lệ hoàn thành bằng bộ đo #30.
+[Minh chứng và giới hạn](docs/evidence/handoff/NK234_rl_adapters_batch3.md).
+
+### Thêm đối chứng HEIGHT dùng LiDAR và RL-RVO theo hình nón vận tốc
+
+Lô trước có policy nhận vị trí người và dự báo từ camera. Lô này thêm hai
+đối chứng dùng checkpoint tác giả. HEIGHT gom LiDAR thành 180 góc và dùng
+vị trí người để chọn một trong chín lệnh thay đổi tốc độ tịnh tiến và góc.
+RL-RVO biểu diễn xe, người và cụm LiDAR bằng hình nón vận tốc, sau đó chọn
+lệnh XY từ mạng biGRU. Hai adapter dùng chung guard vật lý và vùng xã hội.
+
+Đã xác minh checkpoint, cấu hình và cấu trúc tensor. Cần kiểm thử
+inference, mô phỏng và so độ trễ, va chạm, thời gian hoàn thành với
+baseline trước khi kết luận về hiệu quả.
+[Minh chứng và giới hạn](docs/evidence/handoff/NK235_prune_and_extend_social_papers.md).
+
+### Kiểm chứng offline HEIGHT và RL-RVO với checkpoint gốc
+
+Lô trước xác minh dạng tensor của hai checkpoint. Lần này chạy ca
+inference dùng checkpoint tác giả cho HEIGHT và RL-RVO. Cả hai trả lệnh
+XY hữu hạn đúng kích thước cho ba robot và giữ giới hạn vận tốc cấu hình
+trong tình huống kiểm tra. Bộ hồi quy SP được yêu cầu đạt 32 ca và không
+bỏ qua ca nào khi có model, gồm các ca DS-RNN, lớp quyết định và bộ đo.
+
+Kết quả xác nhận đường suy luận offline và giới hạn lệnh trong test. Còn
+cần đo va chạm, độ trễ và hiệu quả di chuyển qua bản ghi Gazebo trên cùng
+map và goal. [Minh chứng](docs/evidence/handoff/NK236_lot5_resolve_pending.md).
+
+
+### Đối chứng các quyết định né dưới cùng bộ điều khiển
+
+Bản trước có A* và RRT* trong MPC baseline, còn các controller Paper/SP
+đổi đồng thời nhiều phần điều hướng. Bản sau thêm Né 3–12 chỉ ở nhánh
+đề xuất đường né. Khác biệt có thể kiểm gồm dùng khoảng thời gian trống,
+tìm từ hai phía, chọn hướng vòng, giới hạn gia tốc, dự báo nhóm và nhiều
+kịch bản chuyển động, kiểm tra vận tốc bằng hàm rào cản, xử lý lịch xung
+đột và đánh giá đoạn nối về đội hình. Hai bộ tìm đường cũ là đối chứng.
+
+Kịch bản chuẩn dùng cùng hành lang, goal (3,50 m, 7,00 m) gửi vào giây
+20 mô phỏng, cùng cảm biến, D* Lite, đội hình và MPC. Các bản chuyển
+thể được mô tả trong README mục 3A.4. Kiểm tĩnh xác nhận lựa chọn chế độ,
+cú pháp và ô map tại goal. Khả năng né, thời gian hồi đội hình và hiệu
+quả dưới ngân sách tính còn cần kiểm chứng qua ghi mô phỏng. Khi phân
+tích, cần tính riêng lượt MPC dùng phương án dự phòng.
+[Minh chứng bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
+
+
+### Đồng bộ thời điểm bắt đầu mô phỏng và nhiệm vụ
+
+NK237 bắt đầu chạy kịch bản trước rồi mới giao goal ở giây mô phỏng 20.
+NK238 bổ sung cách chạy bắt đầu từ thao tác chọn goal. Gazebo giữ trạng
+thái tạm dừng trong thời gian thao tác. Goal đầu tiên tiếp tục mô phỏng
+và được chuyển tới điều hướng, sau đó các bộ điều khiển bánh xe được
+kích hoạt theo đồng hồ mô phỏng. Cùng cách khởi động giúp đối chiếu
+thời điểm xuất phát của người đi bộ giữa các lần chọn goal thủ công.
+
+Kiểm tĩnh đã đối chiếu cấu hình launch, topic, dịch vụ và cú pháp.
+Còn cần xác minh trên Gazebo việc giữ thời gian mô phỏng khi chờ,
+giao goal đầu tiên, kích hoạt bánh xe và thời điểm các xe chuyển động.
+[Xem bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
+
+NK239 đưa thời điểm giao goal tự động từ giây mô phỏng 20 về giây 10.
+Đích dùng tâm vùng so sánh phía trên của NK221 (-6,010 m, 2,993 m) trên
+map động, để A* và RRT* có cùng đích. Kiểm tĩnh xác nhận ô đích trống,
+node gửi goal và bản ghi đọc chung mốc. Còn cần đối chiếu thời điểm
+nhận goal trên Gazebo. [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
+
+NK240 bổ sung hai vị trí đối chứng map động theo ảnh RViz. Cả ba lựa
+chọn kể cả đích cũ dùng mốc 1 s trong workspace lúc bắt đầu tác vụ.
+Node và metadata dùng chung tọa độ theo tên lựa chọn. Kiểm tĩnh cho
+thấy cả ba đích nằm ở vùng trống. Còn cần kiểm thời điểm nhận goal
+thực tế trong từng lượt. [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+
+### Tuyến chuẩn cố định để đối chiếu điều hướng và né
+
+Trước đây mỗi lượt Né dùng đường do D* Lite lập trong phiên, nên đường
+tham chiếu có thể thay đổi theo bản đồ cảm biến. Bản mới có tuyến chuẩn
+tính một lần cho mỗi cặp map–goal trên lưới 8 hướng, với khoảng hở tâm
+xe 18 cm quanh vật cản và vùng xã hội đặt sẵn. Map động và map chỉ có
+người đi bộ có thể cấp trực tiếp tuyến chuẩn cho ba MPC và đội hình
+hàng dọc để đối chiếu Né. Map tĩnh và map chỉ có nhóm nói chuyện chạy
+D* Lite và đội hình hiện hành, đồng thời ghi lại cùng tuyến chuẩn để
+xem chênh lệch với đường đã lập và quãng đường đo được.
+
+Đã kiểm tra hình học tám tuyến và tám đoạn nhập tuyến trên bốn bản đồ
+theo cấu hình xuất phát hiện tại. Kết quả kiểm này đánh giá đường tham
+chiếu. Còn cần chạy Gazebo để đo độ bám, thời gian đến đích, các lần xe
+lệch tuyến khi né và khả năng nhập lại tuyến.
+[Hình đối chiếu](docs/evidence/2026-11-29/fixed_escape_routes_preview.png) ·
+[Bàn giao](docs/evidence/handoff/NK243_fixed_escape_benchmark_routes.md).
+
+### Mở rộng kịch bản nói chuyện và người đi bộ
+
+Map nói chuyện tăng từ ba lên sáu nhóm để thử lập đường trong nhiều bố
+trí vùng hơn. Map người đi bộ tăng từ bốn lên tám vòng di chuyển để
+tăng số nơi người có thể cắt qua đường robot. Mỗi map thêm hai goal,
+cho phép thử các hướng đi khác nhau trong cùng môi trường. Đã kiểm hình
+học tuyến chuẩn cho cả 12 cặp map–goal. Chưa đo hiệu quả trên Gazebo của
+hai cảnh vừa mở rộng.
+
+Trên bản ghi trước khi mở rộng, đường D* Lite đầu tiên của lượt Né 12
+dài 10,84 m và cắt hai vùng đặt sẵn. Tuyến chuẩn cùng điểm đầu–đích dài
+15,22 m khi khóa các vùng đó. So sánh chiều dài cần ghi rõ đường nào
+được kiểm trên bản đồ và tập vùng nào.
+[Hình minh họa](docs/evidence/2026-11-29/benchmark_maps_nk244.png) ·
+[Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
+
+### Vùng bảo vệ người nằm quanh giường
+
+Vùng chữ nhật đặt sẵn 2,40 × 1,30 m làm khe cạnh giường hẹp hơn hình
+học vật cản. Bản mới dùng kích thước khung 2,15 × 0,95 m cho tuyến chuẩn
+và đặt đáy collision của thân nằm sát mặt nệm. Khi camera xác nhận tư
+thế và có bằng chứng mặt đỡ, vùng người nằm dùng bao điểm khớp RGB-D
+và đệm sai số 10 cm. Robot còn phải giữ khoảng hở vật lý 18 cm. Vùng trò
+chuyện dựa vào hình học tương tác quanh hướng chung, theo F-formation.
+Đường bao quanh thân nằm thuộc phần bảo vệ cơ thể. [Setti và cộng sự](https://doi.org/10.1371/journal.pone.0123783).
+
+Tuyến chuẩn tới goal trên map động đổi từ 15,22 m còn 11,85 m sau khi
+tính lại. Kiểm tra hình học cho thấy tuyến có thể đi qua khe ở cạnh
+giường. Còn cần chạy Gazebo để kiểm tỷ lệ camera nhận được tư thế, độ
+ổn định của vùng trên mặt đỡ và khoảng hở khi xe bám tuyến thật.
+[Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+
+### Né 0 — Lấy mẫu theo gia tốc, dự báo và nối lại tuyến
+
+Né 7 xét khả năng đổi vận tốc, Né 9 kiểm tra các hướng đi có thể xảy ra
+và Né 12 tìm cách nhập lại tuyến. Né 0 dùng ba ý này trong một lần chọn
+điểm né. Phương án tăng tốc, phanh rồi chờ 0,6 s. Với tối đa hai track
+có nguy cơ đến sớm nhất, bộ né kiểm tra năm biến thể hướng hoặc tốc độ
+trên từng đoạn. Bán kính của robot và track được trừ khỏi khoảng cách
+tâm nhỏ nhất trong cùng khoảng thời gian.
+
+Với điểm trú `q` và đoạn tham chiếu phía trước `Γ`, ứng viên đã qua
+kiểm tra được xếp theo `T_né + d(q, Γ)/v_max + 0,1·P_hướng`.
+`d(q, Γ)/v_max` là ước lượng cận dưới của thời gian di chuyển về tuyến
+khi có thể đi thẳng. Khoảng hở giữa các quỹ đạo được dùng để phân hạng
+khi điểm số bằng nhau. Sau đó MPC kiểm tra lại quỹ đạo điều khiển do
+ứng viên Né 0 dẫn hướng và vẫn xử lý các phương án dự phòng chung.
+
+Đã kiểm cú pháp và patch. Chưa đo thời gian tới goal, thời gian thực
+tế để nhập lại tuyến hay số lần va chạm. Có thể đối chiếu các chỉ số
+này qua cùng tuyến cố định, cùng goal và nguồn lệnh `planner` trong
+bản ghi. [Bàn giao](docs/evidence/handoff/NK246_ne0_acceleration_robust_rejoin.md).
+
+### Đối chứng bộ lập đường toàn cục trên hai map tĩnh
+
+Các lượt đối chứng né trước đây giữ nguyên D* Lite. Bản mới cho phép
+chọn bộ lập đường của leader từ D1 đến D11. Phép thử giữ cùng bộ bám
+MPC, đội hình, Né 0, cảm biến và quy tắc tạo vùng xã hội. Tuyến đi qua
+kiểm bước nối điểm đầu–đích, rút gọn và khoảng hở chung.
+
+D1 là D* Lite. D2–D11 bao gồm tìm theo góc tự do, lập lại đường gia
+tăng, nhảy điểm trên lưới, khoảng an toàn, đồ thị lấy mẫu và tối ưu
+điểm qua biên vùng lồi. Các biến thể 2D có phạm vi ghi từng dòng ở
+README mục 3A.5. Nhật ký ghi thời gian ra tuyến đầu, thời gian tìm,
+chiều dài trước và sau khi kiểm khoảng hở, cùng khoảng hở tối thiểu
+trên planning map. Số liệu nguồn lệnh, tiếp xúc và đường xe thực đi
+được đọc từ bản ghi của từng lượt.
+
+Đã kiểm cú pháp, cấu hình nối launch và patch. Còn cần chạy cùng goal
+trên map tĩnh và map nhóm nói chuyện, đối chiếu thời gian tạo/sửa
+tuyến, chiều dài, khoảng hở và thời gian tới goal. Kết quả hai map sẽ
+làm cơ sở để chọn các ưu điểm cho D0.
+[Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
+
+Có thêm lệnh chạy lại một cặp bộ né và bộ tìm đường trên một map/goal
+đã chọn. Bộ D lập tuyến lúc chạy, bộ Né xử lý tình huống trên tuyến đó.
+Hai mã thuật toán được lưu trong bản ghi để đối chiếu kết quả ghép với
+các phép thử riêng. Phép thử tổ hợp còn chờ mô phỏng.
+[Bàn giao](docs/evidence/handoff/NK249_readme_d1_d11_handover.md).
+
+### Phạm vi chạy hiện hành
+
+Các mục Paper 1–8, SP và ngã tư phía trên ghi lại các giai đoạn trước
+NK253. Phiên hiện hành tập trung vào Né 0–12 và D1–D11 trên năm map.
+Né 6 tiếp tục dùng phép tính ORCA qua mô-đun dùng chung. [Bàn giao](docs/evidence/handoff/NK253_remove_paper_sp_street.md).

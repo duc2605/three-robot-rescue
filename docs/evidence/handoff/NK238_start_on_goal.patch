@@ -1,0 +1,475 @@
+--- a/README.md
++++ b/README.md
+@@ -913,11 +913,12 @@
+ ### 3A.4. Đối chứng Né 1–12 trên cùng hành lang
+ 
+ Cả 12 chế độ dùng map `corridor`, robot3 làm leader, cùng LiDAR, RGB-D,
+-vùng xã hội, D* Lite, MPC và bộ bám đội hình hiện tại. Runner tự gửi
+-goal trong hệ `map` **x=3,50 m, y=7,00 m, yaw=0** khi đồng hồ Gazebo đạt
+-**20,0 s**. Chọn một lệnh mỗi lượt và để runner gửi goal. Nếu terminal báo
+-lỡ cửa sổ 20,0–20,5 s, chạy lại lượt để so cùng điều kiện. Khi cần đặt
+-tay để quan sát, chọn đúng tọa độ này trong RViz và ghi mốc thời gian đã chọn.
++vùng xã hội, D* Lite, MPC và bộ bám đội hình hiện tại. Gazebo mở ở trạng
++thái tạm dừng để bạn chọn đích. Trong RViz, dùng **2D Goal Pose**, bấm
++và kéo mũi tên rồi thả. Goal đầu tiên hợp lệ bắt đầu đồng hồ Gazebo,
++kịch bản người đi bộ và quá trình kích hoạt bộ điều khiển ba xe. Có thể
++đổi đích trong RViz sau khi đã chạy. Khi đối chứng, chọn cùng tọa độ
++**x=3,50 m, y=7,00 m** trong hệ `map` và kiểm tọa độ thực trong `goals.jsonl`.
+ 
+ ```bash
+ cd ~/three-robot-rescue
+@@ -945,6 +946,11 @@
+ bash scripts/run_simulation.sh ne11
+ bash scripts/run_simulation.sh ne12
+ ```
++
++Để lặp lại kịch bản NK237, thêm `--auto-goal` sau mã Né, ví dụ
++`bash scripts/run_simulation.sh ne1 --auto-goal`. Khi đó Gazebo chạy
++ngay và gửi goal (3,50 m, 7,00 m) ở giây mô phỏng 20. So sánh các lượt
++dùng cùng cách khởi động vì thời điểm xuất phát của người đi bộ khác nhau.
+ 
+ Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
+ `Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s`. Khi so sánh, dừng ở cùng
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8863,3 +8863,18 @@
+ quả dưới ngân sách tính còn cần kiểm chứng qua ghi mô phỏng. Khi phân
+ tích, cần tính riêng lượt MPC dùng phương án dự phòng.
+ [Minh chứng bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
++
++
++### Đồng bộ thời điểm bắt đầu mô phỏng và nhiệm vụ
++
++NK237 bắt đầu chạy kịch bản trước rồi mới giao goal ở giây mô phỏng 20.
++NK238 bổ sung cách chạy bắt đầu từ thao tác chọn goal. Gazebo giữ trạng
++thái tạm dừng trong thời gian thao tác. Goal đầu tiên tiếp tục mô phỏng
++và được chuyển tới điều hướng, sau đó các bộ điều khiển bánh xe được
++kích hoạt theo đồng hồ mô phỏng. Cùng cách khởi động giúp đối chiếu
++thời điểm xuất phát của người đi bộ giữa các lần chọn goal thủ công.
++
++Kiểm tĩnh đã đối chiếu cấu hình launch, topic, dịch vụ và cú pháp.
++Còn cần xác minh trên Gazebo việc giữ thời gian mô phỏng khi chờ,
++giao goal đầu tiên, kích hoạt bánh xe và thời điểm các xe chuyển động.
++[Xem bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,18 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK237 — đối chứng Né 1–12 với cùng MPC và đội hình
++### Mới nhất NK238 — bắt đầu mô phỏng Né khi chọn goal
++
++`bash scripts/run_simulation.sh ne1` đến `ne12` mở Gazebo ở chế độ
++tạm dừng. Trong RViz dùng 2D Goal Pose để bắt đầu. `start_on_goal` được
++truyền qua các launch mô phỏng. `simulation_goal_start.py` nhận goal
++qua `/simulation_start_goal`, tiếp tục world qua `ControlWorld` và gửi
++goal tới `/goal_pose`. Bộ điều khiển bánh xe được kích hoạt sau khi đồng
++hồ mô phỏng bắt đầu. Dùng `--auto-goal` để chạy lại cách chọn đích tự
++động ở giây 20 của NK237. Đã kiểm tĩnh. Chưa chạy build, pytest hay Gazebo.
++[Xem bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK237 — đối chứng Né 1–12 với cùng MPC và đội hình
+ 
+ Các lệnh `bash scripts/run_simulation.sh ne1` đến `ne12` ở README
+ mục 3A.4 mở hành lang, bật cùng LiDAR/RGB-D, tự gửi goal (3,50 m, 7,00 m)
+@@ -11572,3 +11583,21 @@
+ - Phần cần xác minh tiếp gồm tỷ lệ chọn guide so với nhánh dự phòng, khả
+   năng tìm trong giới hạn 15 ms và độ chính xác thời gian giao goal
+   thực tế. [Bàn giao](docs/evidence/handoff/NK237_escape_benchmark.md).
++
++
++### NK238 — 29/11/2026 — Chọn goal để bắt đầu Gazebo và ba xe
++
++- Yêu cầu mở sẵn mô phỏng rồi chờ người dùng chọn goal. Áp dụng mặc
++  định cho Né 1–12, giữ tùy chọn `--auto-goal` để đối chứng NK237.
++- Backup đầu lượt `backups/20261129_141442_062635_nk238_start_on_goal` đã verify 1264 file.
++- Gazebo chế độ chọn tay bỏ cờ `-r`. Node nhận goal hợp lệ qua topic
++  RViz đã remap, gửi yêu cầu qua cầu `ControlWorld` sau khi spawn robot3
++  và chuyển goal tới điều hướng sau khi nhận xác nhận. Các bộ điều khiển
++  bánh xe chỉ được đưa lên bằng timer ROS khi /clock bắt đầu tiến.
++- Bản ghi thêm `start_on_goal=true` ở scene và cấu hình chẩn đoán.
++  `goals.jsonl` vẫn ghi tọa độ thực được đưa cho điều hướng.
++- Kiểm tĩnh AST Python, heredoc, bash -n, package XML, 12 lệnh Né,
++  topic goal và ControlWorld, cùng `git diff --check` đều exit 0.
++  Chưa build, pytest hoặc chạy Gazebo. Cần kiểm thực tế việc chờ lâu
++  trước khi chọn goal và việc đổi goal sau khi mô phỏng đã chạy.
++  [Bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -34,8 +34,8 @@
+   shift 2
+ fi
+ if [[ "${1:-}" == "--escape-experiment" ]]; then
+-  if [[ "$profile" != "corridor" || "$#" -ne 2 ]]; then
+-    echo 'Use the corridor profile and exactly one numbered escape mode.' >&2
++  if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 3 || ( "$#" -eq 3 && "$3" != "--auto-goal" ) ]]; then
++    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal]' >&2
+     exit 2
+   fi
+   escape_mode="$2"
+@@ -48,8 +48,12 @@
+     raise SystemExit('Select ne1..ne12')
+ PYTHON
+ )"
++  goal_option=start_on_goal:=true
++  if [[ "${3:-}" == "--auto-goal" ]]; then
++    goal_option=escape_benchmark_goal:=true
++  fi
+   set -- --diagnose-stop "recordings/${escape_mode}_corridor_$(date +%Y%m%d_%H%M%S_%N)_$$" \
+-    escape_planner:="$escape_method" escape_random_seed:=0 escape_benchmark_goal:=true \
++    escape_planner:="$escape_method" escape_random_seed:=0 "$goal_option" \
+     leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
+     social_avoidance:=true social_observation:=true social_auto_observe:=true
+ fi
+@@ -163,13 +167,16 @@
+     if scene['escape_planner'] not in ESCAPE_PLANNERS:
+         raise SystemExit('Unknown escape_planner')
+     scene['escape_random_seed'] = int(next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_random_seed:=')), '0'))
+-    benchmark = 'escape_benchmark_goal:=true' in args
+-    if benchmark or scene['escape_planner'] not in ('astar', 'space_time_rrt_star'):
++    manual_start = 'start_on_goal:=true' in args
++    benchmark = 'escape_benchmark_goal:=true' in args and not manual_start
++    if manual_start or benchmark or scene['escape_planner'] not in ('astar', 'space_time_rrt_star'):
+         scene['escape_mode'] = next(name for name, method in METHODS.items()
+                                     if method == scene['escape_planner'])
+     if benchmark:
+         x, y, seconds = BENCHMARK_GOAL
+         scene['benchmark_goal'] = dict(x=x, y=y, yaw=0., simulation_seconds=seconds, frame='map')
++    if manual_start:
++        scene['start_on_goal'] = True
+ 
+ # Refuse to overwrite any existing recording.
+ folder.mkdir(parents=True, exist_ok=False)
+@@ -191,6 +198,8 @@
+          'escape_methods', 'escape_experiments', 'social_benchmark.orca']
+ if 'escape_benchmark_goal:=true' in sys.argv[4:]:
+     names += ['escape_benchmark_goal']
++if 'start_on_goal:=true' in sys.argv[4:]:
++    names += ['simulation_goal_start']
+ if sys.argv[2]:
+     names = ['paper_experiment_node', 'paper_models.catalog', 'paper_models.kinematic',
+              'paper_models.environment', 'grid_clearance', 'scan_pose_history']
+@@ -255,6 +264,8 @@
+         config['escape_mode'] = scene['escape_mode']
+     if 'benchmark_goal' in scene:
+         config['benchmark_goal'] = scene['benchmark_goal']
++    if 'start_on_goal' in scene:
++        config['start_on_goal'] = scene['start_on_goal']
+ 
+ if sys.argv[2]:
+     config['comparison_method'] = int(sys.argv[2])
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -7,11 +7,7 @@
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
+   ne[1-9]|ne1[0-2])
+-    if [[ "$#" -ne 0 ]]; then
+-      echo 'Numbered escape runs use a fixed map, goal and sensor configuration.' >&2
+-      exit 2
+-    fi
+-    exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" ;;
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
+   dynamic|static|walkers|conversations|corridor|paper1|paper2|sp[0-9][0-9])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$mode" "$@" ;;
+   compare01|compare02|compare03|compare04|compare05|compare06)
+--- a/social_navigation_planner/package.xml
++++ b/social_navigation_planner/package.xml
+@@ -15,6 +15,7 @@
+   <depend>nav_msgs</depend>
+   <depend>geometry_msgs</depend>
+   <exec_depend>rosgraph_msgs</exec_depend>
++  <exec_depend>ros_gz_interfaces</exec_depend>
+   <depend>sensor_msgs</depend>
+   <depend>std_msgs</depend>
+   <depend>std_srvs</depend>
+--- a/social_navigation_planner/setup.py
++++ b/social_navigation_planner/setup.py
+@@ -25,6 +25,7 @@
+    entry_points={
+     'console_scripts': [
+         'escape_benchmark_goal = social_navigation_planner.escape_benchmark_goal:main',
++        'simulation_goal_start = social_navigation_planner.simulation_goal_start:main',
+         'paper_experiment = social_navigation_planner.paper_experiment_node:main',
+         'social_paper_experiment = social_navigation_planner.social_paper_node:main',
+         'comparison_robot_controller = social_navigation_planner.comparison_controller:main',
+--- /dev/null
++++ b/social_navigation_planner/social_navigation_planner/simulation_goal_start.py
+@@ -0,0 +1,86 @@
++"""Resume a paused Gazebo world on the first map goal from RViz."""
++
++import math
++import time
++
++import rclpy
++from geometry_msgs.msg import PoseStamped
++from rclpy.clock import Clock, ClockType
++from rclpy.executors import ExternalShutdownException
++from rclpy.node import Node
++from ros_gz_interfaces.srv import ControlWorld
++
++
++class SimulationGoalStart(Node):
++    def __init__(self):
++        super().__init__('simulation_goal_start')
++        world = self.declare_parameter('world', 'social_corridor').value
++        self.world_control = self.create_client(ControlWorld, f'/world/{world}/control')
++        self.goal = None
++        self.started = False
++        self.request = None
++        self.request_deadline = 0.0
++        self.goal_publisher = self.create_publisher(PoseStamped, '/goal_pose', 10)
++        self.create_subscription(PoseStamped, '/simulation_start_goal', self.on_goal, 10)
++        self.timer = self.create_timer(0.2, self.try_start, clock=Clock(clock_type=ClockType.STEADY_TIME))
++        self.get_logger().info('Gazebo is waiting for 2D Goal Pose in RViz.')
++
++    def on_goal(self, message):
++        position = message.pose.position
++        if message.header.frame_id not in ('map', '') or not all(
++                math.isfinite(value) for value in (position.x, position.y)):
++            self.get_logger().warning('Choose a goal with finite coordinates in the map frame.')
++            return
++        if self.started:
++            self.goal_publisher.publish(message)
++            return
++        self.goal = message
++        self.try_start()
++
++    def try_start(self):
++        if self.goal is None:
++            return
++        if self.request is not None:
++            if not self.request.done() and time.monotonic() >= self.request_deadline:
++                self.world_control.remove_pending_request(self.request)
++                self.request = None
++                self.get_logger().warning('Gazebo world control timed out. Retrying.')
++            return
++        if not self.world_control.service_is_ready() or not self.goal_publisher.get_subscription_count():
++            return
++        command = ControlWorld.Request()
++        command.world_control.pause = False
++        self.request = self.world_control.call_async(command)
++        self.request_deadline = time.monotonic() + 8.0
++        self.request.add_done_callback(self.on_resume)
++
++    def on_resume(self, request):
++        if self.request is not request:
++            return
++        self.request = None
++        try:
++            response = request.result()
++        except Exception as error:
++            self.get_logger().warning(f'Gazebo world control failed: {error}')
++            return
++        if response is None or not response.success:
++            self.get_logger().warning('Gazebo did not confirm resume. Retrying.', throttle_duration_sec=3.0)
++            return
++        self.started = True
++        self.timer.cancel()
++        self.goal_publisher.publish(self.goal)
++        self.goal = None
++        self.get_logger().info('Gazebo resumed and the selected goal was sent to navigation.')
++
++
++def main(args=None):
++    rclpy.init(args=args)
++    node = SimulationGoalStart()
++    try:
++        rclpy.spin(node)
++    except (KeyboardInterrupt, ExternalShutdownException):
++        pass
++    finally:
++        node.destroy_node()
++        if rclpy.ok():
++            rclpy.shutdown()
+--- a/social_navigation_sim/launch/dstar_mpc.launch.py
++++ b/social_navigation_sim/launch/dstar_mpc.launch.py
+@@ -27,6 +27,8 @@
+         LaunchConfiguration('rviz_rendering').perform(context)
+     )
+     actions = []
++    wait_for_goal = all(LaunchConfiguration(name).perform(context) == 'true'
++                        for name in ('simulation', 'start_on_goal'))
+     if diagnostic:
+         actions.append(LogInfo(msg=diagnostic))
+ 
+@@ -38,6 +40,7 @@
+             name='three_robot_dstar_mpc_rviz',
+             output='screen',
+             arguments=['-d', rviz_config],
++            remappings=[('/goal_pose', '/simulation_start_goal')] if wait_for_goal else [],
+             parameters=[{'use_sim_time': ParameterValue(
+                 LaunchConfiguration('simulation'), value_type=bool)}],
+             additional_env=environment,
+@@ -180,6 +183,7 @@
+         [
+             DeclareLaunchArgument('navigation_enabled', default_value='true', choices=['true','false']),
+             DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']),
++            DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+             DeclareLaunchArgument('world', default_value='social_static'),
+             DeclareLaunchArgument('navigation_backend', default_value='baseline',
+                                   choices=['baseline', 'paper1', 'paper2']),
+@@ -268,6 +272,7 @@
+                     'bridge_config': LaunchConfiguration('bridge_config'),
+                     'gazebo_rendering': LaunchConfiguration('gazebo_rendering'),
+                     'gazebo_gui': LaunchConfiguration('gazebo_gui'),
++                    'start_on_goal': LaunchConfiguration('start_on_goal'),
+                     'leader_robot': LaunchConfiguration('leader_robot'),
+                     'leader_camera': LaunchConfiguration('leader_camera'),
+                     'camera_width': LaunchConfiguration('camera_width'),
+--- a/social_navigation_sim/launch/social_navigation.launch.py
++++ b/social_navigation_sim/launch/social_navigation.launch.py
+@@ -37,10 +37,14 @@
+         DeclareLaunchArgument('motion_enabled', default_value='true', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_planner', default_value='astar', choices=list(ESCAPE_PLANNERS)),
+         DeclareLaunchArgument('escape_random_seed', default_value='0'),
++        DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
+         Node(
+             package='social_navigation_planner', executable='escape_benchmark_goal',
+-            condition=IfCondition(LaunchConfiguration('escape_benchmark_goal')),
++            condition=IfCondition(PythonExpression([
++                "'", LaunchConfiguration('escape_benchmark_goal'), "' == 'true' and '",
++                LaunchConfiguration('start_on_goal'), "' == 'false'",
++            ])),
+             output='screen',
+         ),
+         DeclareLaunchArgument('leader_robot', default_value='robot3', choices=['robot1', 'robot2', 'robot3']),
+@@ -96,6 +100,7 @@
+                 'bridge_config': asset('config/gz_bridge', 'social_static_bridge.yaml'),
+                 'rviz_config': os.path.join(share, 'rviz', 'social_navigation.rviz'),
+                 'simulation': LaunchConfiguration('simulation'),
++                'start_on_goal': LaunchConfiguration('start_on_goal'),
+                 'gazebo_gui': LaunchConfiguration('gazebo_gui'),
+                 'motion_enabled': LaunchConfiguration('motion_enabled'),
+                 'escape_planner': LaunchConfiguration('escape_planner'),
+--- a/social_navigation_sim/launch/three_robot_sim.launch.py
++++ b/social_navigation_sim/launch/three_robot_sim.launch.py
+@@ -15,13 +15,14 @@
+     TimerAction,
+ )
+ from launch.events import Shutdown
++from launch.conditions import IfCondition
+ from launch.event_handlers import OnProcessExit
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+ from launch.launch_description_sources.python_launch_file_utilities import (
+     load_python_launch_file_as_module,
+ )
+ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command, PythonExpression
+-from launch_ros.actions import Node
++from launch_ros.actions import Node, RosTimer, SetUseSimTime
+ from launch_ros.parameter_descriptions import ParameterValue
+ 
+ 
+@@ -100,6 +101,11 @@
+         LaunchConfiguration('gazebo_rendering').perform(context)
+     )
+     actions = [LogInfo(msg=f'Gazebo rendering: {rendering}')]
++    flags = ['-v', '4']
++    if LaunchConfiguration('gazebo_gui').perform(context) != 'true':
++        flags.append('-s')
++    if LaunchConfiguration('start_on_goal').perform(context) != 'true':
++        flags.append('-r')
+     if diagnostic:
+         actions.append(LogInfo(msg=diagnostic))
+     actions.append(GroupAction(
+@@ -110,7 +116,7 @@
+             IncludeLaunchDescription(
+                 PythonLaunchDescriptionSource(gazebo_launch_path),
+                 launch_arguments={
+-                    'gz_args': [world_file, PythonExpression(["' -r -v 4' if '", LaunchConfiguration('gazebo_gui'), "' == 'true' else ' -s -r -v 4'"])],
++                    'gz_args': [world_file, ' ' + ' '.join(flags)],
+                     # A GUI failure can make the combined Gazebo command exit 0.
+                     # Stop the launch even then, instead of waiting for absent
+                     # world services and leaving RViz with no robots.
+@@ -405,6 +411,7 @@
+         'leader_camera', default_value='true', choices=['true', 'false'],
+         description='Mount and enable an RGB-D camera only on the selected leader.'))
+     ld.add_action(DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true','false']))
++    ld.add_action(DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']))
+     ld.add_action(DeclareLaunchArgument('camera_width', default_value='640'))
+     ld.add_action(DeclareLaunchArgument('camera_height', default_value='480'))
+     ld.add_action(DeclareLaunchArgument('camera_rate', default_value='15.0'))
+@@ -457,6 +464,12 @@
+     # --------------------------------------------------------
+ 
+     ld.add_action(gazebo)
++    ld.add_action(SetUseSimTime(True, condition=IfCondition(LaunchConfiguration('start_on_goal'))))
++    ld.add_action(Node(
++        package='social_navigation_planner', executable='simulation_goal_start',
++        parameters=[{'world': world}],
++        condition=IfCondition(LaunchConfiguration('start_on_goal')), output='screen',
++    ))
+     ld.add_action(OpaqueFunction(function=launch_replay_sensor_recorder))
+ 
+     # --------------------------------------------------------
+@@ -475,10 +488,15 @@
+         )
+     )
+ 
+-    def spawn_exit_handler(robot_name, follow_up_actions):
++    def spawn_exit_handler(robot_name, kinematics, controller_spawner, follow_up_actions):
+         def on_exit(event, context):
+             if event.returncode == 0:
+-                return follow_up_actions
++                start_now = LaunchConfiguration('start_on_goal').perform(context) != 'true'
++                return [
++                    kinematics,
++                    *([controller_spawner] if start_now else []),
++                    *follow_up_actions,
++                ]
+             reason = f'{robot_name} failed to spawn (exit code {event.returncode}).'
+             return [
+                 LogInfo(msg=f'ERROR: {reason} Shutting down this launch.'),
+@@ -495,9 +513,9 @@
+                 target_action=robot1_spawn,
+                 on_exit=spawn_exit_handler(
+                     'robot1',
++                    robot1_kinematics,
++                    robot1_controller_spawner,
+                     [
+-                        robot1_kinematics,
+-                        robot1_controller_spawner,
+                         TimerAction(period=1.0, actions=[robot2_spawn]),
+                     ],
+                 ),
+@@ -510,9 +528,9 @@
+                 target_action=robot2_spawn,
+                 on_exit=spawn_exit_handler(
+                     'robot2',
++                    robot2_kinematics,
++                    robot2_controller_spawner,
+                     [
+-                        robot2_kinematics,
+-                        robot2_controller_spawner,
+                         TimerAction(period=1.0, actions=[robot3_spawn]),
+                     ],
+                 ),
+@@ -525,7 +543,25 @@
+                 target_action=robot3_spawn,
+                 on_exit=spawn_exit_handler(
+                     'robot3',
+-                    [robot3_kinematics, robot3_controller_spawner],
++                    robot3_kinematics,
++                    robot3_controller_spawner,
++                    [
++                        # ros2_control activation needs physics updates. Its
++                        # service timeout must begin after Gazebo resumes.
++                        RosTimer(
++                            period=0.01,
++                            actions=[robot1_controller_spawner, robot2_controller_spawner,
++                                     robot3_controller_spawner],
++                            condition=IfCondition(LaunchConfiguration('start_on_goal')),
++                        ),
++                        Node(
++                            package='ros_gz_bridge', executable='parameter_bridge',
++                            name='world_control_bridge',
++                            arguments=[['/world/', world, '/control@ros_gz_interfaces/srv/ControlWorld']],
++                            condition=IfCondition(LaunchConfiguration('start_on_goal')),
++                            output='screen',
++                        ),
++                    ],
+                 ),
+             )
+         )

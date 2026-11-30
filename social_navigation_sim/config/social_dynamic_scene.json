@@ -570,23 +570,6 @@
       ]
     },
     {
-      "name": "sleeping",
-      "activity": "lying_still_script",
-      "center": [
-        -3.9,
-        -0.25
-      ],
-      "size": [
-        2.4,
-        1.3
-      ],
-      "color": [
-        0.3,
-        0.6,
-        0.9
-      ]
-    },
-    {
       "name": "patrol",
       "activity": "walking_patrol_script",
       "center": [

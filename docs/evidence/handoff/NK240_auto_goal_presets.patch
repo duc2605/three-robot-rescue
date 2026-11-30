@@ -1,0 +1,276 @@
+--- a/README.md
++++ b/README.md
+@@ -947,16 +947,31 @@
+ bash scripts/run_simulation.sh ne12
+ ```
+ 
+-Để tái sử dụng vùng goal phía trên từ lần so sánh A* và RRT*, thêm
+-`--auto-goal` sau mã Né, ví dụ `bash scripts/run_simulation.sh ne1 --auto-goal`.
+-Runner dùng map động và gửi goal chung **(-6,010 m, 2,993 m)** ở **giây
+-mô phỏng 10**. Tọa độ này là tâm vùng chung trong báo cáo cũ, giúp mọi
+-thuật toán dùng cùng một điểm. [Báo cáo A* và RRT*](reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx)
++Các lựa chọn `--auto-goal` chạy **map động** và gửi đúng một đích ở
++**giây mô phỏng 1**. Dùng cùng một lựa chọn khi so các thuật toán.
++
++| Lựa chọn | Tọa độ map (x, y) | Vị trí |
++|---|---|---|
++| `--auto-goal` hoặc `--auto-goal goal` | `(-6.010, 2.993)` | `goal`, đích cũ ở vùng phía trên trong [báo cáo A* và RRT*](reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx). |
++| `--auto-goal goal1` | `(-5.72, -2.99)` | Goal 1, chấm đỏ trên trái. |
++| `--auto-goal goal2` | `(0.09, 4.93)` | Goal 2, chấm đỏ bên phải. |
++
++Goal 1 và Goal 2 được quy đổi xấp xỉ từ tâm hai chấm đỏ trên ảnh RViz.
++Sau khi build và source như trên, chọn một lệnh mỗi lượt.
++
++```bash
++bash scripts/run_simulation.sh ne2 --auto-goal
++bash scripts/run_simulation.sh ne2 --auto-goal goal1
++bash scripts/run_simulation.sh ne2 --auto-goal goal2
++```
++
++Đổi `ne2` thành mã Né bạn muốn để thử thuật toán khác tại cùng đích.
+ 
+ Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
+ `Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi chọn tay hoặc
+-`Dynamic_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi dùng `--auto-goal`. Khi so sánh, dừng ở cùng
+-mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
++`Dynamic_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi dùng goal cũ. Tên bản ghi
++Goal 1 và Goal 2 có thêm `_Goal1` hoặc `_Goal2` ngay sau mã Né. Khi so
++sánh, dừng ở cùng mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
+ `world_frames.jsonl` cho pose/contact và `navigation.jsonl` cho kết quả
+ tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
+ chọn phương án do bộ né dẫn hướng. `refuge` hoặc `sampled_rollout` là
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8884,3 +8884,9 @@
+ map động, để A* và RRT* có cùng đích. Kiểm tĩnh xác nhận ô đích trống,
+ node gửi goal và bản ghi đọc chung mốc. Còn cần đối chiếu thời điểm
+ nhận goal trên Gazebo. [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
++
++NK240 bổ sung hai vị trí đối chứng map động theo ảnh RViz. Cả ba lựa
++chọn kể cả đích cũ dùng mốc 1 s trong workspace lúc bắt đầu tác vụ.
++Node và metadata dùng chung tọa độ theo tên lựa chọn. Kiểm tĩnh cho
++thấy cả ba đích nằm ở vùng trống. Còn cần kiểm thời điểm nhận goal
++thực tế trong từng lượt. [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,17 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK239 — goal tự động vùng phía trên ở giây mô phỏng 10
++### Mới nhất NK240 — thêm Goal 1 và Goal 2 trên map động
++
++`ne2 --auto-goal` dùng đích cũ có tên `goal` (-6,010 m, 2,993 m). Thêm
++`goal1` cho chấm đỏ trên trái (-5,72 m, -2,99 m) hoặc `goal2` cho chấm
++bên phải (0,09 m, 4,93 m). Cả ba gửi ở giây mô phỏng 1, đúng mốc
++đã có trong workspace trước lượt sửa. Các mã Né 1–12 dùng chung lựa
++chọn và thời điểm từ `escape_methods.py`. README 3A.4 có lệnh chạy
++và mô tả. Đã kiểm tĩnh và xác nhận ô đích trống. Chưa chạy Gazebo.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK239 — goal tự động vùng phía trên ở giây mô phỏng 10
+ 
+ `bash scripts/run_simulation.sh ne1 --auto-goal` đến `ne12 --auto-goal`
+ chạy map động và gửi goal (-6,010 m, 2,993 m) khi /clock đạt 10 s.
+@@ -11625,3 +11635,19 @@
+ - Kiểm tĩnh cú pháp, ô trống quanh goal và hai nơi dùng chung giá trị
+   cho điều khiển và ghi bản chạy. Chưa chạy Gazebo.
+   [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
++
++### NK240 — 29/11/2026 — Thêm hai auto goal theo chấm đỏ RViz
++
++- Người dùng yêu cầu thêm Goal 1 và Goal 2 từ ảnh RViz ở giây mô phỏng
++  1, giữ lựa chọn cũ. Lấy tâm chấm và quy đổi qua biên map động, với
++  trục x tăng xuống ảnh và trục y tăng sang phải. Tọa độ được làm tròn
++  đến 0,01 m và kiểm các ô quanh đích đều trống.
++- Backup `backups/20261129_151602_258119_nk240_auto_goal_presets`
++  đã verify 1269 tệp. Mốc 1 s đã có trong snapshot đầu lượt.
++- Runner nhận `--auto-goal goal1` và `--auto-goal goal2`. Cờ
++  `--auto-goal` dùng tên `goal` khi bỏ trống đối số. Cấu hình
++  `auto_goal_preset` dùng chung cho node, scene và chẩn đoán. Tên bản
++  ghi của hai lựa chọn mới có hậu tố Goal1 hoặc Goal2.
++- Kiểm AST Python, Bash, liên kết các tầng cấu hình, ô đích và
++  `git diff --check` đạt. Chưa build, pytest hoặc Gazebo.
++  [Bàn giao](docs/evidence/handoff/NK240_auto_goal_presets.md).
+--- a/social_navigation_planner/social_navigation_planner/escape_methods.py
++++ b/social_navigation_planner/social_navigation_planner/escape_methods.py
+@@ -15,5 +15,9 @@
+     'ne12': 'formation_merge',
+ }
+ ESCAPE_PLANNERS = tuple(METHODS.values())
+-# Center of the upper comparison area in the old A*/RRT* dynamic runs.
+-BENCHMARK_GOAL = (-6.010, 2.993, 1.0)
++BENCHMARK_GOAL_TIME = 1.0
++BENCHMARK_GOALS = {
++    'goal': (-6.010, 2.993),     # Center of the old upper A*/RRT* comparison area.
++    'goal1': (-5.72, -2.99),     # Upper-left dot on the RViz image.
++    'goal2': (0.09, 4.93),       # Right-hand dot on the RViz image.
++}
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -34,29 +34,33 @@
+   shift 2
+ fi
+ if [[ "${1:-}" == "--escape-experiment" ]]; then
+-  if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 3 || ( "$#" -eq 3 && "$3" != "--auto-goal" ) ]]; then
+-    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal]' >&2
++  if [[ "$profile" != "corridor" || "$#" -lt 2 || "$#" -gt 4 ||
++        ( "$#" -ge 3 && "$3" != "--auto-goal" ) ]]; then
++    echo 'Usage: bash scripts/run_simulation.sh ne1..ne12 [--auto-goal [goal|goal1|goal2]]' >&2
+     exit 2
+   fi
+   escape_mode="$2"
+-  escape_method="$(/usr/bin/python3 - "$escape_mode" <<'PYTHON'
+-import sys
+-from social_navigation_planner.escape_methods import METHODS
++  goal_preset="${4:-goal}"
++  escape_method="$(/usr/bin/python3 - "$escape_mode" "$goal_preset" <<'PYTHON'
++import sys
++from social_navigation_planner.escape_methods import BENCHMARK_GOALS, METHODS
++if sys.argv[2] not in BENCHMARK_GOALS:
++    raise SystemExit('Select goal, goal1 or goal2, or omit the name for goal.')
+ try:
+     print(METHODS[sys.argv[1]])
+ except KeyError:
+     raise SystemExit('Select ne1..ne12')
+ PYTHON
+ )"
+-  goal_option=start_on_goal:=true
++  goal_options=(start_on_goal:=true)
+   if [[ "${3:-}" == "--auto-goal" ]]; then
+     profile=dynamic
+     launch_file=social_dynamic.launch.py
+     default_scene=dynamic
+-    goal_option=escape_benchmark_goal:=true
++    goal_options=(escape_benchmark_goal:=true auto_goal_preset:="$goal_preset")
+   fi
+   set -- --diagnose-stop "recordings/${escape_mode}_${default_scene}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
+-    escape_planner:="$escape_method" escape_random_seed:=0 "$goal_option" \
++    escape_planner:="$escape_method" escape_random_seed:=0 "${goal_options[@]}" \
+     leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
+     social_avoidance:=true social_observation:=true social_auto_observe:=true
+ fi
+@@ -165,7 +169,7 @@
+ scene['perception_replay'] = {'stream':'perception.jsonl','camera':'raw JPEG max10Hz, detection max2Hz; timestamped MP4 prepared after stop','social':'published social marker snapshots'}
+ scene['leader'] = next((arg.split(':=', 1)[1] for arg in reversed(args) if arg.startswith('leader_robot:=')), 'robot3')
+ if scene['navigation_backend'] == 'baseline':
+-    from social_navigation_planner.escape_methods import BENCHMARK_GOAL, ESCAPE_PLANNERS, METHODS
++    from social_navigation_planner.escape_methods import BENCHMARK_GOALS, BENCHMARK_GOAL_TIME, ESCAPE_PLANNERS, METHODS
+     scene['escape_planner'] = next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('escape_planner:=')), 'astar')
+     if scene['escape_planner'] not in ESCAPE_PLANNERS:
+         raise SystemExit('Unknown escape_planner')
+@@ -176,8 +180,13 @@
+         scene['escape_mode'] = next(name for name, method in METHODS.items()
+                                     if method == scene['escape_planner'])
+     if benchmark:
+-        x, y, seconds = BENCHMARK_GOAL
+-        scene['benchmark_goal'] = dict(x=x, y=y, yaw=0., simulation_seconds=seconds, frame='map')
++        preset = next((a.split(':=', 1)[1] for a in reversed(args)
++                       if a.startswith('auto_goal_preset:=')), 'goal')
++        if preset not in BENCHMARK_GOALS:
++            raise SystemExit(f'Unknown auto goal preset: {preset}')
++        x, y = BENCHMARK_GOALS[preset]
++        scene['benchmark_goal'] = dict(preset=preset, x=x, y=y, yaw=0.,
++                                       simulation_seconds=BENCHMARK_GOAL_TIME, frame='map')
+     if manual_start:
+         scene['start_on_goal'] = True
+ 
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -74,6 +74,9 @@
+         algorithm = 'Ne' + scene['escape_mode'][2:]
+     else:
+         algorithm = 'RRT' if scene.get('escape_planner') == 'space_time_rrt_star' else 'Astar'
++    preset = (scene.get('benchmark_goal') or {}).get('preset')
++    if preset in ('goal1', 'goal2'):
++        algorithm += '_' + preset.capitalize()
+     duration = round(simulation_duration(folder / 'world_frames.jsonl'), 3)
+     seconds = f'{duration:.3f}'.rstrip('0').rstrip('.')
+     base = f'{mode}_{algorithm}_{started:%d-%m-%Y_%Hh%Mm%Ss}_{seconds}s'
+--- a/social_navigation_planner/social_navigation_planner/escape_benchmark_goal.py
++++ b/social_navigation_planner/social_navigation_planner/escape_benchmark_goal.py
+@@ -1,4 +1,4 @@
+-"""Publish the corridor benchmark goal once on the Gazebo clock."""
++"""Publish a selected benchmark goal once on the Gazebo clock."""
+ 
+ import rclpy
+ from geometry_msgs.msg import PoseStamped
+@@ -7,18 +7,22 @@
+ from rclpy.qos import qos_profile_sensor_data
+ from rosgraph_msgs.msg import Clock
+ 
+-from .escape_methods import BENCHMARK_GOAL
++from .escape_methods import BENCHMARK_GOALS, BENCHMARK_GOAL_TIME
+ 
+ 
+ class BenchmarkGoal(Node):
+     def __init__(self):
+         super().__init__('escape_benchmark_goal')
++        self.preset = self.declare_parameter('auto_goal_preset', 'goal').value
++        if self.preset not in BENCHMARK_GOALS:
++            raise ValueError(f'Unknown auto goal preset: {self.preset}')
++        self.x, self.y = BENCHMARK_GOALS[self.preset]
+         self.sent = False
+         self.publisher = self.create_publisher(PoseStamped, '/goal_pose', 10)
+         self.create_subscription(Clock, '/clock', self.on_clock, qos_profile_sensor_data)
+ 
+     def on_clock(self, msg):
+-        x, y, start = BENCHMARK_GOAL
++        start = BENCHMARK_GOAL_TIME
+         seconds = msg.clock.sec + msg.clock.nanosec * 1e-9
+         if self.sent or seconds < start:
+             return
+@@ -31,12 +35,13 @@
+         goal = PoseStamped()
+         goal.header.frame_id = 'map'
+         goal.header.stamp = msg.clock
+-        goal.pose.position.x = x
+-        goal.pose.position.y = y
++        goal.pose.position.x = self.x
++        goal.pose.position.y = self.y
+         goal.pose.orientation.w = 1.
+         self.publisher.publish(goal)
+         self.sent = True
+-        self.get_logger().info(f'Benchmark goal ({x}, {y}) published at t={seconds:.3f}s')
++        self.get_logger().info(
++            f'Benchmark goal {self.preset} ({self.x}, {self.y}) published at t={seconds:.3f}s')
+ 
+ 
+ def main(args=None):
+--- a/social_navigation_sim/launch/social_navigation.launch.py
++++ b/social_navigation_sim/launch/social_navigation.launch.py
+@@ -10,7 +10,7 @@
+ from launch.substitutions import LaunchConfiguration, PythonExpression, EnvironmentVariable, PathJoinSubstitution
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
+-from social_navigation_planner.escape_methods import ESCAPE_PLANNERS
++from social_navigation_planner.escape_methods import BENCHMARK_GOALS, ESCAPE_PLANNERS
+ 
+ 
+ def generate_launch_description():
+@@ -39,12 +39,15 @@
+         DeclareLaunchArgument('escape_random_seed', default_value='0'),
+         DeclareLaunchArgument('start_on_goal', default_value='false', choices=['true', 'false']),
+         DeclareLaunchArgument('escape_benchmark_goal', default_value='false', choices=['true', 'false']),
++        DeclareLaunchArgument('auto_goal_preset', default_value='goal', choices=list(BENCHMARK_GOALS)),
+         Node(
+             package='social_navigation_planner', executable='escape_benchmark_goal',
+             condition=IfCondition(PythonExpression([
+                 "'", LaunchConfiguration('escape_benchmark_goal'), "' == 'true' and '",
+                 LaunchConfiguration('start_on_goal'), "' == 'false'",
+             ])),
++            parameters=[{'auto_goal_preset': ParameterValue(
++                LaunchConfiguration('auto_goal_preset'), value_type=str)}],
+             output='screen',
+         ),
+         DeclareLaunchArgument('leader_robot', default_value='robot3', choices=['robot1', 'robot2', 'robot3']),
+--- a/social_navigation_sim/launch/social_dynamic.launch.py
++++ b/social_navigation_sim/launch/social_dynamic.launch.py
+@@ -10,6 +10,7 @@
+ 
+ def generate_launch_description():
+     defaults = dict(escape_planner='astar', escape_random_seed='0', escape_benchmark_goal='false',
++                    auto_goal_preset='goal',
+                     motion_enabled='true', simulation='true', scenario_annotations='true',
+                     gazebo_gui='true', leader_camera='false', person_detection='false', body_pose_enabled='false',
+                     social_avoidance='false', social_auto_observe='false', social_observation='false',

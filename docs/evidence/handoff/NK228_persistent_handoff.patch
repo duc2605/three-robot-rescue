@@ -1,0 +1,94 @@
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -115,6 +115,43 @@
+ - Không khởi động hoặc dừng mô phỏng chỉ để cập nhật tài liệu, trừ khi tác vụ
+   hiện tại yêu cầu chạy kiểm chứng. Giữ yêu cầu dừng mô phỏng của người dùng.
+ 
++## Bàn giao riêng sau mỗi lượt sửa — áp dụng mặc định từ NK228
++
++Người dùng yêu cầu tự áp dụng quy tắc này mỗi lần sửa trong repository,
++không cần dán lại prompt hoặc xác nhận lại. Trước khi sửa tiếp, AI đọc
++`docs/evidence/handoff/LATEST.md` và patch được dẫn nếu các file đã tồn tại.
++
++1. Dùng snapshot backup đầu tác vụ đã kiểm tra làm mốc đối chiếu. Sau
++   khi sửa và cập nhật tài liệu, xuất unified diff riêng lượt hiện tại
++   từ `source.tar.gz` và `manifest.json` của snapshot đó sang
++   `docs/evidence/handoff/<NKxxx>_<ten_ngan>.patch`. Bao gồm file nguồn,
++   launch, config, test và docs thêm/sửa/xóa từ mốc này. Các thay đổi chưa
++   commit đã có trước snapshot được giữ trong bản gốc để đối chiếu.
++   Không dùng Git HEAD hoặc toàn bộ git diff làm mốc thay snapshot.
++2. Loại trừ `backups/`, `recordings/`, `build/`, `install/`, `log/`, cache,
++   credentials và dữ liệu chạy tự sinh khỏi patch. Nếu có file nhị phân
++   hoặc thay đổi symlink/quyền thực thi, ghi rõ trong bàn giao và cung cấp
++   diff/artifact tương ứng khi cần, tránh bỏ sót âm thầm.
++3. Tạo `docs/evidence/handoff/<NKxxx>_<ten_ngan>.md` và ghi đè cùng nội dung
++   vào `docs/evidence/handoff/LATEST.md`. Mỗi báo cáo có đủ các phần sau.
++   - ID và ngày giờ theo `Asia/Ho_Chi_Minh`.
++   - Đường dẫn backup đầu tác vụ và patch riêng lượt này.
++   - Yêu cầu gốc và nguyên nhân kỹ thuật đã quan sát.
++   - Từng file thêm/sửa/xóa, khoảng dòng hoặc hunk, hành vi và topic/param/
++     định dạng dữ liệu thay đổi nếu có.
++   - Lệnh kiểm tra thực sự đã chạy, exit code, đường dẫn log/evidence/
++     recording, cùng các kiểm tra chưa chạy.
++   - Lỗi/hạn chế còn mở và bước tiếp theo.
++4. Xuất patch sau khi nội dung nguồn và nhật ký đã hoàn tất. Kiểm tra
++   patch khớp riêng thay đổi từ snapshot. Các artifact bàn giao đang tạo
++   (`.patch`, báo cáo lượt này, `LATEST.md`) được liệt kê riêng trong báo
++   cáo để tránh tự tham chiếu khi sinh patch. Giữ các bàn giao cũ.
++5. Cuối câu trả lời luôn có khối đường dẫn `LATEST.md` và patch của lượt
++   vừa sửa để người dùng chuyển cho AI khác đọc ngay.
++
++Đây là bước bàn giao bổ sung cho quy trình backup và hai README phía trên.
++Quyền build/test/Gazebo và commit/push tiếp tục theo yêu cầu tác vụ hiện tại.
++
+ ## Giới hạn cơ chế cập nhật
+ 
+ Đây là quy trình cho các tác vụ làm việc trong repository, không phải dịch vụ
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -1,12 +1,23 @@
+ # Nhật ký và bàn giao kỹ thuật cho AI — Three Robot Rescue
+ 
+-**Cập nhật** 17/11/2026, múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
++**Cập nhật** 29/11/2026, múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+ Nguồn điều hướng xuất phát từ lần khôi phục NK202 về NK196 vừa có RRT*.
+ Perception đã có các sửa NK203–213 và NK215–219 bên dưới. Nguồn NK219 mới
+ kiểm cú pháp, chưa build, chạy test hoặc Gazebo. Báo cáo kỹ thuật nằm tại
+ [README_BAO_CAO_TIEN_DO.md](README_BAO_CAO_TIEN_DO.md).
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
++
++### Mới nhất NK228 — bàn giao và patch riêng mỗi lượt sửa
++
++Người dùng yêu cầu tự nhớ prompt bàn giao cho các lần sửa. Quy tắc đã lưu
++trong AGENTS.md, áp dụng mặc định cho repository. Trước khi sửa đọc
++`docs/evidence/handoff/LATEST.md` và patch được dẫn. Sau mỗi lượt sửa phải
++so nguồn với snapshot đầu tác vụ, xuất patch riêng và báo cáo có ID,
++backup, phạm vi từng file/dòng, lệnh/exit code, minh chứng và hạn chế.
++Bản mới nhất tại `docs/evidence/handoff/LATEST.md`. Chỉ cập nhật quy trình
++trong NK228. Telemetry độc lập và các giới hạn chẩn đoán NK227 còn mở.
++
+ 
+ Mới nhất NK227 bổ sung log RGB-D/TF, build và chạy một lượt45giây thực.
+ Xem mục NK227 cuối file và evidence ngày29/11/2026. Telemetry độc lập còn thiếu.
+@@ -11256,3 +11267,20 @@
+ framemap với tuổi[-0,1;1]s. Chưa xác nhận sai số vị trí với ground truth,
+ chưa tái hiện toàn bộ lỗi phiên người dùng. Telemetry logger độc lập và
+ run_diagnostic_once.py theo yêu cầu trước vẫn chưa triển khai.
++
++### NK228 — 29/11/2026 — Lưu mặc định yêu cầu bàn giao theo backup đầu tác vụ
++
++Người dùng yêu cầu tự áp dụng prompt bàn giao mỗi lần sửa. Đã bổ sung
++AGENTS.md với mốc so sánh là source.tar.gz/manifest.json của backup đầu
++lượt, patch riêng loại dữ liệu tự sinh, báo cáo từng file/dòng và kiểm
++tra thực tế, LATEST.md và đường dẫn cuối câu trả lời. Đã cập nhật bàn giao
++hiện hành đầu nhật ký. Đây là thay đổi quy trình, báo cáo tiến độ kỹ thuật
++README_BAO_CAO_TIEN_DO.md tiếp tục các kết quả đã ghi trước đó.
++
++Backup đầu tác vụ tại
++`backups/20261129_113311_307473_nk228_persistent_handoff_rule`, tạo và verify
++thành công1209file, archive/SHA-256/manifest khớp. Bàn giao riêng tại
++`docs/evidence/handoff/NK228_persistent_handoff.md`, patch cùng tiền tố.
++Kiểm patch bằng đối chiếu snapshot và áp dụng trong thư mục tạm, so byte
++với hai file sau sửa. Log kết quả được ghi trong báo cáo bàn giao.
++Chưa chạy build/pytest/Gazebo trong lượt cập nhật quy trình này.

@@ -1,0 +1,310 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.8">
+  <world name="social_corridor">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="ignition-gazebo-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="ignition-gazebo-user-commands-system" name="gz::sim::systems::UserCommands" />
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="ignition-gazebo-contact-system" name="gz::sim::systems::Contact" />
+    <plugin filename="ignition-gazebo-imu-system" name="gz::sim::systems::Imu" />
+    <plugin filename="libgz-sim-sensors-system.so" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <scene>
+      <ambient>0.65 0.65 0.65 1</ambient>
+      <background>0.16 0.19 0.23 1</background>
+      <shadows>true</shadows>
+    </scene>
+    <light name="sun" type="directional">
+      <pose>0.000000 0.000000 12.000000 0.000000 0.000000 0.000000</pose>
+      <diffuse>0.85 0.85 0.80 1</diffuse>
+      <specular>0.12 0.12 0.12 1</specular>
+      <direction>-0.25 0.15 -0.95</direction>
+      <cast_shadows>true</cast_shadows>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <pose>0.000000 0.000000 0.000000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.770000 0.790000 0.800000 1.000000</ambient>
+            <diffuse>0.770000 0.790000 0.800000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_left">
+      <static>true</static>
+      <pose>2.150000 0.000000 0.600000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.300000 18.000000 1.200000</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.300000 18.000000 1.200000</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.430000 0.470000 0.500000 1.000000</ambient>
+            <diffuse>0.430000 0.470000 0.500000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_right">
+      <static>true</static>
+      <pose>4.850000 0.000000 0.600000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.300000 18.000000 1.200000</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.300000 18.000000 1.200000</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.430000 0.470000 0.500000 1.000000</ambient>
+            <diffuse>0.430000 0.470000 0.500000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>3.500000 -8.850000 0.600000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>2.400000 0.300000 1.200000</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2.400000 0.300000 1.200000</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.430000 0.470000 0.500000 1.000000</ambient>
+            <diffuse>0.430000 0.470000 0.500000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_north">
+      <static>true</static>
+      <pose>3.500000 8.850000 0.600000 0.000000 0.000000 0.000000</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>2.400000 0.300000 1.200000</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2.400000 0.300000 1.200000</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.430000 0.470000 0.500000 1.000000</ambient>
+            <diffuse>0.430000 0.470000 0.500000 1.000000</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="corridor_walker_1">
+      <static>true</static>
+      <pose>3.150000 -8.100000 0.000000 0.000000 0.000000 1.570796</pose>
+      <link name="link">
+        <visual name="textured_person">
+          <pose>0.000000 0.000000 0.010000 0.000000 0.000000 1.570796</pose>
+          <geometry>
+            <mesh>
+              <uri>model://person_standing/meshes/standing.dae</uri>
+              <scale>0.92 0.92 0.92</scale>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="body_envelope">
+          <pose>0.000000 0.000000 0.890000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.32</radius>
+              <length>1.78</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="corridor_walker_2">
+      <static>true</static>
+      <pose>0 0 -50 0 0 0</pose>
+      <link name="link">
+        <visual name="textured_person">
+          <pose>0.000000 0.000000 0.010000 0.000000 0.000000 1.570796</pose>
+          <geometry>
+            <mesh>
+              <uri>model://person_standing/meshes/standing.dae</uri>
+              <scale>0.92 0.92 0.92</scale>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="body_envelope">
+          <pose>0.000000 0.000000 0.890000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.32</radius>
+              <length>1.78</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="corridor_walker_3">
+      <static>true</static>
+      <pose>0 0 -50 0 0 0</pose>
+      <link name="link">
+        <visual name="textured_person">
+          <pose>0.000000 0.000000 0.010000 0.000000 0.000000 1.570796</pose>
+          <geometry>
+            <mesh>
+              <uri>model://person_standing/meshes/standing.dae</uri>
+              <scale>0.92 0.92 0.92</scale>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="body_envelope">
+          <pose>0.000000 0.000000 0.890000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.32</radius>
+              <length>1.78</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="corridor_walker_4">
+      <static>true</static>
+      <pose>0 0 -50 0 0 0</pose>
+      <link name="link">
+        <visual name="textured_person">
+          <pose>0.000000 0.000000 0.010000 0.000000 0.000000 1.570796</pose>
+          <geometry>
+            <mesh>
+              <uri>model://person_standing/meshes/standing.dae</uri>
+              <scale>0.92 0.92 0.92</scale>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="body_envelope">
+          <pose>0.000000 0.000000 0.890000 0.000000 0.000000 0.000000</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.32</radius>
+              <length>1.78</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <plugin filename="libsocial_scenario_motion.so" name="rescue::SocialScenarioMotion">
+      <motion>
+        <model>corridor_walker_1</model>
+        <start>0.0</start>
+        <end>27.0</end>
+        <period>40.0</period>
+        <delay>0.0</delay>
+        <key>
+          <time>0.0</time>
+          <pose>3.150000 -8.100000 0.000000 0.000000 0.000000 1.570796</pose>
+        </key>
+        <key>
+          <time>27.0</time>
+          <pose>3.150000 8.100000 0.000000 0.000000 0.000000 1.570796</pose>
+        </key>
+      </motion>
+      <motion>
+        <model>corridor_walker_2</model>
+        <start>0.0</start>
+        <end>27.0</end>
+        <period>40.0</period>
+        <delay>10.0</delay>
+        <key>
+          <time>0.0</time>
+          <pose>3.850000 8.100000 0.000000 0.000000 0.000000 -1.570796</pose>
+        </key>
+        <key>
+          <time>27.0</time>
+          <pose>3.850000 -8.100000 0.000000 0.000000 0.000000 -1.570796</pose>
+        </key>
+      </motion>
+      <motion>
+        <model>corridor_walker_3</model>
+        <start>0.0</start>
+        <end>27.0</end>
+        <period>40.0</period>
+        <delay>20.0</delay>
+        <key>
+          <time>0.0</time>
+          <pose>3.150000 -8.100000 0.000000 0.000000 0.000000 1.570796</pose>
+        </key>
+        <key>
+          <time>27.0</time>
+          <pose>3.150000 8.100000 0.000000 0.000000 0.000000 1.570796</pose>
+        </key>
+      </motion>
+      <motion>
+        <model>corridor_walker_4</model>
+        <start>0.0</start>
+        <end>27.0</end>
+        <period>40.0</period>
+        <delay>30.0</delay>
+        <key>
+          <time>0.0</time>
+          <pose>3.850000 8.100000 0.000000 0.000000 0.000000 -1.570796</pose>
+        </key>
+        <key>
+          <time>27.0</time>
+          <pose>3.850000 -8.100000 0.000000 0.000000 0.000000 -1.570796</pose>
+        </key>
+      </motion>
+    </plugin>
+    <plugin filename="libreplay_recorder.so" name="rescue::ReplayRecorder" />
+  </world>
+</sdf>

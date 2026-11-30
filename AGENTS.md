@@ -115,6 +115,48 @@ kỹ thuật và bằng chứng. Đây là công việc đã được cho phép;
 - Không khởi động hoặc dừng mô phỏng chỉ để cập nhật tài liệu, trừ khi tác vụ
   hiện tại yêu cầu chạy kiểm chứng. Giữ yêu cầu dừng mô phỏng của người dùng.
 
+## Bàn giao riêng sau mỗi lượt sửa — áp dụng mặc định từ NK228
+
+Người dùng yêu cầu tự áp dụng quy tắc này mỗi lần sửa trong repository,
+không cần dán lại prompt hoặc xác nhận lại. Trước khi sửa tiếp, AI đọc
+`docs/evidence/handoff/LATEST.md` và patch được dẫn nếu các file đã tồn tại.
+
+1. Dùng snapshot backup đầu tác vụ đã kiểm tra làm mốc đối chiếu. Sau
+   khi sửa và cập nhật tài liệu, xuất unified diff riêng lượt hiện tại
+   từ `source.tar.gz` và `manifest.json` của snapshot đó sang
+   `docs/evidence/handoff/<NKxxx>_<ten_ngan>.patch`. Bao gồm file nguồn,
+   launch, config, test và docs thêm/sửa/xóa từ mốc này. Các thay đổi chưa
+   commit đã có trước snapshot được giữ trong bản gốc để đối chiếu.
+   Không dùng Git HEAD hoặc toàn bộ git diff làm mốc thay snapshot.
+2. Loại trừ `backups/`, `recordings/`, `build/`, `install/`, `log/`, cache,
+   credentials và dữ liệu chạy tự sinh khỏi patch. Nếu có file nhị phân
+   hoặc thay đổi symlink/quyền thực thi, ghi rõ trong bàn giao và cung cấp
+   diff/artifact tương ứng khi cần, tránh bỏ sót âm thầm.
+3. Tạo `docs/evidence/handoff/<NKxxx>_<ten_ngan>.md` và ghi đè cùng nội dung
+   vào `docs/evidence/handoff/LATEST.md`. Mỗi báo cáo có đủ các phần sau.
+   - ID và ngày giờ theo `Asia/Ho_Chi_Minh`.
+   - Đường dẫn backup đầu tác vụ và patch riêng lượt này.
+   - Yêu cầu gốc và nguyên nhân kỹ thuật đã quan sát.
+   - Từng file thêm/sửa/xóa, khoảng dòng hoặc hunk, hành vi và topic/param/
+     định dạng dữ liệu thay đổi nếu có.
+   - Lệnh kiểm tra thực sự đã chạy, exit code, đường dẫn log/evidence/
+     recording, cùng các kiểm tra chưa chạy.
+   - Lỗi/hạn chế còn mở và bước tiếp theo.
+4. Xuất patch sau khi nội dung nguồn và nhật ký đã hoàn tất. Kiểm tra
+   patch khớp riêng thay đổi từ snapshot. Các artifact bàn giao đang tạo
+   (`.patch`, báo cáo lượt này, `LATEST.md`) được liệt kê riêng trong báo
+   cáo để tránh tự tham chiếu khi sinh patch. Giữ các bàn giao cũ.
+5. Trong câu trả lời trực tiếp cho người dùng sau khi xong việc, luôn mở đầu
+   hoặc chốt bằng hai mục ngắn gọn, dễ hiểu: **Đã làm gì** (chỉ nêu thay đổi
+   và kiểm tra thực tế đã xong) và **Chưa làm gì** (những việc chưa làm,
+   test/build/Gazebo chưa chạy, thiếu dữ liệu hoặc lỗi còn mở), tránh dồn
+   thuật ngữ kỹ thuật dài dòng khi tóm tắt cho người dùng.
+6. Cuối câu trả lời luôn có khối đường dẫn `LATEST.md` và patch của lượt
+   vừa sửa để người dùng chuyển cho AI khác đọc ngay.
+
+Đây là bước bàn giao bổ sung cho quy trình backup và hai README phía trên.
+Quyền build/test/Gazebo và commit/push tiếp tục theo yêu cầu tác vụ hiện tại.
+
 ## Giới hạn cơ chế cập nhật
 
 Đây là quy trình cho các tác vụ làm việc trong repository, không phải dịch vụ

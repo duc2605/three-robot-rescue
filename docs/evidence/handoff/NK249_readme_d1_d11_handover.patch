@@ -1,0 +1,379 @@
+--- a/README.md
++++ b/README.md
+@@ -55,6 +55,7 @@
+ 
+ Chọn map để lấy trọn bộ lệnh của baseline và từng bài báo.
+ 
++- [Tra cứu lệnh Né, D, map và goal](#tra-cứu-lệnh-né-d-map-và-goal)
+ - [1. Map động](#1-map-động)
+ - [2. Map tĩnh](#2-map-tĩnh)
+ - [3. Map ngã tư ngoài trời](#3-map-ngã-tư-ngoài-trời)
+@@ -64,6 +65,119 @@
+ - [3A. Ba map bổ sung](#3a-ba-map-bổ-sung)
+ - [3A.4. Đối chứng Né 0–12](#3a4-đối-chứng-né-012)
+ - [3A.5. Đối chứng tìm đường toàn cục D1–D11](#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11)
++
++## Tra cứu lệnh Né, D, map và goal
++
++Người nhận cần phiên bản dự án có các mã `ne0`–`ne12` và `d1`–`d11`,
++trên máy đã cài ROS 2 Humble, Gazebo Fortress và colcon. Khối dưới build
++hai package dùng cho cả sáu map. Sửa đường dẫn `cd` nếu đặt dự án ở nơi khác.
++
++```bash
++sudo apt install -y python3-numpy python3-scipy ffmpeg x11-utils &&
++cd ~/three-robot-rescue &&
++source /opt/ros/humble/setup.bash &&
++colcon build --symlink-install \
++  --base-paths social_navigation_planner social_navigation_sim \
++  --packages-select social_navigation_planner social_navigation_sim \
++  --cmake-args -DBUILD_TESTING=OFF &&
++source install/setup.bash &&
++export ROS_DOMAIN_ID=31
++```
++
++Sau khi build, chạy một lệnh mỗi lượt trong cùng terminal. Khi mở terminal
++mới, vào lại thư mục dự án. Script chạy tự nạp bản build hiện có.
++
++| Map | Lệnh mở map và chọn goal trong RViz | Chế độ Né | Chế độ D |
++|---|---|---|---|
++| Động | `bash scripts/run_simulation.sh dynamic` | `--auto-goal`, `--fixed-route` | — |
++| Tĩnh | `bash scripts/run_simulation.sh static` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
++| Nhóm nói chuyện | `bash scripts/run_simulation.sh conversations` | `--auto-goal`, `--fixed-route` | `d1`–`d11` |
++| Người đi bộ | `bash scripts/run_simulation.sh walkers` | `--auto-goal`, `--fixed-route` | — |
++| Hành lang | `bash scripts/run_simulation.sh corridor` | Chọn goal tay với `ne0`–`ne12` | — |
++| Ngã tư | `bash scripts/run_simulation.sh street` | — | — |
++
++**Né 0–12** đổi bộ né cục bộ. Lệnh chỉ có mã `ne` mở map hành lang
++tạm dừng. Dùng **2D Goal Pose** trong RViz để bắt đầu, với đích gợi ý
++`(3.50, 7.00)` theo hệ `map`.
++
++```bash
++bash scripts/run_simulation.sh ne0
++```
++
++Để chạy goal tự động, chọn mã từ `ne0` đến `ne12`, một trong hai tùy chọn
++`--auto-goal` hoặc `--fixed-route`, một mã goal và một map theo bảng trên.
++`--auto-goal` cho D* Lite lập đường lúc chạy. `--fixed-route` cho các xe
++bám tuyến đã chuẩn bị, phù hợp để so riêng khả năng né. Khi bỏ hai tham
++số cuối sau tùy chọn, script dùng `goal dynamic`.
++
++```bash
++escape_code=ne0
++route_option=--fixed-route
++goal_code=goal
++scene=dynamic
++bash scripts/run_simulation.sh "$escape_code" "$route_option" "$goal_code" "$scene"
++```
++
++**D1–D11** đổi bộ lập đường tới goal và dùng chung Né 0. Chọn mã D,
++map `static` hoặc `conversations`, rồi chọn goal. Khi chỉ ghi mã D,
++script dùng `static goal`. D1 là D* Lite. D0 sẽ được thiết kế sau khi có
++kết quả đối chứng từ hai map.
++
++```bash
++planner_code=d1
++scene=conversations
++goal_code=goal
++bash scripts/run_simulation.sh "$planner_code" "$scene" "$goal_code"
++```
++
++Các goal tự động gửi ở giây mô phỏng thứ 1. Tọa độ `(x, y)` tính bằng mét
++trong hệ `map`. Chọn cùng mã goal khi so các thuật toán trên cùng map.
++
++| Map | `goal` | `goal1` | `goal2` |
++|---|---|---|---|
++| `dynamic` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `static` | `(-6.010, 2.993)` | `(-5.72, -2.99)` | `(0.09, 4.93)` |
++| `conversations` | `(-4.0, 7.5)` | `(-6.8, -6.8)` | `(5.8, 7.2)` |
++| `walkers` | `(0.0, 7.5)` | `(-6.8, -6.8)` | `(-6.5, 6.6)` |
++
++### Chạy lại một tổ hợp Né và D
++
++Sau khi có kết quả đối chứng riêng, chạy lại cặp đã chọn với cú pháp
++`neN-dN-map-goal`. Dùng `ne0`–`ne12`, `d1`–`d11`, một trong bốn map
++trong bảng tọa độ và `goal`, `goal1` hoặc `goal2`. Lệnh dùng bộ D để
++lập tuyến tới đích trong lúc chạy, còn bộ Né xử lý tránh cục bộ.
++Map hành lang và ngã tư dùng chế độ riêng ở bảng trên.
++
++Sau khi build, dán **một dòng** cho mỗi lượt.
++
++```bash
++bash scripts/run_simulation.sh ne0-d1-static-goal
++bash scripts/run_simulation.sh ne7-d3-conversations-goal2
++bash scripts/run_simulation.sh ne2-d1-dynamic-goal1
++bash scripts/run_simulation.sh ne0-d2-walkers-goal
++```
++
++Ví dụ dòng thứ hai chạy Né 7 + D3 trên map nhóm nói chuyện, tự gửi
++`goal2` ở giây mô phỏng 1. `scene.json` lưu mã tổ hợp. Tên bản ghi
++hoàn tất có cả mã Né và D, ví dụ tiền tố
++`Conversations_NE7-D3-ADStar_Goal2_`.
++
++### Mở và bàn giao bản ghi
++
++Mỗi lượt tự lưu vào `recordings/`. Sau `Ctrl+C`, đợi dòng **Bản ghi đã
++lưu** rồi dán lệnh **Xem lại** mà terminal in ra. Nếu người khác chạy
++hoặc xem trên máy khác, gửi cả thư mục bản ghi. Dùng khối sau và nhập
++đường dẫn đến thư mục chứa `scene.json` và `world_frames.jsonl`.
++
++```bash
++cd ~/three-robot-rescue &&
++read -r -p "Đường dẫn thư mục bản ghi: " replay_dir &&
++python3 scripts/view_replay.py --session "$replay_dir"
++```
++
++Lệnh từng mã và cách bố trí đối chứng nằm ở
++[mục Né 0–12](#3a4-đối-chứng-né-012) và
++[mục D1–D11](#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
+ 
+ ## 1. Map động
+ 
+@@ -1235,6 +1349,15 @@
+ các bước điều phối. Dùng `world_frames.jsonl` để đo thời gian tới goal,
+ quãng đường xe thực đi và tiếp xúc. **D0** sẽ được xây dựng sau khi đối
+ chiếu các số đo từ cả hai map với D1.
++
++Khi bàn giao kết quả, ghi mã D, map, goal và giới hạn thời gian mô phỏng
++đã dùng. Giữ cùng điều kiện trong mỗi nhóm đối chứng. Chấm an toàn và
++tỷ lệ tới goal trước, rồi so chiều dài tuyến, quãng đường thực đi, thời
++gian ra tuyến, lập lại tuyến và khả năng bám đội hình. Ghi riêng thời
++gian tính theo mili giây thực và thời gian tới đích theo giây mô phỏng.
++Sau khi chọn cặp tốt nhất, dùng
++[lệnh chạy lại tổ hợp Né và D](#chạy-lại-một-tổ-hợp-né-và-d) với cùng map
++và goal để kiểm chứng kết quả khi dùng chung.
+ 
+ ## 3B. Lô 1 — Năm controller nghiên cứu vùng xã hội
+ 
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -15,9 +15,13 @@
+ `global_route_methods.py`, chạy qua `global_routes.py`. Đội hình,
+ MPC và Né 0 dùng chung. Lệnh đầy đủ và nguồn từng phương pháp ở
+ [README mục 3A.5](README.md#3a5-đối-chứng-tìm-đường-toàn-cục-d1d11).
++NK249 thêm [bảng tra lệnh, map, goal và cách xem bản ghi](README.md#tra-cứu-lệnh-né-d-map-và-goal).
++Lệnh `neN-dN-map-goal` cho phép chạy lại một tổ hợp. Bản ghi lưu đủ hai
++mã thuật toán. Ví dụ `ne7-d3-conversations-goal2`.
+ Bản ghi có `kind=global_plan` cho các lần tìm đường. D0 chờ số liệu
+ từ cả hai map. Build, pytest và Gazebo còn chờ kiểm chứng.
+-[Bàn giao NK248](docs/evidence/handoff/LATEST.md).
++[Bàn giao NK248](docs/evidence/handoff/NK248_global_planner_benchmark.md)
++· [Bàn giao mới nhất](docs/evidence/handoff/LATEST.md).
+ 
+ ### Né 0 — Triển khai NK246 và hướng dẫn chạy NK247
+ 
+@@ -11847,3 +11851,18 @@
+   đã kiểm SHA-256 cho 1290 tệp. Đã kiểm cú pháp, nối tham số/luồng ghi
+   và đối chiếu patch. Build, pytest và mô phỏng còn chờ thực hiện.
+   [Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
++
++### NK249 — 30/11/2026 — Bàn giao lệnh chạy và chạy lại tổ hợp Né–D
++
++- Thêm mục tra cứu ở đầu README, gồm build hai package, lệnh mở sáu map,
++  điều kiện dùng Né 0–12 và D1–D11, tọa độ từng goal, cách mở bản ghi
++  trên máy nhận và các thông tin cần giữ khi đối chứng.
++- Runner nhận `neN-dN-map-goal` trên dynamic, static, conversations và
++  walkers. Bộ D lập tuyến lúc chạy và bộ Né điều chỉnh tránh cục bộ.
++  Bản ghi lưu mã tổ hợp trong `scene.json`, thông tin chẩn đoán và tên.
++- Snapshot `backups/20261130_104717_115798_nk249_readme_d1_d11_handover`
++  đã xác minh SHA-256 cho 1298 tệp và dùng làm gốc patch. Snapshot
++  `backups/20261130_104936_035836_nk249_before_combined_run_selector`
++  xác minh 1298 tệp trước khi thêm runner tổ hợp. Đã kiểm cú pháp lệnh,
++  map, goal, kết nối shell và patch. Chưa chạy build, pytest hoặc Gazebo.
++  [Bàn giao](docs/evidence/handoff/NK249_readme_d1_d11_handover.md).
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8982,3 +8982,9 @@
+ tuyến, chiều dài, khoảng hở và thời gian tới goal. Kết quả hai map sẽ
+ làm cơ sở để chọn các ưu điểm cho D0.
+ [Bàn giao](docs/evidence/handoff/NK248_global_planner_benchmark.md).
++
++Có thêm lệnh chạy lại một cặp bộ né và bộ tìm đường trên một map/goal
++đã chọn. Bộ D lập tuyến lúc chạy, bộ Né xử lý tình huống trên tuyến đó.
++Hai mã thuật toán được lưu trong bản ghi để đối chiếu kết quả ghép với
++các phép thử riêng. Phép thử tổ hợp còn chờ mô phỏng.
++[Bàn giao](docs/evidence/handoff/NK249_readme_d1_d11_handover.md).
+--- a/scripts/run_simulation.sh
++++ b/scripts/run_simulation.sh
+@@ -2,10 +2,26 @@
+ # Select a simulation after build. The shared runner records every invocation.
+ set -eo pipefail
+ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+-mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|d1..d11|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
++mode="${1:?Usage: bash scripts/run_simulation.sh street|dynamic|static|walkers|conversations|corridor|ne0..ne12|d1..d11|neN-dN-map-goal|paper1..paper8|sp01..sp30|compare01..compare06 [arguments]}"
+ shift
+ case "$mode" in
+   street) exec bash "$project_dir/scripts/run_street.sh" "$@" ;;
++  ne*-d*-*-*)
++    if [[ "$#" -ne 0 ||
++          ! "$mode" =~ ^ne([0-9]|1[0-2])-d([0-9]|1[01])-(dynamic|static|walkers|conversations)-(goal[12]?)$ ]]; then
++      echo 'Use neN-dN-map-goal, for example ne7-d3-conversations-goal2.' >&2
++      exit 2
++    fi
++    escape_code="ne${BASH_REMATCH[1]}"
++    planner_code="d${BASH_REMATCH[2]}"
++    scene="${BASH_REMATCH[3]}"
++    goal_code="${BASH_REMATCH[4]}"
++    if [[ "$planner_code" == d0 ]]; then
++      echo 'd0 is reserved for synthesis after the two-map benchmark.' >&2
++      exit 2
++    fi
++    exec bash "$project_dir/scripts/run_dynamic.sh" --profile "$scene" \
++      --global-route "$planner_code" "$goal_code" "$escape_code" ;;
+   ne[0-9]|ne1[0-2])
+     exec bash "$project_dir/scripts/run_dynamic.sh" --profile corridor --escape-experiment "$mode" "$@" ;;
+   d[1-9]|d1[01])
+@@ -26,5 +42,5 @@
+     paper_index="${mode#paper}"
+     printf -v method '%02d' "$((10#$paper_index - 2))"
+     exec bash "$project_dir/scripts/run_comparison.sh" "$method" "$@" ;;
+-  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, d1..d11, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
++  *) echo 'Unknown mode. Available: street, dynamic, static, walkers, conversations, corridor, ne0..ne12, d1..d11, neN-dN-map-goal, paper1..paper8, sp01..sp30 (see catalog); compare01..compare06' >&2; exit 2 ;;
+ esac
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -17,6 +17,7 @@
+ launch_file="social_dynamic.launch.py"
+ default_scene="dynamic"
+ social_paper=""
++combined_route=""
+ if [[ "${1:-}" == "--profile" ]]; then
+   profile="${2:-}"
+   case "$profile" in
+@@ -36,9 +37,22 @@
+ if [[ "${1:-}" == "--global-route" ]]; then
+   mode="${2:-}"
+   preset="${3:-}"
+-  if [[ ( "$profile" != static && "$profile" != conversations ) || "$#" -ne 3 ||
+-        ! "$mode" =~ ^d([1-9]|1[01])$ || ! "$preset" =~ ^goal[12]?$ ]]; then
++  if [[ "$#" -lt 3 || "$#" -gt 4 || ! "$mode" =~ ^d([1-9]|1[01])$ ||
++        ! "$preset" =~ ^goal[12]?$ ]]; then
+     echo 'Use run_simulation.sh d1..d11 [static|conversations] [goal|goal1|goal2]' >&2
++    exit 2
++  fi
++  escape_code=ne0
++  if [[ "$#" -eq 4 ]]; then
++    escape_code="$4"
++    if [[ ! "$escape_code" =~ ^ne([0-9]|1[0-2])$ ||
++          ! "$profile" =~ ^(dynamic|static|walkers|conversations)$ ]]; then
++      echo 'Use run_simulation.sh neN-dN-map-goal with dynamic, static, walkers or conversations.' >&2
++      exit 2
++    fi
++    combined_route="$escape_code-$mode-$profile-$preset"
++  elif [[ "$profile" != static && "$profile" != conversations ]]; then
++    echo 'D benchmarks use static or conversations.' >&2
+     exit 2
+   fi
+   if [[ "$mode" == d10 || "$mode" == d11 ]]; then
+@@ -47,10 +61,21 @@
+       exit 2
+     fi
+   fi
+-  launch_file=social_navigation.launch.py
+-  set -- --diagnose-stop "recordings/${mode}_${profile}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
+-    social_scene:="$profile" global_route_mode:="$mode" escape_planner:=acceleration_robust_rejoin \
+-    escape_benchmark_goal:=true auto_goal_preset:="$preset" \
++  escape_method="$(/usr/bin/python3 - "$escape_code" <<'PYTHON'
++import sys
++from social_navigation_planner.escape_methods import METHODS
++print(METHODS[sys.argv[1]])
++PYTHON
++)"
++  scene_args=()
++  if [[ "$profile" != dynamic ]]; then
++    launch_file=social_navigation.launch.py
++    scene_args=(social_scene:="$profile")
++  fi
++  recording_prefix="${combined_route:-${mode}_${profile}}"
++  set -- --diagnose-stop "recordings/${recording_prefix}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
++    "${scene_args[@]}" global_route_mode:="$mode" escape_planner:="$escape_method" \
++    fixed_escape_route:=off escape_benchmark_goal:=true auto_goal_preset:="$preset" \
+     leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
+     social_avoidance:=true social_observation:=true social_auto_observe:=true
+ fi
+@@ -177,14 +202,14 @@
+   fi
+   replay_directory="$2"
+   shift 2
+-  /usr/bin/python3 - "$replay_directory" "$comparison_method" "$profile" "$default_scene" "$@" <<'PYTHON'
++  /usr/bin/python3 - "$replay_directory" "$comparison_method" "$profile" "$default_scene" "$combined_route" "$@" <<'PYTHON'
+ import json
+ from pathlib import Path
+ import sys
+ sys.path.insert(0, str(Path.cwd() / 'scripts'))
+ from replay_data import make_scene
+ folder = Path(sys.argv[1]).resolve()
+-args = sys.argv[5:]
++args = sys.argv[6:]
+ world = next((a.split(':=',1)[1] for a in reversed(args) if a.startswith('social_scene:=')), sys.argv[4])
+ if world not in ('static', 'dynamic', 'walkers', 'conversations', 'corridor'):
+     raise SystemExit('Unknown social_scene')
+@@ -245,6 +270,8 @@
+         scene['fixed_escape_route'] = fixed_route
+     if manual_start:
+         scene['start_on_goal'] = True
++    if sys.argv[5]:
++        scene['combined_route'] = sys.argv[5]
+ 
+ # Refuse to overwrite any existing recording.
+ folder.mkdir(parents=True, exist_ok=False)
+@@ -341,6 +368,8 @@
+         config['benchmark_goal'] = scene['benchmark_goal']
+     if 'global_route' in scene:
+         config['global_route'] = scene['global_route']
++    if 'combined_route' in scene:
++        config['combined_route'] = scene['combined_route']
+     if 'fixed_escape_route' in scene:
+         config['fixed_escape_route'] = scene['fixed_escape_route']
+     if 'start_on_goal' in scene:
+--- a/scripts/recording_names.py
++++ b/scripts/recording_names.py
+@@ -94,6 +94,8 @@
+           and re.fullmatch(r'd(?:[1-9]|1[01])', str(global_route.get('mode', '')))
+           and re.fullmatch(r'[A-Za-z0-9]+', str(global_route.get('label', '')))):
+         algorithm = f"{global_route['mode'].upper()}-{global_route['label']}"
++        if scene.get('combined_route') and escape_mode in ESCAPE_RECORDING_NAMES:
++            algorithm = f'{escape_mode.upper()}-{algorithm}'
+     elif escape_mode in ESCAPE_RECORDING_NAMES:
+         algorithm = ESCAPE_RECORDING_NAMES[escape_mode]
+     else:
+--- a/scripts/tests/test_recording_names.py
++++ b/scripts/tests/test_recording_names.py
+@@ -2,6 +2,8 @@
+ import json
+ from pathlib import Path
+ import sys
++
++import pytest
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ from recording_names import finish_recording_name, resolve_recording, simulation_duration
+@@ -58,6 +60,19 @@
+         assert scene['benchmark_goal'] == goal
+ 
+ 
++@pytest.mark.parametrize('combined, label', [
++    ('ne7-d3-dynamic-goal2', 'NE7-D3-ADStar'),
++    (None, 'D3-ADStar'),
++])
++def test_global_benchmark_and_combined_names(tmp_path, combined, label):
++    original = recording(tmp_path, 'global', escape_mode='ne7' if combined else 'ne0',
++                         global_route={'mode': 'd3', 'label': 'ADStar'},
++                         combined_route=combined, benchmark_goal={'preset': 'goal2'})
++    final = finish_recording_name(original)
++    assert final.name == f'Dynamic_{label}_Goal2_16-11-2026_15h32m38s_120s'
++    assert resolve_recording(original) == final
++
++
+ def test_simulated_time_reset_pause_and_incomplete_line(tmp_path):
+     path = tmp_path / 'world_frames.jsonl'
+     rows = [(0, 10), (0, 20), (0, 20), (1, 0), (1, 5)]
+--- a/social_navigation_sim/launch/social_dynamic.launch.py
++++ b/social_navigation_sim/launch/social_dynamic.launch.py
+@@ -10,6 +10,7 @@
+ 
+ def generate_launch_description():
+     defaults = dict(escape_planner='astar', escape_random_seed='0', escape_benchmark_goal='false',
++                    global_route_mode='off',
+                     auto_goal_preset='goal', fixed_escape_route='off',
+                     motion_enabled='true', simulation='true', scenario_annotations='true',
+                     gazebo_gui='true', leader_camera='false', person_detection='false', body_pose_enabled='false',

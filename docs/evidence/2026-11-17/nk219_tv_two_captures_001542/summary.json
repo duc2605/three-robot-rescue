@@ -1,0 +1,60 @@
+{
+  "recording": "recordings/dynamic_space_time_rrt_star_20261117_001542_713252960",
+  "scope_sim_seconds": [
+    0,
+    65
+  ],
+  "goal": {
+    "t": 2.636,
+    "xy": [
+      -6.009539604187012,
+      -2.901155948638916
+    ]
+  },
+  "valid_right_viewer_headings": [
+    {
+      "receipt": 17.074,
+      "capture": 16.766,
+      "heading": 1.6838003902934804,
+      "quality": 0.75,
+      "method": "rgbd_profile_fit",
+      "rmse_m": 0.021470685257071433
+    },
+    {
+      "receipt": 18.341,
+      "capture": 18.095,
+      "heading": 1.6354707612221773,
+      "quality": 0.75,
+      "method": "rgbd_profile_fit",
+      "rmse_m": 0.005575245980221246
+    }
+  ],
+  "attention_at_20_008": {
+    "person": 8,
+    "position": [
+      0.42796462930140466,
+      -3.7468175175399225
+    ],
+    "heading": [
+      -0.08872243574128807,
+      0.9960563886628774
+    ],
+    "geometry_reason": "geometry_supported",
+    "direction_age": 1.905,
+    "stable_hits": 2,
+    "confirmed": false,
+    "visible": true
+  },
+  "search_exhausted_at": 20.608,
+  "finding": "Screen geometry and supported head direction existed, but only two valid direction captures were accumulated before the timed person glance ended.",
+  "limitations": [
+    "This is a bounded audit of the user-started live recording, not a new simulation.",
+    "A targeted crop improves the opportunity to obtain another valid sample; actual keypoint quality still requires a new run."
+  ],
+  "source_changes": [
+    "Associate a pose inference slot with the requested person using measured RGB-D and capture-time TF.",
+    "Prefer a full-body detection overlapping a duplicate partial head box.",
+    "require_evidence TV verification holds until evidence completion or the existing eight-simulation-second timeout.",
+    "Propagate the optional evidence flag through the shared paper camera adapter."
+  ]
+}

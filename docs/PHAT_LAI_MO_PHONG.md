@@ -9,7 +9,7 @@ khôi phục giữ nguyên; hai world dùng plugin recorder, không đổi hình
 
 ## Chạy mô phỏng luôn kèm ghi dữ liệu — NK-088
 
-Từ NK-088, mỗi lệnh wrapper động/tĩnh/paper tự ghi vào thư mục mới;
+Từ NK-088, mỗi lệnh wrapper mô phỏng tự ghi vào thư mục mới;
 README đã ghép bước ghi vào từng khối chạy. Quyết định này thay lựa chọn
 opt-in trước đó, không khôi phục observer NK-061 hoặc `log/sessions/`.
 Ví dụ dưới đây đặt tên thủ công; bỏ flag thì wrapper tự tạo tên theo giờ.
@@ -70,6 +70,24 @@ Nếu port đã dùng, thêm `--port 8766`.
 - “Lưu ảnh PNG”: xuất canvas có timestamp, epoch, tên và các mũi tên để
   gửi AI. Từ NK-079 PNG kèm ảnh camera đang xem và timestamp nếu có;
   lớp vùng lấy đầu ra publisher, không phải nhãn kịch bản.
+
+## Xuất video khung bản đồ 2D
+
+Nút **Xuất video bản đồ** ở thanh trên ghi khung bản đồ ở giữa giao diện,
+gồm đường xe/người, goal và các lớp đang bật. Chọn mốc bắt đầu bằng thanh
+thời gian và chọn tốc độ phát trước khi bấm nút. Nếu đang ở mẫu cuối,
+viewer bắt đầu xuất từ đầu bản ghi. Nút đổi thành **Dừng và lưu video**.
+Phát đến cuối dữ liệu đã tải sẽ tự tải file xuống, hoặc bấm nút lần nữa
+để lưu đoạn đang xem. Mẫu mới của phiên đang ghi được tải tiếp sau khi
+xuất xong. Chuyển bản ghi và tua được khóa trong lúc xuất.
+
+Trình duyệt có encoder MP4 sẽ xuất `.mp4`, các trình duyệt hỗ trợ WebM
+sẽ xuất `.webm`. Tên file ghi epoch, thời gian bắt đầu/kết thúc và tốc độ.
+Ví dụ đoạn108giây ở tốc độ4× có thời lượng video khoảng27giây. File lưu
+trong thư mục tải xuống do trình duyệt quản lý. Khi tab bị ẩn, viewer tạm
+dừng xuất và tiếp tục khi mở lại tab. Mở lại trang viewer sau khi cập nhật
+nguồn. HTML độc lập dùng giao diện tại thời điểm xuất HTML, có thể xuất
+lại bằng lệnh `--export` ở mục dưới để nhận nút mới.
 
 ## Dừng và mở lại bản ghi
 
@@ -282,7 +300,7 @@ Cài phụ thuộc một lần (người dùng tự chạy):
 sudo apt install -y ffmpeg x11-utils
 ```
 
-Sau đó dùng nguyên bộ lệnh động/tĩnh/paper trong README; ghi video đã nằm
+Sau đó dùng nguyên bộ lệnh mô phỏng trong README; ghi video đã nằm
 trong runner chung, không có lệnh quay cửa sổ riêng phải chạy song song.
 Không tự khởi động/dừng mô phỏng để cập nhật giao diện. Camera phải bật
 trong profile nếu muốn có hình; profile LiDAR-only không tự bật camera.

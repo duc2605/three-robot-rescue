@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE/'scripts'))
 from scenario_motion import sample_motion
 from generate_social_dynamic_world import generate
-from human_posture import lying_footprint, LyingPeople
+from human_posture import lying_footprint, LyingPeople, matches_supported_body
 from color_attention import ColorAttention
 from camera_people_tracking import CameraPeople
 
@@ -74,6 +74,21 @@ class DynamicSceneTests(unittest.TestCase):
         x, y = np.floor((np.array([-5.6, -4.8])-[-6.5, -5.5])/.05).astype(int)
         self.assertGreater(grid[grid.shape[0]-1-y, x], 200)
 
+    def test_bed_collision_contains_lying_body_footprint_without_extra_zone(self):
+        world = ET.parse(PACKAGE/'worlds/social_dynamic.sdf').getroot().find('world')
+        bed = world.find("model[@name='bed_frame']")
+        mattress = world.find("model[@name='bed_mattress']")
+        person = world.find("model[@name='sleeping_person']")
+        collision = person.find('link/collision')
+        center_z = float(collision.findtext('pose').split()[2])
+        body = np.fromstring(collision.findtext('geometry/box/size'), sep=' ')
+        bed_size = np.fromstring(bed.findtext('link/collision/geometry/box/size'), sep=' ')
+        mattress_h = float(mattress.findtext('link/collision/geometry/box/size').split()[2])
+        mattress_z = float(mattress.findtext('pose').split()[2])
+        self.assertTrue(np.all(body[:2] <= bed_size[:2]))
+        self.assertAlmostEqual(center_z - body[2] / 2, mattress_z + mattress_h / 2)
+        self.assertNotIn('sleeping', {zone['name'] for zone in self.scene['zones']})
+
 
 class SensorTransitions(unittest.TestCase):
     def test_departing_viewer_invalidates_only_its_own_region_even_after_large_step(self):
@@ -109,6 +124,26 @@ class SensorTransitions(unittest.TestCase):
         tracks.observe([dict(keypoints=joints)], 1.3)
         self.assertEqual(len(tracks.regions(1.3)), 1)
         self.assertFalse(tracks.regions(3.4))
+
+    def test_lying_over_mapped_support_uses_measured_outline_including_overhang(self):
+        joints = {0: [0., 0., .7, .9], 1: [.2, 0., .65, .9], 8: [.8, -.1, .6, .9],
+                  11: [.8, .1, .6, .9], 9: [1.2, -.1, .6, .9], 12: [1.2, .1, .6, .9]}
+        tracks = LyingPeople()
+        tracks.observe([dict(keypoints=joints)], 1.)
+        tracks.observe([dict(keypoints=joints)], 1.3)
+
+        def occupied(p):
+            return 0.1 <= p[0] <= 1.0 and abs(p[1]) < .25
+
+        supported = next(iter(tracks.regions(1.3, occupied).values()))
+        self.assertTrue(supported['supported'])
+        self.assertAlmostEqual(supported['margin'], .10)
+        self.assertGreater(supported['polygon'][:, 0].max(), 1.0)
+        self.assertEqual(next(iter(tracks.regions(1.3, lambda _p: False).values()))['margin'], .55)
+        track = dict(p=np.array([.6, 0.]), velocity=np.zeros(2), raw_height=.63, stamp=1.3)
+        self.assertTrue(matches_supported_body(track, supported, occupied))
+        self.assertFalse(matches_supported_body(dict(track, p=np.array([.6, .3])), supported, occupied))
+        self.assertFalse(matches_supported_body(dict(track, raw_height=1.2), supported, occupied))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,120 @@
+--- a/README.md
++++ b/README.md
+@@ -947,13 +947,15 @@
+ bash scripts/run_simulation.sh ne12
+ ```
+ 
+-Để lặp lại kịch bản NK237, thêm `--auto-goal` sau mã Né, ví dụ
+-`bash scripts/run_simulation.sh ne1 --auto-goal`. Khi đó Gazebo chạy
+-ngay và gửi goal (3,50 m, 7,00 m) ở giây mô phỏng 20. So sánh các lượt
+-dùng cùng cách khởi động vì thời điểm xuất phát của người đi bộ khác nhau.
++Để tái sử dụng vùng goal phía trên từ lần so sánh A* và RRT*, thêm
++`--auto-goal` sau mã Né, ví dụ `bash scripts/run_simulation.sh ne1 --auto-goal`.
++Runner dùng map động và gửi goal chung **(-6,010 m, 2,993 m)** ở **giây
++mô phỏng 10**. Tọa độ này là tâm vùng chung trong báo cáo cũ, giúp mọi
++thuật toán dùng cùng một điểm. [Báo cáo A* và RRT*](reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx)
+ 
+ Dừng từng lượt bằng Ctrl+C. Terminal in lệnh viewer với thư mục
+-`Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s`. Khi so sánh, dừng ở cùng
++`Corridor_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi chọn tay hoặc
++`Dynamic_Ne<N>_<ngày>_<giờ>_<thời lượng>s` khi dùng `--auto-goal`. Khi so sánh, dừng ở cùng
+ mốc mô phỏng, ví dụ 150 s. Kiểm `goals.jsonl` cho thời điểm giao goal thực,
+ `world_frames.jsonl` cho pose/contact và `navigation.jsonl` cho kết quả
+ tìm đường né. `search.selected_source=planner` cho biết MPC thực sự
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8878,3 +8878,9 @@
+ Còn cần xác minh trên Gazebo việc giữ thời gian mô phỏng khi chờ,
+ giao goal đầu tiên, kích hoạt bánh xe và thời điểm các xe chuyển động.
+ [Xem bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
++
++NK239 đưa thời điểm giao goal tự động từ giây mô phỏng 20 về giây 10.
++Đích dùng tâm vùng so sánh phía trên của NK221 (-6,010 m, 2,993 m) trên
++map động, để A* và RRT* có cùng đích. Kiểm tĩnh xác nhận ô đích trống,
++node gửi goal và bản ghi đọc chung mốc. Còn cần đối chiếu thời điểm
++nhận goal trên Gazebo. [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,7 +8,17 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK238 — bắt đầu mô phỏng Né khi chọn goal
++### Mới nhất NK239 — goal tự động vùng phía trên ở giây mô phỏng 10
++
++`bash scripts/run_simulation.sh ne1 --auto-goal` đến `ne12 --auto-goal`
++chạy map động và gửi goal (-6,010 m, 2,993 m) khi /clock đạt 10 s.
++Đây là tâm vùng chung từ báo cáo Word đối chiếu A* và RRT* ở NK221.
++Node gửi goal và metadata đọc chung `BENCHMARK_GOAL`. Mã Né chạy
++riêng dùng hành lang và chờ chọn goal trong RViz. Kiểm tĩnh đạt.
++Chưa chạy Gazebo.
++[Xem bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK238 — bắt đầu mô phỏng Né khi chọn goal
+ 
+ `bash scripts/run_simulation.sh ne1` đến `ne12` mở Gazebo ở chế độ
+ tạm dừng. Trong RViz dùng 2D Goal Pose để bắt đầu. `start_on_goal` được
+@@ -11601,3 +11611,17 @@
+   Chưa build, pytest hoặc chạy Gazebo. Cần kiểm thực tế việc chờ lâu
+   trước khi chọn goal và việc đổi goal sau khi mô phỏng đã chạy.
+   [Bàn giao](docs/evidence/handoff/NK238_start_on_goal.md).
++
++### NK239 — 29/11/2026 — Goal tự động vùng phía trên ở giây mô phỏng 10
++
++- Đổi mốc `BENCHMARK_GOAL` từ 20 s xuống 10 s và dùng tâm vùng
++  chung (-6,010 m, 2,993 m) của bảng 1 trong báo cáo NK221. Hai goal
++  gốc A* và RRT* lệch khoảng 18,99 cm. Dùng tâm chung cho cả Né 1–12.
++- Runner `--auto-goal` chuyển sang map động của hai lượt trong báo cáo.
++  Launch map động truyền cờ bật node gửi goal. Mã Né chạy riêng vẫn mở
++  hành lang tạm dừng và chờ chọn goal.
++- Backup `backups/20261129_142355_048566_nk239_auto_goal_10s`
++  đã được xác minh với 1267 tệp.
++- Kiểm tĩnh cú pháp, ô trống quanh goal và hai nơi dùng chung giá trị
++  cho điều khiển và ghi bản chạy. Chưa chạy Gazebo.
++  [Bàn giao](docs/evidence/handoff/NK239_auto_goal_10s.md).
+--- a/social_navigation_planner/social_navigation_planner/escape_methods.py
++++ b/social_navigation_planner/social_navigation_planner/escape_methods.py
+@@ -15,4 +15,5 @@
+     'ne12': 'formation_merge',
+ }
+ ESCAPE_PLANNERS = tuple(METHODS.values())
+-BENCHMARK_GOAL = (3.5, 7.0, 20.0)
++# Center of the upper comparison area in the old A*/RRT* dynamic runs.
++BENCHMARK_GOAL = (-6.010, 2.993, 10.0)
+--- a/scripts/run_dynamic.sh
++++ b/scripts/run_dynamic.sh
+@@ -50,9 +50,12 @@
+ )"
+   goal_option=start_on_goal:=true
+   if [[ "${3:-}" == "--auto-goal" ]]; then
++    profile=dynamic
++    launch_file=social_dynamic.launch.py
++    default_scene=dynamic
+     goal_option=escape_benchmark_goal:=true
+   fi
+-  set -- --diagnose-stop "recordings/${escape_mode}_corridor_$(date +%Y%m%d_%H%M%S_%N)_$$" \
++  set -- --diagnose-stop "recordings/${escape_mode}_${default_scene}_$(date +%Y%m%d_%H%M%S_%N)_$$" \
+     escape_planner:="$escape_method" escape_random_seed:=0 "$goal_option" \
+     leader_camera:=true person_detection:=true head_pose_enabled:=true body_pose_enabled:=true \
+     social_avoidance:=true social_observation:=true social_auto_observe:=true
+@@ -299,7 +302,7 @@
+ fi
+ if [[ "$profile" == "dynamic" ]]; then
+   run_launch ros2 launch social_navigation_sim "$launch_file" \
+-    rviz_rendering:=intel gazebo_rendering:=intel leader_camera:=false "$@"
++    rviz_rendering:=intel gazebo_rendering:=intel "$@"
+ fi
+ if [[ "$profile" == "walkers" || "$profile" == "conversations" || "$profile" == "corridor" ]]; then
+   run_launch ros2 launch social_navigation_sim "$launch_file" \
+--- a/social_navigation_sim/launch/social_dynamic.launch.py
++++ b/social_navigation_sim/launch/social_dynamic.launch.py
+@@ -9,7 +9,8 @@
+ 
+ 
+ def generate_launch_description():
+-    defaults = dict(escape_planner='astar', escape_random_seed='0', motion_enabled='true', simulation='true', scenario_annotations='true',
++    defaults = dict(escape_planner='astar', escape_random_seed='0', escape_benchmark_goal='false',
++                    motion_enabled='true', simulation='true', scenario_annotations='true',
+                     gazebo_gui='true', leader_camera='false', person_detection='false', body_pose_enabled='false',
+                     social_avoidance='false', social_auto_observe='false', social_observation='false',
+                     camera_width='480', camera_height='360', camera_rate='6.0',

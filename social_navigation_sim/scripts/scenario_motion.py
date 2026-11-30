@@ -30,7 +30,10 @@ def route(start, points, speed, initial_yaw=0.):
 
 def sample_motion(motion, now):
     """Same half-open intervals and shortest yaw interpolation as the plugin."""
-    phase = max(0., now) % motion['period']
+    delay = motion.get('delay', 0.)
+    if now < delay:
+        return None
+    phase = max(0., now - delay) % motion['period']
     if not motion['start'] <= phase < motion['end']:
         return None
     keys = motion['keyframes']

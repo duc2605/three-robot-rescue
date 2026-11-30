@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from replay_media import update_media, build_camera_videos
+from recording_names import start_recording_name, finish_recording_name
 
 
 def window_candidates(text):
@@ -38,6 +39,7 @@ def main():
     if not command:
         parser.error('Missing command after --')
     folder = args.session.resolve()
+    start_recording_name(folder)
     media = folder/'media'
     media.mkdir(exist_ok=True)
     ffmpeg, xwininfo = shutil.which('ffmpeg'), shutil.which('xwininfo')
@@ -152,6 +154,12 @@ def main():
             build_camera_videos(folder)
         except Exception as error:
             update_media(folder, camera_state='error', camera_error=str(error)[-500:])
+        try:
+            folder = finish_recording_name(folder)
+            print('Bản ghi đã lưu: ' + str(folder), flush=True)
+            print('Xem lại: python3 scripts/view_replay.py --session ' + repr(str(folder)), flush=True)
+        except (OSError, ValueError, KeyError) as error:
+            print('Chưa đổi được tên bản ghi: ' + str(error) + '\nDữ liệu tại: ' + str(folder), flush=True)
     return process.returncode
 
 

@@ -1,0 +1,517 @@
+{
+  "date": "2026-11-15",
+  "kind": "observational_comparison_of_two_user_recordings",
+  "methodology": {
+    "simulation_started_by_agent": false,
+    "controller_modified_during_audit": false,
+    "arrival_threshold_m": 0.12,
+    "near_goal_threshold_m": 0.2,
+    "stationary_xy_speed_threshold_mps": 0.01,
+    "motion_sampling": "Consecutive world_frames after goal, intervals 0 < dt <= 0.2 s. Speeds and durations are based on simulation timestamps.",
+    "search_calls": "Deduplicated by (robot, search.stamp), because cached search metadata is repeated across decisions.",
+    "command_counts": "Counts of recorded decision events, not independent trials or durations.",
+    "contacts": "Only recorded physics contact pairs involving a robot, excluding same-model and ground_plane contacts.",
+    "limitations": [
+      "One recording per method, different goal positions and submission times, different durations and sensor/observation timing.",
+      "Successful RRT* guides all used straight connectors; no successful tree solution or rewiring was observed.",
+      "A planner goal also changes the score of sampled fallback commands, even when selected_source is not planner.",
+      "Recorded source hashes match for seven modules. These are the fingerprinted modules, not every dependency."
+    ]
+  },
+  "comparison": {
+    "astar": {
+      "session": "dynamic_astar_20261115_141621_228106407",
+      "goal": {
+        "t": 3.2110000000000003,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -6.055591583251953,
+          3.039304733276367
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "end_t": 93.001,
+      "threshold_first_t": {
+        "0.5": 90.201,
+        "0.2": 91.751,
+        "0.12": null
+      },
+      "threshold_after_goal_s": {
+        "0.5": 86.99,
+        "0.2": 88.54,
+        "0.12": null
+      },
+      "pre_goal20": {
+        "distance_m": 11.320185356876248,
+        "stopped_xy_seconds": 11.599999999999977,
+        "moving_seconds": 76.90000000000002,
+        "moving_distance_m": 11.287377429602392,
+        "mean_speed_when_moving": 0.14677994056700117
+      },
+      "search": {
+        "unique_calls": 24,
+        "search_mean_ms": 11.493899875025212,
+        "attempt_found": 12,
+        "attempt_failed": 24,
+        "successful_statuses": {
+          "not_recorded": 12
+        },
+        "rewires": 0,
+        "first_call_times": {
+          "robot1": 24.400000000000002,
+          "robot2": 29.6,
+          "robot3": 35
+        }
+      },
+      "actual_escape_sources": {
+        "sampled_rollout": 17,
+        "refuge": 80
+      },
+      "planner_selected_events": [],
+      "leader_decision_reasons": {
+        "invalid_or_empty_reference": 14,
+        "watchdog_wall_freshness": 20,
+        "missing_or_stale_reference": 21,
+        "mpc_tracking_command": 612,
+        "mpc_sensor_data_expired_before_publish": 236,
+        "mpc_state_expired_before_publish": 16,
+        "mpc_beam_empty_step_1": 1,
+        "checked_escape_command": 3,
+        "escape_requires_fresh_sensors_map_and_peers": 3,
+        "mpc_compute_budget_exhausted": 3
+      },
+      "leader_diagnostic_reasons_before_20cm": {
+        "invalid_or_empty_reference": 5,
+        "watchdog_wall_freshness": 17,
+        "missing_or_stale_reference": 18,
+        "mpc_tracking_command": 527,
+        "mpc_sensor_data_expired_before_publish": 222,
+        "mpc_beam_empty_step_1": 1,
+        "checked_escape_command": 3,
+        "escape_requires_fresh_sensors_map_and_peers": 3,
+        "mpc_state_expired_before_publish": 15,
+        "mpc_compute_budget_exhausted": 3
+      },
+      "goal_scan_first": {
+        "t": 91.90100000000001,
+        "goal_scan_active": true,
+        "observation_kind": "full",
+        "robot_poses": [
+          [
+            -4.7519594900417435,
+            1.9019519628015031,
+            2.5258932108155667,
+            true
+          ],
+          [
+            -5.25604683476836,
+            2.3525096619306725,
+            2.559939029222987,
+            true
+          ],
+          [
+            -5.929546831392885,
+            2.9259852668577535,
+            2.374548632532467,
+            true
+          ]
+        ]
+      },
+      "non_ground_robot_contacts": {},
+      "minimum_peer_center_distance_m": 0.3440484618073447
+    },
+    "rrt": {
+      "session": "dynamic_rrt_star_20261115_135858_507753366",
+      "goal": {
+        "t": 2.8190000000000004,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -6.032566070556641,
+          2.970229148864746
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "end_t": 87.951,
+      "threshold_first_t": {
+        "0.5": 83.501,
+        "0.2": 85.251,
+        "0.12": 85.601
+      },
+      "threshold_after_goal_s": {
+        "0.5": 80.682,
+        "0.2": 82.432,
+        "0.12": 82.782
+      },
+      "pre_goal20": {
+        "distance_m": 11.395261771450473,
+        "stopped_xy_seconds": 6.649999999999981,
+        "moving_seconds": 75.75000000000003,
+        "moving_distance_m": 11.366527624020353,
+        "mean_speed_when_moving": 0.150053169954064
+      },
+      "search": {
+        "unique_calls": 16,
+        "search_mean_ms": 12.456165812494646,
+        "attempt_found": 6,
+        "attempt_failed": 20,
+        "successful_statuses": {
+          "direct": 6
+        },
+        "rewires": 0,
+        "first_call_times": {
+          "robot1": 30.900000000000002,
+          "robot2": 29.6,
+          "robot3": 20.6
+        }
+      },
+      "actual_escape_sources": {
+        "sampled_rollout": 14,
+        "refuge": 36,
+        "planner": 1
+      },
+      "planner_selected_events": [
+        {
+          "t": 29.606,
+          "robot": "robot2",
+          "goal": [
+            0.8381106880606344,
+            -0.9247725176206084
+          ],
+          "reason": "checked_escape_command",
+          "search": {
+            "planner": "space_time_rrt_star",
+            "stamp": 29.6,
+            "attempts": [
+              {
+                "map": "planning",
+                "found": true,
+                "samples": 0,
+                "nodes": 1,
+                "edge_checks": 30,
+                "rewires": 0,
+                "status": "direct",
+                "elapsed_ms": 8.059602999765048,
+                "arrival_seconds": 2.1,
+                "path_length_m": 0.56
+              }
+            ],
+            "elapsed_ms": 8.23678300002939,
+            "random_seed": 1,
+            "arrival_times": [
+              29.6,
+              29.8625,
+              30.125,
+              30.387500000000003,
+              30.650000000000002,
+              30.9125,
+              31.175,
+              31.4375,
+              31.700000000000003
+            ],
+            "selected_source": "planner"
+          }
+        }
+      ],
+      "leader_decision_reasons": {
+        "invalid_or_empty_reference": 11,
+        "watchdog_wall_freshness": 9,
+        "missing_or_stale_reference": 15,
+        "mpc_tracking_command": 605,
+        "mpc_sensor_data_expired_before_publish": 194,
+        "checked_escape_command": 4,
+        "escape_requires_fresh_sensors_map_and_peers": 3,
+        "mpc_state_expired_before_publish": 18,
+        "mpc_beam_empty_step_1": 10
+      },
+      "leader_diagnostic_reasons_before_20cm": {
+        "watchdog_wall_freshness": 7,
+        "missing_or_stale_reference": 12,
+        "mpc_tracking_command": 540,
+        "mpc_sensor_data_expired_before_publish": 177,
+        "invalid_or_empty_reference": 2,
+        "mpc_state_expired_before_publish": 18,
+        "mpc_beam_empty_step_1": 10
+      },
+      "goal_scan_first": {
+        "t": 87.2,
+        "goal_scan_active": true,
+        "observation_kind": "full",
+        "robot_poses": [
+          [
+            -5.543712892141562,
+            2.5048074101113746,
+            2.299875042681759,
+            true
+          ],
+          [
+            -5.060499663680381,
+            2.0461921881027987,
+            2.287673018713746,
+            true
+          ],
+          [
+            -6.0289271971248235,
+            2.956052063152992,
+            2.402386456848275,
+            true
+          ]
+        ]
+      },
+      "non_ground_robot_contacts": {},
+      "minimum_peer_center_distance_m": 0.40236302623754555
+    },
+    "scene_different_keys": [
+      "escape_planner"
+    ],
+    "goal_difference_m": 0.07281215967603892
+  },
+  "full_recording_robot_motion": {
+    "astar": {
+      "robot1": {
+        "first_pose": [
+          4,
+          -2.89999999984
+        ],
+        "last_pose": [
+          -4.75741242739,
+          1.90592602194
+        ],
+        "path_length_m": 16.371038236309467,
+        "min_goal_distance_m": 1.7192061626078916,
+        "last_goal_distance_m": 1.723315532345988,
+        "arrival_t": null,
+        "arrival_after_goal_s": null,
+        "xy_speed_moving_mean": 0.20405288749299147,
+        "xy_speed_moving_p95": 0.2973691884162283,
+        "stopped_xy_seconds": 9.600000000000005,
+        "covered_seconds": 89.75,
+        "controller": {
+          "reason_counts": {
+            "watchdog_wall_freshness": 16,
+            "missing_or_stale_reference": 10,
+            "mpc_tracking_command": 204,
+            "invalid_or_empty_reference": 1,
+            "mpc_sensor_data_expired_before_publish": 1,
+            "mpc_beam_empty_step_1": 8,
+            "mpc_compute_budget_exhausted": 2
+          },
+          "source_counts": {
+            "null": 242
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      },
+      "robot2": {
+        "first_pose": [
+          3,
+          -2.89999999984
+        ],
+        "last_pose": [
+          -5.24292980154,
+          2.33043925577
+        ],
+        "path_length_m": 15.8405975407585,
+        "min_goal_distance_m": 1.0210039785260967,
+        "last_goal_distance_m": 1.0783827876295022,
+        "arrival_t": null,
+        "arrival_after_goal_s": null,
+        "xy_speed_moving_mean": 0.18529111828509656,
+        "xy_speed_moving_p95": 0.29452324533227076,
+        "stopped_xy_seconds": 4.349999999999984,
+        "covered_seconds": 89.75,
+        "controller": {
+          "reason_counts": {
+            "invalid_or_empty_reference": 3,
+            "watchdog_wall_freshness": 15,
+            "missing_or_stale_reference": 14,
+            "mpc_tracking_command": 127
+          },
+          "source_counts": {
+            "null": 159
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      },
+      "robot3": {
+        "first_pose": [
+          3.5,
+          -2.19999999999
+        ],
+        "last_pose": [
+          -5.91502785018,
+          2.91865016052
+        ],
+        "path_length_m": 11.384454524230492,
+        "min_goal_distance_m": 0.16116003199000217,
+        "last_goal_distance_m": 0.1852449432026275,
+        "arrival_t": null,
+        "arrival_after_goal_s": null,
+        "xy_speed_moving_mean": 0.14561569201635932,
+        "xy_speed_moving_p95": 0.26546268255884337,
+        "stopped_xy_seconds": 11.799999999999965,
+        "covered_seconds": 89.75,
+        "controller": {
+          "reason_counts": {
+            "invalid_or_empty_reference": 5,
+            "watchdog_wall_freshness": 17,
+            "missing_or_stale_reference": 18,
+            "mpc_tracking_command": 534,
+            "mpc_sensor_data_expired_before_publish": 225,
+            "mpc_beam_empty_step_1": 1,
+            "checked_escape_command": 3,
+            "escape_requires_fresh_sensors_map_and_peers": 3,
+            "mpc_state_expired_before_publish": 15,
+            "mpc_compute_budget_exhausted": 3
+          },
+          "source_counts": {
+            "null": 821,
+            "sampled_rollout": 1,
+            "refuge": 2
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      }
+    },
+    "rrt": {
+      "robot1": {
+        "first_pose": [
+          4,
+          -2.89999999943
+        ],
+        "last_pose": [
+          -5.53375132046,
+          2.50467116851
+        ],
+        "path_length_m": 15.835724565111894,
+        "min_goal_distance_m": 0.6459073349025056,
+        "last_goal_distance_m": 0.6823198575345466,
+        "arrival_t": null,
+        "arrival_after_goal_s": null,
+        "xy_speed_moving_mean": 0.19971936374959592,
+        "xy_speed_moving_p95": 0.29570475530469337,
+        "stopped_xy_seconds": 5.899999999999999,
+        "covered_seconds": 85.09999999999998,
+        "controller": {
+          "reason_counts": {
+            "watchdog_wall_freshness": 6,
+            "missing_or_stale_reference": 10,
+            "mpc_tracking_command": 188,
+            "checked_escape_command": 8,
+            "escape_compute_budget_exhausted": 1,
+            "escape_all_rollouts_rejected": 2,
+            "invalid_or_empty_reference": 1
+          },
+          "source_counts": {
+            "null": 208,
+            "sampled_rollout": 6,
+            "refuge": 2
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      },
+      "robot2": {
+        "first_pose": [
+          3,
+          -2.89999999943
+        ],
+        "last_pose": [
+          -5.04205400609,
+          2.03849249816
+        ],
+        "path_length_m": 15.422942984960446,
+        "min_goal_distance_m": 1.3302201379382177,
+        "last_goal_distance_m": 1.3598703379809651,
+        "arrival_t": null,
+        "arrival_after_goal_s": null,
+        "xy_speed_moving_mean": 0.1966302059582351,
+        "xy_speed_moving_p95": 0.2958813009650952,
+        "stopped_xy_seconds": 6.749999999999998,
+        "covered_seconds": 85.09999999999998,
+        "controller": {
+          "reason_counts": {
+            "watchdog_wall_freshness": 7,
+            "mpc_tracking_command": 220,
+            "invalid_or_empty_reference": 2,
+            "missing_or_stale_reference": 12,
+            "mpc_compute_budget_exhausted": 5
+          },
+          "source_counts": {
+            "null": 246
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      },
+      "robot3": {
+        "first_pose": [
+          3.5,
+          -2.19999999998
+        ],
+        "last_pose": [
+          -6.02404903297,
+          2.95457590884
+        ],
+        "path_length_m": 11.706830187156218,
+        "min_goal_distance_m": 0.0024658477646636373,
+        "last_goal_distance_m": 0.017820321336175986,
+        "arrival_t": 85.601,
+        "arrival_after_goal_s": 82.782,
+        "xy_speed_moving_mean": 0.14959161225462375,
+        "xy_speed_moving_p95": 0.25513265281442904,
+        "stopped_xy_seconds": 7.049999999999972,
+        "covered_seconds": 85.09999999999998,
+        "controller": {
+          "reason_counts": {
+            "watchdog_wall_freshness": 7,
+            "missing_or_stale_reference": 12,
+            "mpc_tracking_command": 558,
+            "mpc_sensor_data_expired_before_publish": 182,
+            "invalid_or_empty_reference": 2,
+            "mpc_state_expired_before_publish": 18,
+            "mpc_beam_empty_step_1": 10
+          },
+          "source_counts": {
+            "null": 789
+          },
+          "limits": [
+            "{\"inflation_radius\": 0.18, \"max_linear_speed\": 0.28, \"mpc_dt\": 0.15, \"mpc_horizon\": 8, \"robot_radius\": 0.15}"
+          ],
+          "command_max_mps": 0.2800000000000001
+        }
+      }
+    }
+  },
+  "goal_scan_reference_anchor_distance_m": {
+    "astar": 0.18629603353036917,
+    "rrt": 0.01161544032594056
+  },
+  "source_review": {
+    "common_behaviors": "D* Lite routing, moving-obstacle tracking/risk, camera/social map, MPC limits and costs, team spacing, observation and goal recovery use shared code.",
+    "astar_cost": "arrival_time + 0.1 * distance(start,node); f adds distance(node,nearest_goal)/max_speed",
+    "rrt_cost": "sum(edge lengths) + 0.15 * arrival_time; endpoint_score precedes path cost",
+    "astar_step_seconds": "0.3 * ceil(edge_length/(max_speed*0.3)); diagonal at 0.28 m/s takes 0.6 s",
+    "rrt_step_seconds": "Continuous arrival times for sampled nodes; goal connectors round duration up to 0.3 s",
+    "endpoint_preference": "A* applies endpoint_score to straight connectors; tree/lattice search returns first popped valid goal. RRT* ranks all stored solutions by endpoint_score, path cost, arrival.",
+    "budgets": "15 ms local search total, 8 ms first map pass, 60 ms overall escape; full-horizon rollouts deadline is overall start + 36 ms with default parameters.",
+    "goal_scan": "Accepted at <=20 cm when all observation conditions pass; XY references anchor at scan start, while replay arrival uses <=12 cm.",
+    "implementation_scope": "Bounded one-direction space-time RRT* project adaptation; MPC checks its own timed trajectory."
+  }
+}

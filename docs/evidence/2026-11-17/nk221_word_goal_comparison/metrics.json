@@ -1,0 +1,201 @@
+{
+  "scope": "robot3 leader in four selected recordings, grouped by goal region",
+  "method": {
+    "area_radius_m": 1,
+    "area_center": "midpoint of selected goals in each pair",
+    "time_origin": "selected goal timestamp",
+    "path_sample_interval_s": 0.199,
+    "slow_translation_threshold_mps": 0.02,
+    "error_window_s": 5,
+    "error_reference": "each recording selected goal",
+    "pose_source": "Gazebo measured poses"
+  },
+  "runs": [
+    {
+      "name": "Dynamic_Astar_16-11-2026_17h54m13s_99.9s",
+      "goal": {
+        "t": 3.378,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -5.986515522003174,
+          2.9011545181274414
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "center": [
+        -6.009540796279907,
+        2.993254542350769
+      ],
+      "radius": 1.0,
+      "pair_goal_delta": 0.1898691941043237,
+      "end": 99.901,
+      "arrivals": {
+        "0.2": 98.151,
+        "0.12": 98.751,
+        "0.05": null
+      },
+      "elapsed20": 94.773,
+      "elapsed12": 95.373,
+      "area_elapsed": 90.723,
+      "path": 11.75194340139509,
+      "slow": 21.799999999999986,
+      "last_xy": [
+        -5.85001316078,
+        2.76002131928
+      ],
+      "last_dx": 0.13650236122317416,
+      "last_dy": -0.14113319884744158,
+      "last_error": 0.19634529389932778,
+      "min_error": 0.11606665065129981,
+      "rmse_last5": 0.4348646221532541,
+      "std_last5": 0.21193896243926055,
+      "tail_samples": 26,
+      "tail_in_area": true
+    },
+    {
+      "name": "Dynamic_RRT_16-11-2026_18h17m51s_87.05s",
+      "goal": {
+        "t": 2.414,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -6.032566070556641,
+          3.0853545665740967
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "center": [
+        -6.009540796279907,
+        2.993254542350769
+      ],
+      "radius": 1.0,
+      "pair_goal_delta": 0.1898691941043237,
+      "end": 87.051,
+      "arrivals": {
+        "0.2": 83.101,
+        "0.12": 83.501,
+        "0.05": 83.851
+      },
+      "elapsed20": 80.687,
+      "elapsed12": 81.087,
+      "area_elapsed": 73.28699999999999,
+      "path": 11.297668943571125,
+      "slow": 10.400000000000007,
+      "last_xy": [
+        -6.0362200987,
+        3.08563544673
+      ],
+      "last_dx": -0.003654028143359689,
+      "last_dy": 0.00028088015590332915,
+      "last_error": 0.0036648076804172047,
+      "min_error": 0.00045109184929358867,
+      "rmse_last5": 0.1453979700147546,
+      "std_last5": 0.1163844485320318,
+      "tail_samples": 26,
+      "tail_in_area": true
+    },
+    {
+      "name": "Dynamic_Astar_17-11-2026_07h09m33s_154.05s",
+      "goal": {
+        "t": 3.9840000000000004,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -6.032564640045166,
+          -2.9702308177948
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "center": [
+        -5.998027086257935,
+        -3.0047683715820312
+      ],
+      "radius": 1.0,
+      "pair_goal_delta": 0.09768695395418593,
+      "end": 154.051,
+      "arrivals": {
+        "0.2": 148.751,
+        "0.12": null,
+        "0.05": null
+      },
+      "elapsed20": 144.767,
+      "elapsed12": null,
+      "area_elapsed": 132.267,
+      "path": 13.44760805064834,
+      "slow": 54.19999999999999,
+      "last_xy": [
+        -5.88742096459,
+        -2.86119308356
+      ],
+      "last_dx": 0.1451436754551656,
+      "last_dy": 0.1090377342347999,
+      "last_error": 0.18153763800295875,
+      "min_error": 0.15141420178488924,
+      "rmse_last5": 0.17963751613254897,
+      "std_last5": 0.005918403350421746,
+      "tail_samples": 26,
+      "tail_in_area": true
+    },
+    {
+      "name": "Dynamic_RRT_17-11-2026_00h37m36s_132.75s",
+      "goal": {
+        "t": 4.223,
+        "epoch": 0,
+        "sequence": 1,
+        "xy": [
+          -5.963489532470703,
+          -3.0393059253692627
+        ],
+        "source": "selected_goal",
+        "meaning": "Selected map goal; route feasibility not guaranteed"
+      },
+      "center": [
+        -5.998027086257935,
+        -3.0047683715820312
+      ],
+      "radius": 1.0,
+      "pair_goal_delta": 0.09768695395418593,
+      "end": 132.751,
+      "arrivals": {
+        "0.2": 117.301,
+        "0.12": null,
+        "0.05": null
+      },
+      "elapsed20": 113.078,
+      "elapsed12": null,
+      "area_elapsed": 108.228,
+      "path": 12.959824613809307,
+      "slow": 30.600000000000023,
+      "last_xy": [
+        -5.86597172808,
+        -2.86656935242
+      ],
+      "last_dx": 0.09751780439070323,
+      "last_dy": 0.1727365729492627,
+      "last_error": 0.1983624102682749,
+      "min_error": 0.17925687297386547,
+      "rmse_last5": 0.19798903651055652,
+      "std_last5": 0.00018861892039257874,
+      "tail_samples": 26,
+      "tail_in_area": true
+    }
+  ],
+  "source_comparison": {
+    "old_sha256": "43ac266c5c9e15db158f13c2e53133342140cd2e2c6578a837506607ce65dfe1",
+    "new_sha256": "185cffa38770bb0a504b135eadafd0053550bb11f7824e23a68e9769e5fd7c83",
+    "path": "social_navigation_planner/social_navigation_planner/dstar_mpc_controller.py",
+    "old_archive": "backups/20261116_215238_398176_nk215_geometry_invariant_viewer_measurements/source.tar.gz",
+    "new_archive": "backups/20261117_072949_278569_nk221_word_compare_recordings_goal_area/source.tar.gz"
+  },
+  "artifact": "reports/So_sanh_Astar_RRT_goal/So_sanh_Astar_RRT_hai_khu_vuc_goal.docx",
+  "limitations": [
+    "one run per method per goal region",
+    "goals differ within each pair",
+    "perception source hashes absent from recording fingerprints",
+    "three Gazebo video files empty; package contains RViz and detection camera only"
+  ]
+}

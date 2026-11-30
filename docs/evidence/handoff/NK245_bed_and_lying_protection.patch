@@ -1,0 +1,388 @@
+--- a/README.md
++++ b/README.md
+@@ -1007,11 +1007,18 @@
+ xe đến ô cấm, trên bản đồ vật cản và vùng xã hội đặt sẵn. Map động dùng
+ vùng xem TV chuẩn của map tĩnh. Map chỉ có người đi bộ dùng tuyến thẳng
+ trên sàn trống. Robot phát hiện và xử lý người cắt qua tuyến lúc chạy.
+-[Hình tuyến chuẩn](docs/evidence/2026-11-29/benchmark_maps_nk244.png).
+-Nét cam đứt trên map động là đường thực tế D* Lite đã xuất ở giây 3,44
+-của bản ghi Né 12, dài 10,84 m. Đường đó đi vào vùng nói chuyện và vùng
+-TV trên lớp vùng đặt sẵn. Tuyến cố định tới cùng đích dài 15,22 m vì vòng
+-ngoài cả hai vùng theo tiêu chí của tuyến chuẩn.
++[Hình đối chiếu trước khi chỉnh phần giường](docs/evidence/2026-11-29/benchmark_maps_nk244.png).
++
++Trên map động, tuyến chuẩn tới `goal` hiện dài **11,85 m**. Khung giường
++chiếm **2,15 × 0,95 m** trên mặt sàn. Camera suy ra tư thế nằm từ điểm
++khớp RGB-D qua ít nhất hai quan sát cách nhau tối thiểu 0,2 s. Khi cổ
++và hông cao từ 35 cm và hình chiếu của đoạn giữa hai điểm nằm trên các
++ô vật cản của bản đồ gốc, vùng bảo vệ lấy bao lồi của các điểm khớp đo
++được cộng **10 cm** dự phòng sai số. Phần cơ thể nhô ra vẫn thuộc vùng
++bảo vệ. Trường hợp chưa xác định được mặt đỡ dùng đệm dự phòng **55 cm**.
++Các giá trị này là tham số của mô phỏng. Nghiên cứu tương tác cho thấy
++khoảng cách thoải mái phụ thuộc tình huống và người tham gia.
++[Nghiên cứu khoảng cách khi robot đi qua](https://doi.org/10.1007/s12369-021-00805-6).
+ 
+ Sau khi chạy khối build và source ngay trên, chọn một lệnh cho mỗi lượt.
+ Đổi `ne1` sang `ne2` đến `ne12` để so bộ né tại cùng map và đích.
+--- a/README_BAO_CAO_TIEN_DO.md
++++ b/README_BAO_CAO_TIEN_DO.md
+@@ -8924,3 +8924,19 @@
+ được kiểm trên bản đồ và tập vùng nào.
+ [Hình minh họa](docs/evidence/2026-11-29/benchmark_maps_nk244.png) ·
+ [Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
++
++### Vùng bảo vệ người nằm quanh giường
++
++Vùng chữ nhật đặt sẵn 2,40 × 1,30 m làm khe cạnh giường hẹp hơn hình
++học vật cản. Bản mới dùng kích thước khung 2,15 × 0,95 m cho tuyến chuẩn
++và đặt đáy collision của thân nằm sát mặt nệm. Khi camera xác nhận tư
++thế và có bằng chứng mặt đỡ, vùng người nằm dùng bao điểm khớp RGB-D
++và đệm sai số 10 cm. Robot còn phải giữ khoảng hở vật lý 18 cm. Vùng trò
++chuyện dựa vào hình học tương tác quanh hướng chung, theo F-formation.
++Đường bao quanh thân nằm thuộc phần bảo vệ cơ thể. [Setti và cộng sự](https://doi.org/10.1371/journal.pone.0123783).
++
++Tuyến chuẩn tới goal trên map động đổi từ 15,22 m còn 11,85 m sau khi
++tính lại. Kiểm tra hình học cho thấy tuyến có thể đi qua khe ở cạnh
++giường. Còn cần chạy Gazebo để kiểm tỷ lệ camera nhận được tư thế, độ
++ổn định của vùng trên mặt đỡ và khoảng hở khi xe bám tuyến thật.
++[Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+--- a/README_NHAT_KY_DU_AN.md
++++ b/README_NHAT_KY_DU_AN.md
+@@ -8,14 +8,24 @@
+ 
+ ## 0. Bàn giao hiện hành — AI tiếp nhận đọc phần này trước
+ 
+-### Mới nhất NK244 — tăng độ đa dạng của hai map đối chứng
++### Mới nhất NK245 — cấu hình hình học và vùng bảo vệ phía giường
++
++Tuyến chuẩn map động lấy footprint khung giường 2,15 × 0,95 m trong
++bản đồ, bỏ hình chữ nhật chú giải phình quanh giường. `dynamic/goal`
++hiện dài 11,85 m. Camera dùng điểm khớp RGB-D để xác nhận tư thế và
++suy ra mặt đỡ từ độ cao cổ–hông cùng ô vật cản gốc. Thân nằm trên mặt
++đỡ dùng bao lồi đo được với đệm 10 cm. Trường hợp chưa rõ mặt đỡ dùng
++đệm 55 cm. Đã kiểm hình học, chưa chạy Gazebo.
++[Bàn giao](docs/evidence/handoff/LATEST.md).
++
++### NK244 — tăng độ đa dạng của hai map đối chứng
+ 
+ Map `conversations` có sáu nhóm, 15 người. Map `walkers` có tám người,
+ mỗi người đi một vòng riêng. Cả hai có thêm `goal1` và `goal2`, giữ đích
+ cũ và mốc 1 giây. Ảnh NK244 chồng đường D* Lite trích từ lượt Né 12 lên
+ tuyến chuẩn map động để thấy vì sao hai đường khác nhau. Xem README
+ mục 3A.4 để lấy tọa độ và lệnh. Chưa chạy Gazebo.
+-[Bàn giao](docs/evidence/handoff/LATEST.md).
++[Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
+ 
+ ### NK243 — tách bốn map đối chứng điều hướng và né
+ 
+@@ -11749,3 +11759,19 @@
+   Bảng trả trong chat theo yêu cầu. Đã kiểm tĩnh route, geometry và dữ liệu
+   nguồn. Chưa build, pytest hoặc Gazebo.
+   [Bàn giao](docs/evidence/handoff/NK244_expand_social_benchmark_scenes.md).
++
++### NK245 — 29/11/2026 — Chỉnh phần giường và vùng bảo vệ người nằm
++
++- Backup `backups/20261129_191931_611862_nk245_bed_and_lying_protection`
++  verify 1284 tệp trước khi sửa.
++- Khớp đáy collision thân nằm với mặt nệm ở cao độ 0,50 m. Bỏ hình chữ
++  nhật `sleeping` 2,40 × 1,30 m khỏi cấu hình cảnh. Footprint thân nằm
++  trong khung giường nên vật cản chuẩn dùng phần chiếm chỗ của giường.
++- Từ hai quan sát trở lên, dùng cao độ và hình chiếu đoạn cổ–hông trên ô
++  vật cản để phân biệt cơ thể nằm trên mặt đỡ với trường hợp chưa rõ.
++  Vùng trên mặt đỡ bảo vệ bao lồi khớp đo được và phần nhô ra, đệm 10 cm.
++  Đệm 55 cm tiếp tục dùng với mặt đỡ chưa xác nhận. Ghép một quan sát người
++  trùng vị trí, độ cao và thời gian để tránh ghi hai vùng cho cùng thân.
++- Tính lại tuyến chuẩn `dynamic/goal`, từ 15,22 m còn 11,85 m. Kiểm 12
++  tuyến và mặt cắt khe cùng hình học SDF/PGM. Chưa chạy build, pytest
++  hoặc Gazebo. [Bàn giao](docs/evidence/handoff/NK245_bed_and_lying_protection.md).
+--- a/social_navigation_planner/social_navigation_planner/escape_reference_routes.py
++++ b/social_navigation_planner/social_navigation_planner/escape_reference_routes.py
+@@ -3,23 +3,20 @@
+ FIXED_ESCAPE_ROUTES = {
+     'dynamic/goal': (
+         (3.5, -2.2), (2.325, -1.025), (2.225, -1.025), (2.175, -0.975),
+-        (2.125, -0.975), (0.925, 0.225), (0.925, 4.225), (0.875, 4.275),
+-        (0.875, 4.325), (0.825, 4.375), (0.775, 4.375), (0.725, 4.425),
+-        (-2.875, 4.425), (-2.925, 4.375), (-3.025, 4.375), (-3.075, 4.325),
+-        (-3.125, 4.325), (-3.175, 4.275), (-3.225, 4.275), (-3.275, 4.225),
+-        (-3.325, 4.225), (-3.375, 4.175), (-3.425, 4.175), (-3.475, 4.125),
+-        (-3.575, 4.125), (-3.625, 4.075), (-3.675, 4.075), (-3.725, 4.025),
+-        (-3.775, 4.025), (-3.825, 3.975), (-3.875, 3.975), (-3.925, 3.925),
+-        (-3.975, 3.925), (-4.025, 3.875), (-4.125, 3.875), (-4.175, 3.825),
+-        (-4.225, 3.825), (-4.275, 3.775), (-4.325, 3.775), (-4.375, 3.725),
+-        (-4.425, 3.725), (-4.475, 3.675), (-4.525, 3.675), (-4.575, 3.625),
+-        (-4.675, 3.625), (-4.725, 3.575), (-4.775, 3.575), (-4.825, 3.525),
+-        (-4.875, 3.525), (-4.925, 3.475), (-4.975, 3.475), (-5.025, 3.425),
+-        (-5.075, 3.425), (-5.125, 3.375), (-5.225, 3.375), (-5.275, 3.325),
+-        (-5.325, 3.325), (-5.375, 3.275), (-5.425, 3.275), (-5.475, 3.225),
+-        (-5.525, 3.225), (-5.575, 3.175), (-5.625, 3.175), (-5.675, 3.125),
+-        (-5.775, 3.125), (-5.825, 3.075), (-5.875, 3.075), (-5.925, 3.025),
+-        (-5.975, 3.025), (-6.01, 2.993),
++        (2.125, -0.975), (1.625, -0.475), (1.575, -0.475), (1.525, -0.425),
++        (1.475, -0.425), (1.425, -0.375), (1.375, -0.375), (1.325, -0.325),
++        (1.275, -0.325), (1.225, -0.275), (1.125, -0.275), (1.075, -0.225),
++        (1.025, -0.225), (0.975, -0.175), (0.925, -0.175), (0.875, -0.125),
++        (0.825, -0.125), (0.775, -0.075), (0.725, -0.075), (0.675, -0.025),
++        (0.575, -0.025), (0.525, 0.025), (0.475, 0.025), (0.425, 0.075),
++        (0.375, 0.075), (0.325, 0.125), (0.275, 0.125), (0.225, 0.175),
++        (0.175, 0.175), (0.125, 0.225), (0.025, 0.225), (-0.025, 0.275),
++        (-0.075, 0.275), (-0.125, 0.325), (-0.175, 0.325), (-0.225, 0.375),
++        (-0.275, 0.375), (-0.325, 0.425), (-0.375, 0.425), (-0.425, 0.475),
++        (-0.525, 0.475), (-0.575, 0.525), (-3.825, 0.525), (-3.875, 0.575),
++        (-3.925, 0.575), (-5.775, 2.425), (-5.775, 2.525), (-5.825, 2.575),
++        (-5.825, 2.625), (-5.875, 2.675), (-5.875, 2.725), (-5.925, 2.775),
++        (-5.925, 2.825), (-5.975, 2.875), (-5.975, 2.925), (-6.01, 2.993),
+     ),
+     'dynamic/goal1': (
+         (3.5, -2.2), (3.475, -2.225), (3.125, -2.225), (0.975, -4.375),
+--- a/social_navigation_sim/config/social_dynamic_scene.json
++++ b/social_navigation_sim/config/social_dynamic_scene.json
+@@ -567,23 +567,6 @@
+         0.85,
+         0.3,
+         0.7
+-      ]
+-    },
+-    {
+-      "name": "sleeping",
+-      "activity": "lying_still_script",
+-      "center": [
+-        -3.9,
+-        -0.25
+-      ],
+-      "size": [
+-        2.4,
+-        1.3
+-      ],
+-      "color": [
+-        0.3,
+-        0.6,
+-        0.9
+       ]
+     },
+     {
+--- a/social_navigation_sim/scripts/generate_social_dynamic_world.py
++++ b/social_navigation_sim/scripts/generate_social_dynamic_world.py
+@@ -36,7 +36,7 @@
+     visual = link.find('visual')
+     visual.find('pose').text = values((-.85, 0., .72, math.pi/2, 0., math.pi/2))
+     collision = link.find('collision')
+-    collision.find('pose').text = values((0., 0., .71, 0., 0., 0.))
++    collision.find('pose').text = values((0., 0., .725, 0., 0., 0.))
+     collision.remove(collision.find('geometry'))
+     element(element(element(collision, 'geometry'), 'box'), 'size', '1.85 .65 .45')
+     scene.people[-1].update(posture='lying', height=.95)
+@@ -124,11 +124,10 @@
+                     timeline=dict(watch_until=watch_end, stand_until=stand_end, drink_start=drink_start,
+                                   drink_end=drink_end, return_to_chair=sit_start, cycle=cycle))
+     # TV ground-truth bounds are illustrative, not a permanent keepout.
+-    manifest['zones'].extend([
+-        dict(name='sleeping', activity='lying_still_script', center=[-3.9, -.25],
+-             size=[2.4, 1.3], color=[.3, .6, .9]),
+-        dict(name='patrol', activity='walking_patrol_script', center=[0., 0.],
+-             size=[0., 0.], color=[.95, .5, .2])])
++    # The lying-body collision footprint is contained by the furniture map.
++    # Social annotations describe interactions, not extra furniture extents.
++    manifest['zones'].append(dict(name='patrol', activity='walking_patrol_script',
++                                  center=[0., 0.], size=[0., 0.], color=[.95, .5, .2]))
+     next(z for z in manifest['zones'] if z['name'] == 'tv_group')['size'] = [0., 0.]
+     (package/'config/social_dynamic_scene.json').write_text(json.dumps(manifest, indent=2)+'\n')
+     print(f'Generated dynamic scene; TV cycle {cycle:.1f} sim s, patrol {patrol_end:.1f} sim s')
+--- a/social_navigation_sim/scripts/human_posture.py
++++ b/social_navigation_sim/scripts/human_posture.py
+@@ -4,7 +4,7 @@
+ import numpy as np
+ 
+ 
+-def lying_footprint(joints):
++def lying_body_geometry(joints):
+     points = {int(k): np.asarray(v, float) for k, v in joints.items()
+               if len(v) == 4 and np.isfinite(v).all() and v[3] >= .25}
+     strong = {k for k, p in points.items() if p[3] >= .35}
+@@ -28,7 +28,35 @@
+     if (np.ptp(cloud[:, 2]) > .45 or np.median(cloud[:, 2]) > 1.1
+             or not .8 < np.linalg.norm(np.ptp(cloud[:, :2], axis=0)) < 2.4):
+         return None
+-    return cv2.convexHull(cloud[:, :2].astype(np.float32)).reshape(-1, 2).astype(float)
++    polygon = cv2.convexHull(cloud[:, :2].astype(np.float32)).reshape(-1, 2).astype(float)
++    return polygon, (points[1][:3], hip)
++
++
++def lying_footprint(joints):
++    geometry = lying_body_geometry(joints)
++    return geometry[0] if geometry is not None else None
++
++
++def torso_over_support(torso, occupied, resolution):
++    """Use elevated torso geometry and the uninflated, measured obstacle map."""
++    neck, hip = torso
++    if min(neck[2], hip[2]) < .35:
++        return False
++    stride = resolution / 2
++    steps = max(1, math.ceil(np.linalg.norm(hip[:2] - neck[:2]) / stride))
++    return all(occupied(neck[:2] + (hip[:2] - neck[:2]) * (k / steps))
++               for k in range(steps + 1))
++
++
++def matches_supported_body(track, region, occupied):
++    """Associate a second RGB-D report to the supported outline conservatively."""
++    height = track.get('raw_height')
++    if (height is None or abs(height - region['torso_height']) > .25
++            or abs(track['stamp'] - region['stamp']) > .5
++            or np.linalg.norm(track['velocity']) >= .20 or not occupied(track['p'])):
++        return False
++    contour = region['polygon'].astype(np.float32)
++    return cv2.pointPolygonTest(contour, tuple(map(float, track['p'])), True) >= -region['margin']
+ 
+ 
+ class LyingPeople:
+@@ -41,9 +69,10 @@
+         self.last_stamp = stamp
+         used = set()
+         for body in bodies:
+-            polygon = lying_footprint(body['keypoints'])
+-            if polygon is None:
++            geometry = lying_body_geometry(body['keypoints'])
++            if geometry is None:
+                 continue
++            polygon, torso = geometry
+             center = polygon.mean(axis=0)
+             if any(np.linalg.norm(self.tracks[k]['center']-center) < .3 for k in used):
+                 continue
+@@ -54,12 +83,21 @@
+                 key = self.next_id
+                 self.next_id += 1
+                 self.tracks[key] = dict(center=center, polygon=polygon, first=stamp, stamp=stamp, hits=0)
+-            self.tracks[key].update(center=center, polygon=polygon, stamp=stamp,
++            self.tracks[key].update(center=center, polygon=polygon, torso=torso, stamp=stamp,
+                                     hits=self.tracks[key]['hits']+1)
+             used.add(key)
+ 
+-    def regions(self, now):
++    def regions(self, now, occupied=None, resolution=.05):
+         self.tracks = {k: t for k, t in self.tracks.items() if 0 <= now-t['stamp'] < 2.}
+-        return {('lying_person', k): dict(polygon=t['polygon'], margin=.55, stamp=t['stamp'],
+-                    source='RGB-D lying-posture candidate; sleep not established')
+-                for k, t in self.tracks.items() if t['hits'] >= 2 and t['stamp']-t['first'] >= .2}
++        regions = {}
++        for key, track in self.tracks.items():
++            if track['hits'] < 2 or track['stamp'] - track['first'] < .2:
++                continue
++            torso = track['torso']
++            supported = occupied is not None and torso_over_support(torso, occupied, resolution)
++            regions[('lying_person', key)] = dict(
++                polygon=track['polygon'], margin=.10 if supported else .55, stamp=track['stamp'],
++                supported=supported, torso_height=(torso[0][2] + torso[1][2]) / 2,
++                source='RGB-D lying body over mapped support' if supported else
++                       'RGB-D lying body; support unconfirmed')
++        return regions
+--- a/social_navigation_sim/scripts/social_costmap.py
++++ b/social_navigation_sim/scripts/social_costmap.py
+@@ -26,7 +26,7 @@
+ from social_search import SocialSearch, VIEWING_KINDS
+ from color_attention import ColorAttention
+ from social_space_inference import shared_viewing_regions
+-from human_posture import LyingPeople
++from human_posture import LyingPeople, matches_supported_body
+ from route_inspection import inspection_targets, upcoming_targets, scan_targets
+ 
+ 
+@@ -457,6 +457,10 @@
+         x, y = np.floor(local / self.res).astype(int)
+         return (int(y), int(x)) if 0 <= x < self.raw.shape[1] and 0 <= y < self.raw.shape[0] else None
+ 
++    def mapped_solid(self, point):
++        cell = self.cell(point)
++        return cell is not None and self.raw[cell] >= 65
++
+     def visible(self, start, end):
+         distance = float(np.linalg.norm(end - start))
+         if distance < 0.8:
+@@ -580,7 +584,15 @@
+         self.zones = {k: v for k, v in self.zones.items() if now - v['stamp'] < self.zone_memory(k)}
+         if now - self.last_person_update >= 1.0:
+             fresh = self.people.regions(now, self.cfg['prediction_horizon'])
+-            fresh.update(self.lying_people.regions(now))
++            lying = self.lying_people.regions(now, self.mapped_solid, self.res)
++            for region in lying.values():
++                if not region['supported']:
++                    continue
++                matches = [key for key, track in self.people.tracks.items()
++                           if matches_supported_body(track, region, self.mapped_solid)]
++                if len(matches) == 1:
++                    fresh.pop(('person', matches[0]), None)
++            fresh.update(lying)
+             for key, region in self.legs.regions(now, self.cfg['prediction_horizon']).items():
+                 if any(np.linalg.norm(region['polygon'][0] - t['p']) < 0.75 for t in self.people.tracks.values()):
+                     continue
+--- a/social_navigation_sim/test/test_dynamic_social.py
++++ b/social_navigation_sim/test/test_dynamic_social.py
+@@ -14,7 +14,7 @@
+ sys.path.insert(0, str(PACKAGE/'scripts'))
+ from scenario_motion import sample_motion
+ from generate_social_dynamic_world import generate
+-from human_posture import lying_footprint, LyingPeople
++from human_posture import lying_footprint, LyingPeople, matches_supported_body
+ from color_attention import ColorAttention
+ from camera_people_tracking import CameraPeople
+ 
+@@ -74,6 +74,21 @@
+         x, y = np.floor((np.array([-5.6, -4.8])-[-6.5, -5.5])/.05).astype(int)
+         self.assertGreater(grid[grid.shape[0]-1-y, x], 200)
+ 
++    def test_bed_collision_contains_lying_body_footprint_without_extra_zone(self):
++        world = ET.parse(PACKAGE/'worlds/social_dynamic.sdf').getroot().find('world')
++        bed = world.find("model[@name='bed_frame']")
++        mattress = world.find("model[@name='bed_mattress']")
++        person = world.find("model[@name='sleeping_person']")
++        collision = person.find('link/collision')
++        center_z = float(collision.findtext('pose').split()[2])
++        body = np.fromstring(collision.findtext('geometry/box/size'), sep=' ')
++        bed_size = np.fromstring(bed.findtext('link/collision/geometry/box/size'), sep=' ')
++        mattress_h = float(mattress.findtext('link/collision/geometry/box/size').split()[2])
++        mattress_z = float(mattress.findtext('pose').split()[2])
++        self.assertTrue(np.all(body[:2] <= bed_size[:2]))
++        self.assertAlmostEqual(center_z - body[2] / 2, mattress_z + mattress_h / 2)
++        self.assertNotIn('sleeping', {zone['name'] for zone in self.scene['zones']})
++
+ 
+ class SensorTransitions(unittest.TestCase):
+     def test_departing_viewer_invalidates_only_its_own_region_even_after_large_step(self):
+@@ -110,6 +125,26 @@
+         self.assertEqual(len(tracks.regions(1.3)), 1)
+         self.assertFalse(tracks.regions(3.4))
+ 
++    def test_lying_over_mapped_support_uses_measured_outline_including_overhang(self):
++        joints = {0: [0., 0., .7, .9], 1: [.2, 0., .65, .9], 8: [.8, -.1, .6, .9],
++                  11: [.8, .1, .6, .9], 9: [1.2, -.1, .6, .9], 12: [1.2, .1, .6, .9]}
++        tracks = LyingPeople()
++        tracks.observe([dict(keypoints=joints)], 1.)
++        tracks.observe([dict(keypoints=joints)], 1.3)
++
++        def occupied(p):
++            return 0.1 <= p[0] <= 1.0 and abs(p[1]) < .25
++
++        supported = next(iter(tracks.regions(1.3, occupied).values()))
++        self.assertTrue(supported['supported'])
++        self.assertAlmostEqual(supported['margin'], .10)
++        self.assertGreater(supported['polygon'][:, 0].max(), 1.0)
++        self.assertEqual(next(iter(tracks.regions(1.3, lambda _p: False).values()))['margin'], .55)
++        track = dict(p=np.array([.6, 0.]), velocity=np.zeros(2), raw_height=.63, stamp=1.3)
++        self.assertTrue(matches_supported_body(track, supported, occupied))
++        self.assertFalse(matches_supported_body(dict(track, p=np.array([.6, .3])), supported, occupied))
++        self.assertFalse(matches_supported_body(dict(track, raw_height=1.2), supported, occupied))
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- a/social_navigation_sim/worlds/social_dynamic.sdf
++++ b/social_navigation_sim/worlds/social_dynamic.sdf
+@@ -985,7 +985,7 @@
+           </geometry>
+         </visual>
+         <collision name="body_envelope">
+-          <pose>0.000000 0.000000 0.710000 0.000000 0.000000 0.000000</pose>
++          <pose>0.000000 0.000000 0.725000 0.000000 0.000000 0.000000</pose>
+           <geometry>
+             <box>
+               <size>1.85 .65 .45</size>
